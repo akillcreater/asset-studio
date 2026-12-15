@@ -1,0 +1,119 @@
+/* ===== 原子控件（步骤②：Btn / Segmented / Modal）=====
+ * 颜色与状态走 CSS；几何尺寸仍由组件按 token 传内联 style（避免数值两处维护）。
+ */
+
+/* ---- Btn ---- */
+.dshas-btn {
+  border: 0.5px solid var(--dsw-alias-border-l2, #cfd4dc);
+  border-radius: var(--dsw-radius-sm, 8px);
+  background: transparent;
+  color: var(--dsw-alias-label-primary, #1b1f26);
+  cursor: pointer;
+  transition: background-color .1s, border-color .1s, color .1s, box-shadow .1s;
+}
+.dshas-btn:hover { background: var(--dsw-alias-interactive-bg-hover, rgba(38, 49, 72, .06)); }
+.dshas-btn:active { background: var(--dsw-alias-interactive-bg-active, rgba(38, 49, 72, .10)); }
+.dshas-btn--primary {
+  background: var(--dsw-alias-button-primary-fill, #2f6fe0);
+  color: var(--dsw-alias-label-on-color, #fff);
+  border-color: transparent;
+}
+.dshas-btn--primary:hover {
+  background: var(--dsw-alias-button-primary-hover, var(--dsw-alias-button-primary-fill, #2f6fe0));
+}
+.dshas-btn--primary:active {
+  background: var(--dsw-alias-button-primary-dimmed, var(--dsw-alias-button-primary-fill, #2f6fe0));
+}
+.dshas-btn--ghost,
+.dshas-btn--icon { border-color: transparent; background: transparent; }
+.dshas-btn--icon { color: var(--dsw-alias-label-tertiary, #5b6472); }
+.dshas-btn--mini { color: var(--dsw-alias-label-primary, #1b1f26); }
+.dshas-btn--bare { border: none; background: transparent; text-align: left; }
+.dshas-btn--keepOn {
+  background: color-mix(in srgb, var(--dsw-alias-state-business-primary, #2f6fe0) 12%, var(--dsw-alias-bg-elevated, #fff));
+  color: var(--dsw-alias-state-business-primary, #2f6fe0);
+  border-color: var(--dsw-alias-state-business-primary, #2f6fe0);
+}
+.dshas-btn[aria-pressed="true"] {
+  background: var(--dsw-alias-button-ghost-active-fill, rgba(38, 49, 72, .08));
+  border-color: var(--dsw-alias-button-ghost-active-border, rgba(38, 49, 72, .18));
+}
+.dshas-btn[aria-disabled="true"] { opacity: .5; cursor: default; }
+.dshas-btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 var(--dsw-focus-ring-width, 2px) var(--dsw-alias-state-business-primary, #4b8ef0);
+}
+
+/* ---- Segmented（内容/画布 这类二选一）---- */
+.dshas-seg { display: inline-flex; align-items: center; gap: 2px; }
+.dshas-seg__item {
+  appearance: none;
+  margin: 0;
+  border: none;
+  height: 22px;
+  padding: 0 10px;
+  border-radius: var(--dsw-radius-sm, 8px);
+  background: transparent;
+  color: var(--dsw-alias-label-tertiary, #5b6472);
+  font: inherit;
+  font-size: var(--dsw-font-xxxs-11-font-size, 11px);
+  line-height: 1.2;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color .12s ease, color .12s ease;
+}
+.dshas-seg__item:hover {
+  background: color-mix(in srgb, var(--dsw-alias-state-business-primary, #2f6fe0) 12%, var(--dsw-alias-bg-elevated, #fff));
+}
+.dshas-seg__item[aria-pressed="true"] {
+  background: var(--dsw-alias-button-primary-fill, #2f6fe0);
+  color: var(--dsw-alias-label-on-color, #fff);
+  font-weight: var(--dsw-font-weight-medium, 500);
+}
+.dshas-seg__item:focus-visible {
+  outline: 1px solid var(--dsw-alias-button-primary-fill, #2f6fe0);
+  outline-offset: 1px;
+}
+
+/* ---- Modal ---- */
+.dshas-modal {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: none;
+  border-radius: var(--dsw-radius-panel, 28px);
+  background: var(--dsw-alias-bg-layer-2, #fff);
+  color: var(--dsw-alias-label-primary, #1b1f26);
+  box-shadow: var(--dsw-elevation-prominent, 0 3px 8px rgba(0, 0, 0, .06));
+}
+.dshas-modal__header { display: flex; align-items: center; gap: 8px; padding: 16px 20px 8px; }
+.dshas-modal__title {
+  flex: 1 1 auto;
+  font-size: var(--dsw-font-xl-17-font-size, 17px);
+  font-weight: var(--dsw-font-weight-strong, 600);
+  line-height: 1.2;
+}
+.dshas-modal__body { flex: 1 1 auto; min-height: 0; padding: 12px 20px 20px; overflow: auto; }
+.dshas-modal__footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px 20px 18px;
+  border-top: 0.5px solid var(--dsw-alias-border-l1, #e3e6eb);
+}
+.dshas-modal__resize {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 18px;
+  height: 18px;
+  cursor: nwse-resize;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  padding: 0 3px 1px 0;
+  color: var(--dsw-alias-label-tertiary, #5b6472);
+  font-size: 10px;
+  user-select: none;
+}

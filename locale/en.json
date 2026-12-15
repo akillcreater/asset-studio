@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Layer studio",
+    "description": "Decompose one reference image into editable layers, then export the approved ones as PNG layers or an atlas package with masks. Runs and layer picks are shared between you and the agent.",
+    "detail": "docs/DETAIL.md"
+  }
+}

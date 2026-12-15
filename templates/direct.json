@@ -1,0 +1,23 @@
+{
+  "id": "direct",
+  "version": 1,
+  "name": "直接拆成品图",
+  "stages": [
+    {
+      "id": "input",
+      "kind": "input"
+    },
+    {
+      "id": "layers",
+      "kind": "layers"
+    },
+    {
+      "id": "export",
+      "kind": "export"
+    },
+    {
+      "id": "deliver",
+      "kind": "deliver"
+    }
+  ]
+}

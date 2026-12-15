@@ -1,0 +1,64 @@
+{
+  "schemaVersion": 1,
+  "kind": "scene-deliverable",
+  "deliverableKind": "scene",
+  "task": "t-001",
+  "title": "大肥鱼 EP01 试跑｜《大肥鱼的看片日记》5s 开场动画",
+  "deliverable": {
+    "kind": "scene",
+    "revision": 7,
+    "fps": 24,
+    "durationFrames": 120,
+    "background": "#0b1622",
+    "canvas": {
+      "w": 1920,
+      "h": 1080
+    },
+    "clipCount": 1,
+    "audioClipCount": 0,
+    "codeLayerCount": 4,
+    "actorCount": 0,
+    "actorClipCount": 0,
+    "eventCount": 0,
+    "cueCount": 0,
+    "lipTrackCount": 0,
+    "groupCount": 1,
+    "missingReferenceCount": 0,
+    "problems": [],
+    "actorProblems": []
+  },
+  "exportId": "sr-0004",
+  "exportDir": "tasks/t-001/export/sr-0004",
+  "files": [
+    {
+      "path": "tasks/t-001/export/sr-0004/scene.json",
+      "bytes": 30117,
+      "sha256": "a87831c524d4c9f276b5d8ff7ef619bc8f108a4d9cfade4df6b59d50b6d7c5c2"
+    },
+    {
+      "path": "tasks/t-001/export/sr-0004/final.mp4",
+      "bytes": 1391458,
+      "sha256": "78b08245bb8a3fa6c3bfa57606126d225bc2f387da6ccfce96e5c4d464234a51"
+    },
+    {
+      "path": "tasks/t-001/export/sr-0004/audio.wav",
+      "bytes": 960044,
+      "sha256": "c5f5b94f6900524f13910b578b94b488e506b21cfc58b718fc648d468ac1e51a"
+    },
+    {
+      "path": "tasks/t-001/export/sr-0004/manifest.json",
+      "bytes": 1682,
+      "sha256": "2f402f6c17ad5e24f8f311b77e679324875a2b3a6235f0439dd51f3b2ef82139"
+    }
+  ],
+  "confirmation": {
+    "decisionId": "dc-0003",
+    "digest": "sha256:4803bff71622e0624b30d86d1518d3fcd37cd54424dcba02382856c43c58ff91",
+    "by": "agent",
+    "at": "2026-12-15T17:06:52.809Z",
+    "note": "rev7 最终确认（仅把组 grp-ep01 A6 补证为 pass、组状态 done；画面/代码层/动效未变）：已完成 cp-0001 → dc-0002 → sr-0002 → 交付 sr-0003（引用 sr-0002，交付备注含试跑稿与已知问题）。确认当前 rev7 用于再次导出并交付最终同内容包；仍为 animatic 级试跑稿，非正式美术终稿。"
+  },
+  "note": "【试跑稿 / animatic 级，非正式美术终稿】rev7 最终交付，引用 sr-0004（画面内容与 sr-0002 相同，仅组验收 A6→pass/组 done 后按流程重新确认导出）。已证：1920×1080 / 24fps / 120帧 / 5.000s，H.264+AAC；标题「大肥鱼的看片日记」逐字由 code-2 确定性文字层绘制，MP4 抽帧 f104 目视核对（抽帧来自 sr-0001，内容同）；新闻卡为已核实中国新闻网/中科院官网 2026-12-14「粉花石莲」报道（https://www.cas.cn/cm/202612/t20261214_5126429.shtml）；冬夜/雪/围巾/冬至将至。已知问题：①全片仅 1 张 Pillow 程序绘制静帧 + 4 个代码层，无角色逐帧动画，仅有背景慢推、标题/新闻卡入场、雪点/星芒；②全片静音；③ComfyUI 127.0.0.1:8188 不可达，generate_image 502，原 Qwen 生图未用上，L0 为代码绘制 fallback；④导出 Pillow 渲染器不混合 alpha，已改无 alpha 绘制以对齐，但浏览器 Canvas 观感未单独核验；⑤仅 scene_review rev4 9 帧 + MP4 抽帧 f104 目视，无真人观感/全帧解码 QA。阶段：cp-0001 → 确认（dc-0001/2/3）→ 导出（sr-0001/2/4）→ 交付。",
+  "deliveredBy": "agent",
+  "at": "2026-12-15T17:07:06.266Z"
+}

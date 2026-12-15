@@ -1,0 +1,2 @@
+/* 语义 token 目前由 client/src/tokens.js 以 CSS 变量注入（V()/R()）。
+ * 这里只放纯 CSS 的自定义属性；不要写组件规则。 */

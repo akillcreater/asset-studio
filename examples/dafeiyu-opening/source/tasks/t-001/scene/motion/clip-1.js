@@ -1,0 +1,1 @@
+var t=Math.max(0,Math.min(1,args.localFrame/Math.max(1,args.durationFrames-1)));var e=t*t*(3-2*t);return {x:10-24*e,y:5-11*e,scale:1.045+0.06*e,rotation:0,opacity:1};

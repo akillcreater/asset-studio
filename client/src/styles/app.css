@@ -1,0 +1,16 @@
+/**
+ * 面板样式表（开发入口 / 只放 @layer 与 @import，不写规则）
+ *
+ * 由 tools/client-build.mjs 把 parts 按顺序拼成一份 CSS，包进对应 @layer 后
+ * 生成 client/src/styles.gen.js（运行时注入 <style>）。不要手改 styles.gen.js。
+ *
+ * 层顺序：tokens → base → components → views → responsive → theme
+ */
+@layer tokens, base, components, views, responsive, theme;
+
+@import url("./parts/00-tokens.css") layer(tokens);
+@import url("./parts/10-base.css") layer(base);
+@import url("./parts/20-components.css") layer(components);
+@import url("./parts/30-views.css") layer(views);
+@import url("./parts/90-responsive.css") layer(responsive);
+@import url("./parts/99-theme.css") layer(theme);

@@ -1,0 +1,61 @@
+# 导演台（scene）路由
+> 详细契约看 [`./scene-cookbook.md`](./scene-cookbook.md)。这里只给流程和常用判断。
+
+## 起手
+
+- `task_create({deliverableKind:"scene", title, sceneFps?, sceneDurationFrames?, sceneBackground?, canvas?})`（空 scene；默认24fps/120帧/transparent；建议显式写 1920×1080 等画布）
+- 先 `task_status({taskId})`（scene 委托 scene_status）：内容/引用/group-acceptance/confirm/export/deliver gates + 唯一 nextAction
+- 再 `task_get({taskId})` card 或 `scene_get({taskId})` overview（分支摘要、digest、前5视觉clip、问题/确认）
+- `scene_get` 下钻：`detail:"list", kind, offset, limit` 分页；`detail:"item", id, atFrame?` 单项；`detail:"diff", sinceRevision?` changed branches/nodes/groups；`detail:"full"` 旧大文本，少用
+- 写：`scene_apply({taskId, ops, expectedSceneRevision})`。`expectedSceneRevision`=当前 `scene.revision`；回执含 changed/changedBranches/branchChangeText/changedGroups/problems 摘要
+
+## 常用 ops
+
+- `set_scene {fps?, durationFrames?, background?}`
+- `add_clip {assetId, assetVersion?, startFrame?, durationFrames?, ...}`：image/sprite/video→视觉轨，audio→音频轨。视觉：`inFrame/speed/loop/transform{x,y,scale,rotation}/opacity/visible/locked`；video：`sourceInMs`(ms)+speed+loop once|loop；不自动加原声
+- `update_clip {clipId,patch}` / `remove_clip` / `reorder_clip {clipId,toIndex}`（视觉数组自底向上）
+- `add_code_layer {code,startFrame?,durationFrames?,params?}` / `update_code_layer` / `remove_code_layer`
+- `set_clip_motion {clipId,code,params?}` / `remove_clip_motion`
+- `set_group {groupId,name?,parentId?,members?,goal?,status?,acceptance?}` / `remove_group`：shot/group 树，不改渲染顺序；members 是现有 item id 且唯一归属、无环；goal≤500；status=planned/in_progress/review/done/blocked；acceptance≤24 条 {id?,text,state:pending|pass|fail,note?}。有验收/blocked 时 task_status 加 group gate，未过 nextAction=`review-groups`。**goal/status/acceptance 是过程元数据，不计入内容 digest**，改它们不使旧 confirm/export 过期
+- 高级：`set_actor` 状态机 / actorClip/event/口型（analyze_lips、set_lip_track 等）——需要时查工具帮助。actor 在视觉 clips 后、code layers 前合成
+
+## 代码层（必须看 Cookbook §3）
+
+- `code` 是函数体，收 `args:{frame,localFrame,fps,width,height,durationFrames,layerId,params}`；返回 ops 数组或 `{ops:[...]}`；≤2000 ops/帧；不要 `Math.random/Date.now`，用 `args.localFrame`
+- 支持 rect/circle/line/polygon/polyline/text；颜色只 `#rrggbb`/`#rrggbbaa`；shape 至少 fill 或 stroke（stroke-only 合法）；alpha 0–1 乘颜色 alpha
+- **alpha 在 Canvas 与 Pillow 均 source-over 混合**
+- **add/update code layer 写入前逐帧执行校验**：语法/运行错/op 无效会立即拒绝，revision 不动、旧代码不被覆盖
+- text：`{type:"text",x,y,text,size,color,font?:"sans-serif"|"serif"|"monospace",weight?:"normal"|"bold",align?:"left"|"center"|"right"}`；y 是 top，多行行距1.2×size；x 按 align 锚定。中文标题用 code text，不要交给生图模型
+
+## 动作脚本（必须看 Cookbook §4）
+
+- `set_clip_motion` code 收 `args`，**用 `args.localFrame`，不是裸 `localFrame`**
+- 返回部分 `{x?,y?,scale?,rotation?,opacity?,z?,rotationX?,rotationY?,perspective?}`，未给沿用 `args.base`；scale0–20、opacity0–1
+- 2.5D：z −10000–10000、perspective 200–20000 且 >z+1；z只投影，不改叠放顺序；无共享相机
+- 写完先 `scene_motion_probe({taskId,clipId,...})`；是几何/可见性断言，不判审美
+
+## 评审证据
+
+- `scene_review({taskId,frames?,cols?,tileWidth?,force?})` → contact sheet + QA facts（coverage/gaps/problems/motion 摘要/warnings）；默认0/25/50/75/末帧，≤12 帧，同 digest/采样/宽度缓存；不编MP4、不改scene
+- **返回只有 sheetPath；要真看见图必须 `read_image(sheetPath)`**
+- 看：空帧/黑帧、标题逐字、文字是否出界/重叠、新闻卡是否可读、alpha 是否异常。facts/格式合法≠好看
+- 预审不是最终验收；完整观感还需人看/导出 MP4
+
+## checkpoint / 完成
+
+- 大改前 `scene_checkpoint({taskId,action:"create",name,note})`；`action:"list"`；`scene_restore({taskId,checkpointId})` append-only 新 revision，先自动 pre-restore 安全点。checkpoint 存 scene 定义+motion/code 源文本，不存 frames/资产版本文件
+- `task_confirm({taskId,note})` 写依据 → `task_export`（final.mp4 + audio.wav + scene.json + manifest.json）→ `task_deliver`
+- 内容变（clip/transform/motion/code/audio/cue/actor…）→ 旧 confirm/export 过期；只有 group 验收/备注变不过期
+- export 与 deliver 都可能是 `sr-` 编号：看字段角色（exportId）不要凭前缀
+- 透明背景写 MP4 时按黑底压平
+
+## 常见错误
+
+- `localFrame is not defined` → 用 `args.localFrame`
+- `fill 必填`/stroke-only circle → 5.40.78 起合法；只需 fill 或 stroke 之一
+- alpha 黑块/亮斑 → 5.40.78 起 source-over 已对齐
+- `scene_review` 给了路径没见图 → 调 `read_image(sheetPath)`
+- 改 group 验收导致 confirm 过期 → 5.40.78 起不再发生，旧确认自动兼容 legacy digest
+- scene 慢/上下文大 → 先 `task_status`，不要默认 `scene_get detail:"full"` 或 `task_get detail:"full"`
+
+需要坐标/时间/2.5D、全部 op 字段、alpha、文本对齐、更多错误，读 [`./scene-cookbook.md`](./scene-cookbook.md)。

@@ -1,0 +1,3 @@
+- insert:
+    - id: asset-studio
+      name: '@blackrock/asset-studio'

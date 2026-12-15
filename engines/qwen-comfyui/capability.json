@@ -1,0 +1,94 @@
+{
+  "id": "qwen-comfyui",
+  "label": "Qwen-Image-Layered（ComfyUI 后端）",
+  "version": 1,
+  "note": "引擎自声明：这个实现需要什么。插件不硬编码任何加载器名/模型名/目录，只按这里核对。",
+  "capabilities": {
+    "split": {
+      "label": "拆层",
+      "scripts": [
+        {
+          "role": "main",
+          "file": "qwen_layers.py"
+        }
+      ],
+      "runtime": "python",
+      "service": {
+        "kind": "comfyui",
+        "urlFrom": "comfyUrl"
+      },
+      "nodes": [
+        "UnetLoaderGGUF"
+      ],
+      "models": [
+        {
+          "kind": "unet",
+          "file": "qwen-image-layered-Q4_K_M.gguf",
+          "dir": "diffusion_models",
+          "bytes": 12842000000,
+          "url": "https://www.modelscope.cn/models/unsloth/Qwen-Image-Layered-GGUF/resolve/master/qwen-image-layered-Q4_K_M.gguf"
+        },
+        {
+          "kind": "clip",
+          "file": "qwen_2.5_vl_7b_fp8_scaled.safetensors",
+          "dir": "text_encoders/HunyuanVideo_1.5_repackaged",
+          "bytes": 9385000000,
+          "url": "https://www.modelscope.cn/models/Comfy-Org/HunyuanVideo_1.5_repackaged/resolve/master/split_files/text_encoders/qwen_2.5_vl_7b_fp8_scaled.safetensors"
+        },
+        {
+          "kind": "vae",
+          "file": "qwen_image_layered_vae.safetensors",
+          "dir": "vae",
+          "bytes": 258000000,
+          "url": "https://www.modelscope.cn/models/Comfy-Org/Qwen-Image-Layered_ComfyUI/resolve/master/split_files/vae/qwen_image_layered_vae.safetensors"
+        }
+      ],
+      "requiresCheck": "comfyui>=0.3"
+    },
+    "merge": {
+      "label": "合并",
+      "scripts": [
+        {
+          "role": "main",
+          "file": "merge_layers.py"
+        }
+      ],
+      "runtime": "python"
+    },
+    "export": {
+      "label": "导出",
+      "scripts": [
+        {
+          "role": "main",
+          "file": "export.py"
+        }
+      ],
+      "runtime": "python"
+    },
+    "trim": {
+      "label": "裁剪",
+      "scripts": [
+        {
+          "role": "main",
+          "file": "trim_layer.py"
+        }
+      ],
+      "runtime": "python"
+    },
+    "clean": {
+      "label": "补底",
+      "scripts": [
+        {
+          "role": "main",
+          "file": "layer-op.stub.mjs"
+        },
+        {
+          "role": "reference",
+          "file": "layer-op.opencv.py"
+        }
+      ],
+      "runtimeFrom": "script",
+      "note": "用哪个脚本由工作区路线决定；.mjs 只要求 node，.py 要求 python+Pillow"
+    }
+  }
+}

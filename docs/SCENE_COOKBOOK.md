@@ -1,0 +1,95 @@
+# Scene Cookbook（导演台 agent 速查）
+
+目标是让智能体不用读渲染器源码就能写出可预览、可导出的 scene。完整工具参数以 `docs/TOOLS.md` 为准。
+
+## 1. 最短链路
+
+1. `task_create({deliverableKind:"scene", sceneFps, sceneDurationFrames, sceneBackground, canvas})`
+2. `task_brief({taskId, brief})` 写清目标 / 验收；`scene_apply` 的 `set_group` 可加 goal / status / acceptance
+3. 素材：`asset_import` 或 `task_capability`；`scene_apply add_clip`；代码层用 `add_code_layer`
+4. 动效：`set_clip_motion`；读数：`scene_get` default overview / list / item；状态：`task_status`（统一）或 `scene_status`
+5. 预审：`scene_review` → `read_image(sheetPath)`；几何用 `scene_motion_probe`
+6. 大改前 `scene_checkpoint(action:"create")`；`task_confirm` → `task_export` → `task_deliver`
+
+## 2. 坐标与时间
+
+- canvas 像素坐标系：左上角 (0,0)，x 向右，y 向下；中心是 (canvas.w/2, canvas.h/2)
+- `clip.transform`：x/y 以画布中心为原点；scale=1 是源像素 1:1；rotation 顺时针为正（度）；clip 中心为缩放/旋转中心
+- 视觉 clip 还可选 2.5D：`z`（正数靠近）、`rotationX/Y`、`perspective`（默认 1200，必须 > z+1）；z 不改变叠放顺序，**不支持共享相机**
+- `startFrame` 0 起；`durationFrames` 是场景帧数；`inFrame` 是 sprite/source 的帧内起点；video 用 `sourceInMs`（毫秒）
+- 5s @24fps = `durationFrames:120`；全片 120 帧从 f0 到 f119
+- `scene_apply` 的 expectedSceneRevision 必须等于 `scene.revision`；每次 apply +1
+
+## 3. code layer draw ops（确定性显示列表）
+
+`add_code_layer` 的 `code` 是函数体，`args` 有：
+
+```text
+frame, localFrame, fps, width, height, durationFrames, layerId, params
+```
+
+- 每帧返回 `[...ops]` 或 `{ops:[...]}`，最多 2000 个 op
+- 必须确定性：不要用 `Math.random()` / `Date.now()`；动画用 `args.localFrame` 算
+- 支持类型：`rect`, `circle`, `line`, `polygon`, `polyline`, `text`
+- 颜色只收 `#rrggbb` 或 `#rrggbbaa`；`alpha` 是 0–1，会乘进颜色 alpha
+- rect：`{x,y,w,h,fill?,stroke?,strokeWidth?}`；circle：`{cx,cy,r,fill?,stroke?,strokeWidth?}`
+- line：`{x1,y1,x2,y2,stroke,strokeWidth?}`；polyline：`{points:[[x,y],...],stroke,strokeWidth?}`；polygon：`points` + fill/stroke
+- 任何 shape 至少需 `fill` 或 `stroke` 之一（stroke-only 合法）
+- text：`{x,y,text,size,color,font?:"sans-serif"|"serif"|"monospace",weight?:"normal"|"bold",align?:"left"|"center"|"right",alpha?}`
+  - `x,y` 是文字锚点；`y` 是 top，多行行距 1.2×size；对齐按 align
+- **alpha 语义**：Canvas 与 Pillow 都按 source-over 混合；半透明 shape 叠在已有画面上会混色，不是替换。重叠的 fill+stroke 会累加 alpha（与 Canvas 相同）
+- **写入即校验**：add/update code layer 会按生效帧逐帧执行并校验，op 无效 / 运行错误会直接拒绝 `scene_apply`，revision 不前进；循环里每帧都要能在 args 下执行
+- 代码层文件 `tasks/<t>/scene/code/code-N.js`；不要手改文件绕过校验；更新后应重新确认
+
+## 4. clip motion 脚本
+
+`set_clip_motion({clipId, code, params})` 的 `code` 也是函数体，**参数是 `args.*`，不是散变量**：
+
+```js
+return {
+  x: 0, y: 0,
+  scale: 1 + args.localFrame * 0.01,
+  rotation: 0, opacity: 1
+}
+```
+
+可返回字段：`x, y, scale, rotation, opacity`；2.5D 还有 `z, rotationX, rotationY, perspective`
+
+- 未返回字段沿用 `args.base`（clip 的静态 transform/opacity）
+- scale 0–20；opacity 0–1；z -10000–10000；perspective 200–20000 且 > z+1
+- `args`：frame/localFrame/startFrame/durationFrames/sceneDurationFrames/fps/width/height/clipId/params/base
+- 脚本每帧执行；运行错误或字段越界会让 `scene_apply` 拒绝
+- `remove_clip_motion` 删脚本
+
+## 5. scene_review 与证据
+
+- `scene_review({taskId, frames?:[...≤12], cols?, tileWidth?, force?})` → contact sheet + QA facts；不导出 MP4、不改 scene
+- 图路径在返回的 `sheetPath`。**要让模型真的看见，再调用 `read_image(sheetPath)`**。review 文本不含图本身
+- 生成失败常见原因：code layer 的 op 无效 / args 运行错误；现在 `scene_apply` 写入时已拦截
+- `scene_motion_probe` 是确定性几何/可见性验证，不是审美；`scene_review` 是低成本预审，不是最终验收
+- 大改/重要确认前用 `scene_checkpoint(action:"create", name, note)`；`scene_restore` append-only 新 revision
+
+## 6. 状态、确认、导出
+
+- 默认先看 `task_status({taskId})`：返回 `completion`, `checks`, `nextAction`（layer / sprite / scene 同形）
+- scene 的 `checks` 包含内容、引用、可选 group-acceptance、confirm、export、deliver
+- `task_confirm` 后内容没变才能 export；**过程性 group 的 goal/status/acceptance 不计入内容 digest**，改验收/备注不会让确认过期
+  - 但 group acceptance 未完成 / blocked 时 `task_status` 会优先给 `review-groups`，仍需完成验收
+- 改变 rendered content（clip/transform/motion/code/audio/cue/actor 等）会使旧确认/导出过期，需按 nextAction 重确认/重导出
+- `task_export` 的 `exportId` 形如 `sr-000N`，`task_deliver` 产出的交付记录也可能继续使用 `sr-` 编号；看其角色（export vs deliver），不要只凭编号前缀
+
+## 7. 常见错误（都从试跑里真实踩过）
+
+- `localFrame is not defined` → 用 `args.localFrame`
+- `fill 必填` / `stroke-only circle` → 现在 stroke-only 合法；无 fill 无 stroke 才报错
+- `alpha` 黑块/亮斑 → 5.40.78 起 Pillow source-over 与 Canvas 对齐；若见异常，检查自定义直接 draw 而非 code ops
+- `scene_review` 不能直接看 → 必须 `read_image(sheetPath)`；模型图像读取是单独工具
+- 改 group 验收导致 confirm 过期 → 5.40.78 起不再发生；旧确认会按 legacy digest 自动兼容
+- 不要把大段 brief/note 重复回显当上下文：status 只给摘要，完整 brief 请用 task_brief/原文
+
+## 8. 不要做
+
+- 不要用 image model 画标题字；标题用 code layer text（可带 `font` / 逐字对齐）
+- 不要在 scene_apply 里盲信 code 一定合法；现在会前置校验，但请在返回错误时修代码而非重试
+- 不要把 assets path 写成绝对路径或写画布外坐标；所有文件都在 workspace 内
+- 不要为了 2.5D 强行加 z/rotation 导致画面难读；2.5D 是可选表达

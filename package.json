@@ -1,0 +1,70 @@
+{
+  "name": "@blackrock/asset-studio",
+  "version": "5.40.82",
+  "private": false,
+  "type": "module",
+  "description": "把参考图拆成可独立编辑的图层，并导出成 PNG 图层或图集素材包；人和智能体共用同一份运行记录与选层结论。",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "client",
+    "lib",
+    "engines",
+    "templates",
+    "skills",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "docs",
+    "icon.svg",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-sidebar-right"
+      ]
+    }
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  },
+  "scripts": {
+    "build": "node tools/client-build.mjs",
+    "gates": "node tools/gates.mjs",
+    "prepack": "node tools/client-build.mjs && node tools/prepack-check.mjs"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/akillcreater/asset-studio.git"
+  },
+  "homepage": "https://github.com/akillcreater/asset-studio#readme",
+  "bugs": {
+    "url": "https://github.com/akillcreater/asset-studio/issues"
+  },
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "layers",
+    "image-layers",
+    "qwen-image-layered",
+    "comfyui",
+    "asset-pipeline"
+  ],
+  "engines": {
+    "node": ">=20"
+  }
+}

@@ -1,0 +1,10 @@
+/* 媒体查询集中放这里；组件里不写 @media。 */
+
+@media (max-width: 719px) {
+  .dshas-modal-overlay { padding: 12px !important; }
+  .dshas-modal {
+    width: calc(100vw - 24px) !important;
+    max-width: none !important;
+    max-height: calc(100vh - 24px) !important;
+  }
+}

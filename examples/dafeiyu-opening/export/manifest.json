@@ -1,0 +1,62 @@
+{
+  "schemaVersion": 1,
+  "kind": "scene-export",
+  "taskId": "t-001",
+  "title": "大肥鱼 EP01 试跑｜《大肥鱼的看片日记》5s 开场动画",
+  "exportedAt": "2026-12-15T17:06:54.201Z",
+  "digest": "sha256:4803bff71622e0624b30d86d1518d3fcd37cd54424dcba02382856c43c58ff91",
+  "canvas": {
+    "w": 1920,
+    "h": 1080
+  },
+  "fps": 24,
+  "durationFrames": 120,
+  "background": "#0b1622",
+  "flattenedBackground": "#0b1622",
+  "clipCount": 1,
+  "audioClipCount": 0,
+  "codeLayerCount": 4,
+  "actorCount": 0,
+  "actorClipCount": 0,
+  "eventCount": 0,
+  "video": {
+    "path": "final.mp4",
+    "codec": "h264",
+    "audioCodec": "aac",
+    "pixFmt": "yuv420p",
+    "width": 1920,
+    "height": 1080,
+    "fps": 24,
+    "frameCount": 120,
+    "durationMs": 5000,
+    "bytes": 1391458,
+    "sha256": "78b08245bb8a3fa6c3bfa57606126d225bc2f387da6ccfce96e5c4d464234a51"
+  },
+  "audio": {
+    "path": "audio.wav",
+    "codec": "pcm_s16le",
+    "sampleRate": 48000,
+    "channels": 2,
+    "sampleCount": 240000,
+    "durationMs": 5000,
+    "bytes": 960044,
+    "sha256": "c5f5b94f6900524f13910b578b94b488e506b21cfc58b718fc648d468ac1e51a"
+  },
+  "files": [
+    {
+      "path": "tasks/t-001/export/sr-0004/scene.json",
+      "bytes": 30117,
+      "sha256": "a87831c524d4c9f276b5d8ff7ef619bc8f108a4d9cfade4df6b59d50b6d7c5c2"
+    },
+    {
+      "path": "tasks/t-001/export/sr-0004/final.mp4",
+      "bytes": 1391458,
+      "sha256": "78b08245bb8a3fa6c3bfa57606126d225bc2f387da6ccfce96e5c4d464234a51"
+    },
+    {
+      "path": "tasks/t-001/export/sr-0004/audio.wav",
+      "bytes": 960044,
+      "sha256": "c5f5b94f6900524f13910b578b94b488e506b21cfc58b718fc648d468ac1e51a"
+    }
+  ]
+}

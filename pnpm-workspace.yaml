@@ -1,0 +1,3 @@
+# pnpm 11 moved build-script approval here; allow esbuild's postinstall.
+allowBuilds:
+  esbuild: true

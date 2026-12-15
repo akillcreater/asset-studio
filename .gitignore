@@ -1,0 +1,18 @@
+node_modules/
+*.log
+.DS_Store
+Thumbs.db
+*.tmp-*
+.out/
+tmp/
+__pycache__/
+.dev/
+releases/
+*.tgz
+# 反馈报告本地保存，不随仓库提交（需要留档时手动 git add -f）
+feedback/inbox/*
+!feedback/inbox/.gitkeep
+feedback/archive/*
+!feedback/archive/.gitkeep
+# 内部 PM / 计划不随公开源代码发布（归档在私有 PM 仓库）
+pm/
