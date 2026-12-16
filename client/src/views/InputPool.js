@@ -49,10 +49,10 @@ export function InputPool(props) {
       h('div', { key: 'i', style: { minWidth: 0, flex: '1 1 auto' } }, [
         h('div', {
           key: 'n',
-          style: { fontSize: S.fontSm, color: itemDirty ? S.warn : S.text, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' },
+          style: { fontSize: S.fontSm, color: itemDirty || item.assetStatus === 'deprecated' ? S.warn : S.text, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' },
         }, (item.name || item.path) + (itemDirty ? ' · 未提交' : '')),
         h('div', { key: 'r', style: S.hint },
-          item.id + (item.assetId ? ' · ' + item.assetId + '@v' + item.assetVersion : '') + ' · ' + item.role + (item.supersededBy ? ' · 已换版' : '') + ' · ' + String(item.sha256 || '').slice(0, 8)
+          (item.assetStatus === 'deprecated' ? '已弃用 · 引用保留 · ' : '') + item.id + (item.assetId ? ' · ' + item.assetId + '@v' + item.assetVersion : '') + ' · ' + item.role + (item.supersededBy ? ' · 已换版' : '') + ' · ' + String(item.sha256 || '').slice(0, 8)
           + (item.id === defaultInputId ? ' · 默认拆这张' : '')),
       ]),
       h(Btn, {
@@ -103,7 +103,7 @@ export function InputPool(props) {
       h(Checkbox, { key: 'c', S, checked: props.importCenter === true, onChange: () => { if (props.onToggleImportCenter) props.onToggleImportCenter() }, 'data-probe': 'input-center' }),
       h('span', { key: 't' }, '导入居中'),
     ]),
-    h(Btn, { key: 'add', variant: 'mini', onClick: () => { if (props.onAdd) props.onAdd() } }, '添加…'),
+    h(Btn, { key: 'add', variant: 'mini', title: '从资产池选择输入；也可从文件导入', 'data-probe': 'input-add', onClick: () => { if (props.onAdd) props.onAdd() } }, '添加资产…'),
   ])
 
   const rows = inputs.length ? inputs.map(row) : [h('div', { key: 'none', style: S.hint }, t('noRef'))]

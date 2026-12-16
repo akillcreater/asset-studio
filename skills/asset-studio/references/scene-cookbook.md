@@ -19,6 +19,9 @@
 - `startFrame` 0 起；`durationFrames` 是场景帧数；`inFrame` 是 sprite/source 的帧内起点；video 用 `sourceInMs`（毫秒）
 - 5s @24fps = `durationFrames:120`；全片 120 帧从 f0 到 f119
 - `scene_apply` 的 expectedSceneRevision 必须等于 `scene.revision`；每次 apply +1
+- **秒糖（5.40.83）**：`add_clip` / `update_clip` patch 还可给 `startSec` / `durationSec` / `endSec` / `inSec`（秒数或 `mm:ss.mmm` / `hh:mm:ss.mmm`）。Host 统一四舍五入到最近帧；区间半开 `[startFrame, endFrameExclusive)`；同时给帧与秒字段必须换算一致；超场景时长会拒绝。video 的 `inSec` 换算到 `sourceInMs`
+- 先换算预览：`scene_time({taskId, times?, ranges?, expand?})` 返回 `frame` / `startFrame` / `endFrameExclusive` / `durationFrames`；`expand:true` 附小范围 `frames` 数组。不要自己心算 `秒 × fps`
+- 多个文件先 `asset_import_many({items:[...]})` 一次批量入池（返回 path→assetId），再一个 `scene_apply ops[]` 批量上台；导入部分失败可按 item 重试，同 sha 幂等复用
 
 ## 3. code layer draw ops（确定性显示列表）
 
@@ -59,6 +62,7 @@ return {
 - scale 0–20；opacity 0–1；z -10000–10000；perspective 200–20000 且 > z+1
 - `args`：frame/localFrame/startFrame/durationFrames/sceneDurationFrames/fps/width/height/clipId/params/base
 - 脚本每帧执行；运行错误或字段越界会让 `scene_apply` 拒绝
+- 返回值按纯 JSON 数值落盘：`-0` 会归一成 `0`（例如 `-8 * 0`）；否则 `task_confirm` 回执带 `-0` 会被 DSH 的 lossless JSON 校验拒绝（5.40.92 修复）
 - `remove_clip_motion` 删脚本
 
 ## 5. scene_review 与证据
@@ -77,6 +81,12 @@ return {
   - 但 group acceptance 未完成 / blocked 时 `task_status` 会优先给 `review-groups`，仍需完成验收
 - 改变 rendered content（clip/transform/motion/code/audio/cue/actor 等）会使旧确认/导出过期，需按 nextAction 重确认/重导出
 - `task_export` 的 `exportId` 形如 `sr-000N`，`task_deliver` 产出的交付记录也可能继续使用 `sr-` 编号；看其角色（export vs deliver），不要只凭编号前缀
+- 交付到目录（files，5.40.84）：UI 的「导出到目录…」会记住父目录并在其下新建 `<task>-<exportId>` 子目录（同名自动 -2），把导出文件按原相对路径散写 + `deliver.json`，可打开文件夹/看历史；智能体用 `task_export_to_dir({workspaceDir,taskId,exportId,dir})` 精确输出到指定空/新目录，不改工作区状态，同一导出重试同一目录会幂等复用。不改 `task_publish` zip 动作
+- 历史导出（5.40.85/86）：精灵/导演台交付段按时间倒序列出全部 export 结果；多于一份时用「交付哪一份导出」下拉切换（与图层一致）。「当前有效」按该条 `deliverableDigest` 匹配当前确认 digest 判定（不是按新旧），过期导出仍可打开文件夹，但不能交付/导出到目录。交付与「导出到目录…」都走选中的 exportId
+- 导演台五阶段（5.40.87）：顶部用与图层相同的 `TaskHeader`（进度 x/5、dot、唯一 `next` 主按钮）；下面「素材 → 编排 → 确认 → 导出 → 交付」五个共用 `StageSection` 折叠行，默认只展开「编排」。确认/导出/交付按钮各自回到对应阶段；导出含历史导出，交付含导出到目录与目录历史。完整约定见 `docs/SCENE-UI-SPEC.md`
+- 精灵五阶段（5.40.88）：精灵视图也切到 `TaskHeader` + 共用 `StageSection`，阶段为 `输入 → 资产 → 确认 → 导出 → 交付`，默认展开「资产」；帧预览/帧条/帧历史留在资产，确认/导出/交付动作各自归位
+- 素材场景设置（5.40.89）：导演台「素材」阶段可改画布宽高、fps、总帧数、背景；画布走 canvas 路由，其余走 `scene set_scene`（带 expectedSceneRevision），改完旧确认/导出过期；画布不缩放已有 clip
+- 渲染性能（5.40.94/95）：半透明 code op 复用一张 alpha 层并只用解析 bbox 合成（不再每 op 新建 1920×1080 层）；默认 8 个 worker 共享内存分帧（`--workers N` 可覆盖，`ASSET_STUDIO_SCENE_WORKERS` 环境变量亦可；<16 帧或小画布自动串行）。t-019 474s → 52s → **6.9s**，输出 hash 不变。`manifest.json` 与 export 返回新增 `renderTimings`（`mode/workers/batchFrames/audioMs/renderMs/ffmpegWaitMs/totalMs/frameMs[]`）
 
 ## 7. 常见错误（都从试跑里真实踩过）
 

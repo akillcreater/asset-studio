@@ -33,14 +33,14 @@ Asset Studio 把这件事做成一条**有记录、可回滚**的流水线：
 | 能力 | 说明 |
 |---|---|
 | 工作区 | 一个目录 = 一个 git 仓库；任务、产物、历史都在里面 |
-| 资产池 | 图片、精灵、音频、视频以版本沉淀；sha256 去重，音频带时长/采样率/声道事实与试听，视频带 ffprobe 元数据（v0 仅入库） |
-| 导演台 | 新建 `scene` 任务：图片 / 精灵 / 视频 / 音频 + 代码层 + actor 身体状态机 + 口型通道（含 per-frame 嘴位锚点）+ clip 动作脚本在时间线上编排；video clip 用 sourceInMs/speed/loop + 抽帧缓存预览与导出；视觉 clip 支持 2.5D 透视（z/rotationX/rotationY/perspective）；Canvas 舞台可点选/拖动、显示动作路径与有效值，导出 `final.mp4` + `audio.wav` + `scene.json` + `manifest.json` |
+| 资产池 | 图片、精灵、音频、视频以版本沉淀；支持 `asset_import_many` 多文件批量导入；sha256 去重，音频带时长/采样率/声道事实与试听，视频带 ffprobe 元数据（v0 仅入库） |
+| 导演台 | 新建 `scene` 任务：图片 / 精灵 / 视频 / 音频 + 代码层 + actor 身体状态机 + 口型通道（含 per-frame 嘴位锚点）+ clip 动作脚本在时间线上编排；时间可用秒糖（Host 统一换算成帧，`scene_time` 可预览）；video clip 用 sourceInMs/speed/loop + 抽帧缓存预览与导出；视觉 clip 支持 2.5D 透视（z/rotationX/rotationY/perspective）；Canvas 舞台可点选/拖动、显示动作路径与有效值，导出 `final.mp4` + `audio.wav` + `scene.json` + `manifest.json` |
 | 输入池 | 一个任务可挂多张素材，每张都能派生自己的层，没有“主图”概念 |
 | 拆层 | 本地 Qwen-Image-Layered（ComfyUI 后端），层数/步数/长边/种子/提示词可控 |
 | 选层 | 保留清单可跨轮；可命名、分组，面板拖拽排序 |
 | 确认层栈 | 层栈快照 + digest；层一改，旧确认自动过期 |
 | 导出 | PNG 图层 / 图集（atlas+mask）/ 两者；带 sha256 与溯源清单 |
-| 交付 | 交付单（文件 sha256 + 确认记录 + 交付人/时间），下游可直接核对 |
+| 交付 | 交付单（文件 sha256 + 确认记录 + 交付人/时间），下游可直接核对；交付段可「导出到目录…」（files 模式：新建子目录、按相对路径散写 + deliver.json，保留导出历史；智能体走无状态 `task_export_to_dir`） |
 | 偏移检查 | 内容/位置/数量/顺序/血缘/缺文件，只给事实不给结论 |
 | 能力路线 | 内置能力可换成工作区自己的脚本（`assets_capability`） |
 
@@ -102,7 +102,7 @@ node tools/client-build.mjs
 
 ## 面板
 
-- **任务详情**：输入 / 拆层 / 导出 / 交付四段，层栈可展开
+- **任务详情**：输入 / 拆层 / 导出 / 交付四段，层栈可展开；三种交付段都有「导出到目录…」文件模式（新建子目录、直接落盘，不打包 zip）；图层原有 zip 动作保留为「导出 zip 到目录…」；精灵/导演台交付段有「历史导出」卡片，用「交付哪一份导出」下拉按 digest 选有效版本
 - **图层栈**：眼睛显示隐藏、双击 solo、上下移、改名/分组、定位、删除
 - **大图弹窗**：主题/棋盘/白/黑/品红检漏背景，切换对比边缘
 - **体检**：按“是什么”分组（运行环境 / 本机资源 / 能力），每项标“谁需要它”
@@ -113,6 +113,9 @@ node tools/client-build.mjs
 - 面板 UI 规约：[docs/UI-SPEC.md](docs/UI-SPEC.md)
 - 工具清单（自动生成）：[docs/TOOLS.md](docs/TOOLS.md)
 - Scene Cookbook：[docs/SCENE_COOKBOOK.md](docs/SCENE_COOKBOOK.md)
+- 导演台五阶段 UI 规约：[docs/SCENE-UI-SPEC.md](docs/SCENE-UI-SPEC.md)
+- 输入池资产选择规约：[docs/INPUT-POOL-SPEC.md](docs/INPUT-POOL-SPEC.md)
+- 资产回收站与生命周期：[docs/ASSET-RECYCLE-BIN-SPEC.md](docs/ASSET-RECYCLE-BIN-SPEC.md)
 - 5.0 迁移：[docs/MIGRATION-5.0.md](docs/MIGRATION-5.0.md)
 - 贡献与开发：[CONTRIBUTING.md](CONTRIBUTING.md)
 - 异常反馈：[feedback/README.md](feedback/README.md)
@@ -130,7 +133,7 @@ node tools/bump.mjs 5.0.2     # 版本三处同步
 源码结构：
 
 ```
-index.js          Host 入口（注册 43 个工具 + 面板路由）
+index.js          Host 入口（注册 46 个工具 + 面板路由）
 lib/tools/        工具定义（按域拆分）
 lib/core/         workspace / migrations / capabilities / store
 lib/domain/       derive / export / deliver / confirm / audit …

@@ -46,7 +46,7 @@ export function TaskHeader(props) {
         onClick: () => { if (next.onClick) next.onClick() },
       }, next.label) : null,
     ]),
-    h('div', { key: 'canvas-row', style: { display: 'flex', alignItems: 'center', gap: S.space8, flexWrap: 'wrap' } }, [
+    props.showCanvas === false ? null : h('div', { key: 'canvas-row', style: { display: 'flex', alignItems: 'center', gap: S.space8, flexWrap: 'wrap' } }, [
       h('span', { key: 'canvas', style: S.hint }, '画布 ' + canvas.w + '×' + canvas.h),
       h(Btn, {
         key: 'canvas-edit', variant: 'mini', 'data-probe': 'task-canvas-edit',

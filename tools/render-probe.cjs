@@ -128,6 +128,37 @@ if (missingTokens.length > 0) {
 }
 console.log('  ✓ token 暴露完整（' + Object.keys(api.TOKENS).length + ' 项）')
 
+const probeSpriteFrame = {
+  index: 0, assetId: 'as-probe', assetVersion: 1, sha256: 'a'.repeat(64),
+  abs: '/tmp/frame.png', exists: true, w: 64, h: 64, dirty: false,
+}
+const probeSpriteDetail = {
+  title: '精灵探针', deliverableKind: 'sprite', archivedAt: null,
+  spriteTask: {
+    name: '探针精灵', assetId: 'as-probe', version: 1, fps: 12, loop: true,
+    frameCount: 1, digest: 'sha256:probe', frames: [probeSpriteFrame],
+    spec: { canvas: { w: 64, h: 64 }, fps: 12, frameCount: 1, loop: true, anchor: { x: 0, y: 0 } },
+  },
+  confirm: { confirmed: true, digest: 'sha256:probe', decision: { id: 'dc-0001', by: 'probe', at: '2026-12-16T00:00:00.000Z', note: '探针' } },
+  decisions: [{ kind: 'sprite', id: 'dc-0001' }],
+  stages: [
+    { id: 'export', results: [{ id: 'sr-0001', deliverableDigest: 'sha256:probe', fileCount: 1, createdAt: '2026-12-16T00:00:00.000Z' }] },
+    { id: 'deliver', results: [{ id: 'dl-0001', exportId: 'sr-0001', dir: '/tmp/out' }] },
+  ],
+  capabilities: [{ kind: 'registered', capabilityKind: 'sprite-export', name: 'probe-export', label: '探针导出' }],
+  progress: {
+    total: 5, doneCount: 5, stateLabel: '已交付',
+    steps: [
+      { id: 'input', label: '输入', status: 'done', statusLabel: '已关联精灵' },
+      { id: 'layers', label: '资产', status: 'done', statusLabel: '精灵 v1' },
+      { id: 'confirm', label: '确认', status: 'done', statusLabel: '已确认' },
+      { id: 'export', label: '导出', status: 'done', statusLabel: '完成' },
+      { id: 'deliver', label: '交付', status: 'done', statusLabel: '已交付' },
+    ],
+    next: null,
+  },
+  fileExports: [],
+}
 const cases = [
   ['Btn', api.Btn, { S: styles, variant: 'primary' }, '导出'],
   ['Btn(bare/selected)', api.Btn, { S: styles, variant: 'bare', selected: true }, '格子'],
@@ -210,6 +241,38 @@ const cases = [
     },
   }],
   ['FlowModal(no-task)', api.FlowModal, { S: styles, open: true, task: null, onClose() {} }],
+  ['ExportDirControl', api.ExportDirControl, {
+    S: styles, api: { post: async () => ({}) }, session: 'probe-session', taskId: 't-001',
+    workspaceDir: '/tmp/ws', exportId: 'sr-0001', exportCurrent: true,
+    onDone() {},
+  }],
+  ['ExportDirHistory', api.ExportDirHistory, {
+    S: styles, api: { post: async () => ({}) },
+    records: [{ id: 'ed-0001', dir: '/tmp/out/t-001-sr-0001', fileCount: 4, at: '2026-12-16T00:00:00.000Z' }],
+  }],
+  ['ExportHistoryPanel', api.ExportHistoryPanel, {
+    S: styles, api: { post: async () => ({}) }, workspaceDir: '/tmp/ws',
+    exports: [{
+      id: 'sr-0001', kind: 'scene-export', createdAt: '2026-12-16T00:00:00.000Z',
+      deliverableDigest: 'sha256:abc', dir: 'tasks/t-001/export/sr-0001', files: [{ path: 'final.mp4' }],
+      video: { width: 1280, height: 720, fps: 24, frameCount: 120, codec: 'h264', audioCodec: 'aac' },
+    }],
+    selectedExportId: 'sr-0001', onSelect() {}, confirmed: true, confirmDigest: 'sha256:abc', delivers: [],
+  }],
+  ['StageSection(open)', api.StageSection, { S: styles, id: 'layers', label: '编排', summary: '5 clip', open: true, onToggle() {}, probe: 'probe-stage' }, fakeReact.createElement('div', null, 'body')],
+  ['SpriteTaskView(staged)', api.SpriteTaskView, {
+    S: styles, session: 'probe-session', taskId: 't-probe', detail: probeSpriteDetail,
+    api: { post: async () => ({}), image: () => '' }, workspaceDir: '/tmp/ws', reload: async () => {}, copyText: async () => true,
+  }],
+  ['SceneSettingsForm', api.SceneSettingsForm, {
+    S: styles, api: { post: async () => ({}) }, session: 'probe-session', taskId: 't-probe',
+    canvas: { w: 1920, h: 1080 }, fps: 24, durationFrames: 120, background: '#000000', sceneRevision: 7,
+    disabled: false, onReload: async () => {}, onBusyChange() {},
+  }],
+  ['InputAssetPicker', api.InputAssetPicker, {
+    S: styles, api: { post: async () => ({ assets: [] }) }, session: 'probe-session', taskId: 't-probe',
+    open: true, inputs: [], Thumb: api.Thumb, onClose() {}, onOpenFiles() {}, onReload: async () => {}, onResult() {},
+  }],
   ['Panel', api.Panel, { sessionId: 'probe-session' }],
 ]
 

@@ -39,9 +39,11 @@ description: 资产工作台（图层 / 精灵 / 导演台场景）的生成协�
 |---|---|
 | 工作区 | `workspace_*` |
 | 任务卡 / 目标 / 输入 | `task_list` / `task_get` / `task_status` / `task_brief` / `task_input` / `task_context` |
+| 素材入池 | `asset_import`（单个）/ `asset_import_many`（批量，返回 assetId+durationMs） |
+| 秒 ↔ 帧 | `scene_time`（只读）；scene_apply 的 `add_clip` / `update_clip.patch` 也可直接给 startSec/durationSec/endSec/inSec |
 | 生成 / 图层生产 | `task_run` / `task_import` / `task_capability` / `task_derive` / `task_merge` / `assetstudio_admin(task_stage_run)` |
 | 选层 | `task_keep`；检查 `task_audit` |
-| 确认/导出/交付 | `task_confirm` / `task_export` / `task_deliver`；单文件包 `assetstudio_admin(task_publish)` |
+| 确认/导出/交付 | `task_confirm` / `task_export` / `task_deliver`；散文件到目录 `task_export_to_dir`；zip 单文件包 `assetstudio_admin(task_publish)` |
 | 归档 | `assetstudio_admin(task_archive)`（可选 reason） |
 
 ## 面板移交

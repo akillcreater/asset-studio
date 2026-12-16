@@ -1,6 +1,6 @@
 {
   "name": "@blackrock/asset-studio",
-  "version": "5.40.82",
+  "version": "5.41.0",
   "private": false,
   "type": "module",
   "description": "把参考图拆成可独立编辑的图层，并导出成 PNG 图层或图集素材包；人和智能体共用同一份运行记录与选层结论。",

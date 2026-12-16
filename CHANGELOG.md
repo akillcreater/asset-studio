@@ -1,3 +1,220 @@
+## 5.41.0
+
+**公开里程碑：资产池与三流 UI 收口 + 导出闭环 + 场景渲染提速（汇总 5.40.83–5.40.95；上一公开版 5.40.82）。**
+
+- 资产与输入池
+  - `asset_import_many` 多文件批量导入；`asset_import_sprite` 规范精灵包；资产回收站（草稿可弃用、弃用默认隐藏、引用保留并标注）
+  - 输入池「资产池优先」：搜索/状态/版本/多选顺序；文件导入降为次入口
+  - 资产库 / 任务详情对外部工具写入自动刷新（3s/5s 轮询 + 刷新按钮）
+- 导演台与精灵
+  - 导演台五阶段 UI（TaskHeader + 共用 StageSection）；精灵视图对齐五阶段
+  - 导演台「素材」阶段可编辑画布/fps/时长/背景
+  - 精灵/导演台导出历史列表；选态驱动「交付哪份导出」/「导出到目录」
+  - 交付 → 导出到目录（files，保留目录历史）+ 无状态 `task_export_to_dir`
+  - 时间秒糖 / `scene_time`；`asset_import_many` 更早一步补齐
+- 正确性
+  - scene 动作脚本 `-0` 归一，修复 `task_confirm` 回执 invalid lossless JSON
+- 性能
+  - scene 渲染：alpha 层复用 + 解析 bbox + 多进程共享内存分帧
+  - t-019（7.4s / 178 帧 / 1080p24）：474s → 52s → **6.9s**（约 68×），输出 hash 不变
+  - 导出返回与 manifest 增 `renderTimings`（含 `frameMs[]`、workers/mode 等）
+- 验证：201 单元 / 77 文件；21 道门禁；CI 11 道
+- 已知限制：默认多进程分帧针对短片优化；2–10min 长片场景的长程 plan 内存与 GPU 预研未包含在本版本（等真实长片样本）
+
+## 5.40.95
+
+**场景渲染再提速：去掉逐 op 全画布 getbbox 扫描 + 默认多进程共享内存分帧；t-019 52s → 6.9s（较原 474s ≈ 68×），输出 hash 不变；加逐帧 timings。**
+
+- 5.40.94 后用 frame 级 profile 看：`_draw_paint` 的 `layer.getbbox()` 仍占 ~0.224/0.326s（~69%）
+- 改 `_draw_paint` / `draw_code_ops`：每个 code op 输出**解析 bounds**（rect/circle/line/polygon/polyline 的几何 + stroke 余量；text 用 `textbbox` 并留 4px 余量）→ 跳过全画布 `getbbox` 扫描，bounds 仍夹在画布内；unknown bounds 走旧 `getbbox()` fallback
+  - t-019 单帧：0.33s → 0.09s；完整串行：52s → 15.7s
+- 加多进程分帧（`--workers N`，0=auto；`ASSET_STUDIO_SCENE_WORKERS` 可覆盖）：
+  - 默认 `min(8, cpu)`；`durationFrames < 16` 或 `<200k px` 走串行，小片不付 spawn 成本
+  - 共享内存按批 64 帧（~512MB 上限）复用；worker 常驻缓存；`pool.map` 保证帧顺序
+  - t-019：auto=8 workers / batch 64 → **完整渲染 6.9s**（timings totalMs=6671，renderMs=6175，audioMs=182，ffmpegWaitMs=49）
+- 输出 `timings`: `mode/workers/batchFrames/audioMs/renderMs/ffmpegWaitMs/totalMs/frameMs[]`；`scene-deliverable.js` 把 `renderTimings` 写进 `manifest.json`、export stage result 与返回
+- 验证：analytic bounds 后 t-019 5 帧 + t-014 4 帧 pixel_equal=true；完整 t-019 final.mp4 sha256 `2a7bf731…`、audio.wav `30a866df…` 与原 sr-0098 完全一致；新增并行 workers 字节一致/自动阈值/逐帧 timings 测试 → **201 cases / 77 files**
+- 本地 dev 5.40.95；未推 GitHub
+
+## 5.40.94
+
+**场景渲染性能：半透明 code op 不再每个新建 1920×1080 图层；t-019 导出 474s → 52s（~9.1×），输出逐字节一致。**
+
+- 反馈 `20261216-2211-scene-export-slow-serial-pillow-alpha-layers` 确认属实：
+  - t-019 sr-0098 文件 mtime 21:58:28 → 22:06:21（约 473s），178 帧 / 1920×1080 / 24fps
+  - render plan：每帧 code op 平均 364、其中 alpha<255 平均 299（max 337）；code-3 数字雨 36 列×16 字
+  - 实测单帧旧渲染 2.3–3.0s（code-only 2.5–2.9s，visual-only 仅 0.06–0.08s，frame 内 alpha 层分配 370 次）；`2.6s × 178 ≈ 470s`，与 474s 吻合
+  - 报告未列的一项：t-019 plan 有 358 clips（356 是 actor 逐帧图片），但视觉-only 仅 ~0.08s，不是瓶颈；主因确为 code alpha 图层
+- 修复 `engines/scene-render/render_scene.py::_draw_paint` / `draw_code_ops`：
+  - 每次 `draw_code_ops` 只分配 **1 张** 透明 RGBA 临时层（延迟创建）；每个半透明 op 画在复用层上，用 `layer.getbbox()` 做局部 `alpha_composite` 并只清除该 bbox
+  - 同帧复用 `ImageDraw`（base 直绘也复用）；无状态 fallback 保留
+  - 不改合成顺序/公式：逐像素输出与旧实现一致
+- 验证：
+  - t-019 5 个采样帧 old vs new：pixel_equal=true（全部），单帧 2.3–3.0s → 0.31–0.36s（6.9–9.1×）
+  - t-014 4 个采样帧：pixel_equal=true，0.64–0.70s → 0.16–0.17s（~4×）
+  - 完整 t-019 渲染（临时 plan 跑 `render_scene.py`）：**52s**（原 474s，约 9.1×）；`final.mp4` sha256 = 原 `2a7bf731…`、`audio.wav` sha256 = 原 `30a866df…`，字节完全一致
+  - 新回归测试：半透明多 op 仅分配 1 张临时层且结果等于逐 op 绘制 → **200 cases / 76 files**，21 门禁、11 CI 门禁
+- 本地 dev 5.40.94；未推 GitHub
+
+## 5.40.93
+
+**修复资产库/任务详情外部写入后不刷新；回收站视图关闭后粘住导致「导入的资产看不到」。**
+
+- 反馈 `20261216-2027-asset-panel-not-showing-imported-assets` 调查：
+  - 数据/过滤没有问题：as-0040..43 均在 assets.json 且默认 `listAssets` 返回（按 updatedAt 在列表最前）；重开资产库可见，t-017 轮次 sr-0081..0086 重新加载也可见
+  - 实机复现 1：进入「回收站 (25)」→ 关闭资产库 → 重开仍是「资产库 · 回收站」，新 draft 资产自然看不到 → `AssetLibrary` 关闭/重开时自动把 deprecated 状态复位为「全部」
+  - 实机/代码复现 2：`AssetLibrary` 只在 open/筛选变化时 load，无轮询/无刷新；`useTaskData` 只在 open job 时轮询 → 工具在弹窗/详情已打开时 import 不会显示
+- 修复：
+  - `AssetLibrary` 打开时每 3s 静默重拉 (`load(true)`，不闪 busy、仅可见页)，加「刷新」按钮；`openLibrary/closeLibrary` 清掉回收站粘态
+  - `useTaskData` 任务详情可见时每 5s 轮询（open job 时 3s），外部 task_import 5s 内出现
+  - 文档：ASSET-RECYCLE-BIN-SPEC 增「面板刷新与回收站退出」
+- 测试：新增 `tests/asset-panel-refresh.test.mjs` 2 条 → **199 cases / 76 files**；build 11109；render-probe 33；21 门禁 / 11 CI 门禁
+- 本地 dev 5.40.93；不推 GitHub
+
+## 5.40.92
+
+**修复 `task_confirm` scene 回执报 invalid output：动作脚本产出的 `-0` 不符合 lossless JSON。**
+
+- 根因：`evaluateClipMotionFrames` 的 `finite()` 原样保留 JS `-0`；`e.g. x: -8 * 0` 在 `motion.frames[0].x/y` 生成 `-0`，`confirmSceneDeliverable` 把 snapshot 放进 decision 回执；DSH 工具输出校验要求 lossless JSON（`-0` 经 JSON 会变 `0`），在副作用落盘后报 `value is not lossless JSON`
+- 修复：`lib/domain/scene-motion.js` 的数值归一 `-0 → 0`；base 数值同样清理；即用真实 t-014 的 `-8*e`/`-4*e` 写法也返回 0 而非 -0
+- 回归：`tests/scene-motion.test.mjs` 新增 lossless JSON 校验用例（模拟 `-8 * 0`、确认回执逐层无 `-0`/非有限/非普通对象）→ **197 cases / 75 files**
+- 验证：复制 t-014 到临时工作区调 confirm（原工作区未动），dc-0003 回执 lossless 通过、frame0 x/y 为 +0；原 t-014 仍 2 条 decisions
+- 文档：SCENE_COOKBOOK / skill scene.md 补 `-0` 规约
+- 本地 dev 5.40.92；反馈报告 status fixed；不推 GitHub
+
+## 5.40.91
+
+**资产回收站：弃用资产默认全站隐藏，只在「回收站」出现；草稿可直接弃用；已有输入引用保留并标注。**
+
+- 生命周期统一收口（`lib/core/assets.js`）：
+  - 允许 `draft→approved`、`draft→deprecated`、`approved→deprecated`、`deprecated→draft`
+  - 禁止 `deprecated→approved`；UI、路由、`asset_update`、`asset_archive` 共用 `updateAsset` 校验
+  - 草稿不必先「确认资产」才能弃用
+- 资产详情：草稿同时有「确认资产」「弃用资产」；点击弃用弹确认（说明回收站影响/引用保留/可恢复）；已确认并入同一确认；回收站里只能「恢复为草稿」
+- 资产库：主筛选改为 全部/草稿/已确认（全部不含 deprecated），独立「回收站 (N)」入口；回收站标题区、返回资产库、行内「恢复为草稿」；回收站隐藏导入按钮
+- 默认可见性：`listAssets` 默认隐藏 deprecated（仅 `status:'deprecated'` 或内部 `includeDeprecated` 才可见）；`assets` 路由回 `counts`；`asset_list` 工具默认隐藏，回收站需显式 `status:"deprecated"`
+- 已有引用：`buildTaskDetail` 给输入池项补 `assetStatus`；InputPool 行内显示「已弃用 · 引用保留」，已有引用仍可查看/加入层栈，不能再新增
+- 文档：新增 `docs/ASSET-RECYCLE-BIN-SPEC.md`，更新 INPUT-POOL-SPEC / README
+- 测试：assets 生命周期/默认隐藏断言；新增 `tests/asset-recycle-bin.test.mjs` 4 条 → **196 cases / 75 files**；build 11109；render-probe 33
+- 本地 dev 5.40.91，不推 GitHub
+
+## 5.40.90
+
+**输入池改回「资产池优先」：新增 `InputAssetPicker`，文件/目录导入降为次入口。**
+
+- 输入池「添加资产…」与 TaskHeader 的「添加输入」→ `InputAssetPicker`（资产池图片）：
+  - 搜索 id / alias / tags / role；缩略图、as-xxxx、状态、尺寸、当前版本/版本数、role、被引用次数、最近用于输入
+  - 多选（按勾选顺序）；`已在输入池` 版本不可再选；多版本资产可下拉选引用版本（默认 currentVersion）
+  - 按顺序逐条 `input add assetId/version/role/name`；role/name 取资产元数据，成功回填输入池并在消息区显示 as-id@v
+  - 已弃用禁用；空态指路；错误留 modal；底部显示已选顺序，最后一张为默认拆图
+- 「从文件导入…」打开原 ResourcePicker；标题/提示改为从文件导入，近期列表标题明确为「最近参考图文件」
+- 修复多选文件导入并发 POST 的默认输入漂移：`for ... await postInput`
+- 资产列表路由补 `lastUsedAt`（由 active input.addedAt 计算）；选择器默认按最近使用→更新时间排序
+- 新增 `docs/INPUT-POOL-SPEC.md`；`InputAssetPicker` 进 render-probe 33；新增 3 条回归测试（192 cases / 74 files）
+- 本地 dev 5.40.90，不推 GitHub
+
+## 5.40.89
+
+**导演台「素材」阶段补齐场景设置：画布宽高 / fps / 时长 / 背景可编辑。**
+
+- 新增 `SceneSettingsForm.js`（`data-probe="scene-settings"`），挂在「素材」阶段场景 meta 下：
+  - 画布宽/高（16–8192）→ 既有 `api.post('canvas')`
+  - fps（1–120）、总帧数（1–100000）、背景（`transparent` / `#rrggbb`）→ 既有 `api.post('scene', set_scene, expectedSceneRevision)`
+  - 只提交变化字段；画布与场景规格同时改时 canvas 先、scene 后；失败 reload 回真实状态
+  - 「恢复」回当前值；输入不合法/无变化时禁用；提示旧确认/导出/交付会过期、画布不缩放 clip
+  - `data-probe` 字段与 apply 按钮，便于 UI 探针
+- 文档：SCENE-UI-SPEC 第 7 节；architecture 登记新文件
+- 新增 2 条 stage-ui 回归断言（五阶段同构 + 素材设置表单路由），render-probe 32 个组件（+SceneSettingsForm）
+- **189 单元 / 73 文件**，21 门禁、11 CI 门禁；本地 dev 5.40.89（不推 GitHub）
+
+## 5.40.88
+
+**精灵视图接上五阶段 UI：与导演台共用 TaskHeader + StageSection。**
+
+- 精灵顶部换 `TaskHeader`：进度 x/5、dot、唯一 `progress.next` 主按钮、让智能体接着做（含 `copyHandoff`）；画布行隐藏
+- 五阶段折叠（标签来自 `detail.progress.steps`）：`输入 → 资产 → 确认 → 导出 → 交付`，默认展开「资产」
+  - 输入：规格契约 + 当前 v / 已看帧数 / 精灵 assetId
+  - 资产：帧预览、播放/逐帧/洋葱皮、帧条、帧信息/历史/外部编辑、pending/历史回看/对比
+  - 确认：确认状态/digest/decision 依据 + 确认按钮
+  - 导出：导出能力 + 导出按钮 + 当前选中导出事实 + 历史导出
+  - 交付：交付 + 导出到目录… + 当前交付事实 + 目录导出历史
+- 原来底部 action 行拆开归位；操作 message 移到 TaskHeader 下方，折叠阶段也不会丢反馈
+- 精灵 `next`：关联精灵 → 打开输入；确认/导出/交付 → 直接调用动作；`openSections` 切 task 重置
+- 文档：SCENE-UI-SPEC 增精灵复用段，SCENE_COOKBOOK 更新；本版只改 client，无后端
+- render-probe 加 `StageSection(open)` + `SpriteTaskView(staged)` 两个真实渲染冒烟 → **31 个组件**；`__internals` 导出两者供后续回归
+- **187 单元 / 73 文件**，21 门禁、11 CI 门禁；本地 dev 5.40.88（不推 GitHub）
+
+## 5.40.87
+
+**导演台五阶段 UI：复用 TaskHeader + 共用 StageSection，确认/导出/交付动作归位到阶段。**
+
+- 导演台顶部改为 `TaskHeader`（与图层同一组件）：进度 x/5、状态 dots、唯一 `detail.progress.next` 主按钮、交给智能体；场景画布行隐藏，场景规格移入「素材」阶段
+- 五阶段折叠行（共用新 `StageSection`，图层 `TaskDetail` 也改用该组件）：
+  - `素材`：场景 meta（画布/fps/时长/背景与元素统计）+ 从资产池「添加 clip @ 当前帧」（原在时间轴下方）
+  - `编排`：代码层摘要 + 舞台/逐帧/时间轴/clip 检查器/actor；默认展开
+  - `确认`：确认状态/digest/依据/历史次数 + 确认按钮
+  - `导出`：导出 MP4+WAV + 当前选中导出事实 + 历史导出卡片
+  - `交付`：交付按钮 + `导出到目录…` + 当前交付事实 + 目录导出历史
+- 默认只展开「编排」，其他阶段是可点开摘要行；可同时展开多个阶段，默认「编排」不会被自动折叠；切 taskId 重置
+- 新增 `SceneClipInspector.js`（从 SceneTaskView 抽出，释放行数预算）、`StageSection.js`、`docs/SCENE-UI-SPEC.md`
+- 本版只改导演台；精灵视图仍待接同一外壳
+- 文档：README、SCENE_COOKBOOK、SCENE-UI-SPEC；render-probe 29；**187 单元 / 73 文件**，21 门禁全过；本地 `dev` 5.40.87（未推 GitHub）
+
+## 5.40.86
+
+**UI 对齐图层侧：历史导出改成卡片 + 统一导出选择下拉，「导出到目录…」归位主操作栏。**
+
+- `ExportHistoryPanel` 重做：去掉每行「选择/已选」按钮，改用与图层 `DeliverSection` 相同的共享 `ExportPicker`（「交付哪一份导出」下拉，共 N 份，默认最新）
+  - 标题统一为「历史导出（N）」（原「导出历史（N）」）
+  - 行改成图层 `ExportSection` 同款卡片（`S.card` / border / radius / 选中左 rail），主行：id、`N 文件` badge、`当前有效/已过期` badge、`已交付` badge、文件夹；次行：画面摘要 + 时间
+  - 补上场景导出的文件数；只保留一个选择控件；过期仍可看文件夹
+- `ExportDirPanel.js` 拆为 `ExportDirControl`（按钮 + 弹窗）和 `ExportDirHistory`（历史）；文件改名 `ExportDirControl.js`
+  - 「导出到目录…」按钮从历史下面挪进主操作栏/交付动作组（精灵、导演台、图层统一）
+  - 三端统一文案「导出到目录…」；zip 仍是「导出 zip 到目录…」；去掉按钮旁常驻注释
+  - 图层 `DeliverSection` 也改用共享 `ExportPicker`，并接收 `fileExportAction`
+- 文档同步；render-probe 29 个组件；**187 单元 / 73 文件**，21 门禁全过；本地 `dev` 5.40.86（未推 GitHub）
+
+## 5.40.85
+
+**精灵 / 导演台导出历史版本列表：看全部导出、选择任意有效版本交付或导出到目录。**
+
+- UI 新 `ExportHistoryPanel` + `useExportSelection`：列出 `detail.stages` 的 `export.results`（时间倒序），显示 `sr-` id、当前有效/已过期（按 `deliverableDigest` = 当前确认 digest，不按新旧）、已交付标记、文件/画面摘要、时间、打开导出文件夹
+- 精灵/导演台视图引入 `selectedExportId`：默认最新导出；新导出后回到最新；点「选择」可切旧导出
+  - `exportCurrent` / `deliveredCurrent` / facts / `onDeliver` / `ExportDirPanel` 的 exportId 全部改为跟随选中导出
+  - 过期导出仍可「打开文件夹」，但交付/导出到目录按钮禁用
+  - 已交付判断改为选中导出是否存在于 deliver 阶段（不再只看 lastDeliver/lastExport）
+- 数据/后端零改动（导出列表与 digest 都在现成 export 结果里）；图层原导出段保持不变
+- 测试新增 `tests/export-history.test.mjs`（digest 有效性），render probe 新增 `ExportHistoryPanel`；**187 单元 / 73 文件**，21 门禁
+- 本版按 GitHub 推进规约只留本地 `dev`，不推公开仓库
+
+## 5.40.84
+
+**交付 → 导出到目录（files 模式）：把导出文件按原相对路径直接落到目录，并给管线一个无状态的 `task_export_to_dir`。**
+
+- 新 `lib/domain/export-dir.js`：
+  - `exportToExactDirectory({workspaceDir,task,exportId,dir})`：精确目标目录、无状态（只读工作区，不改 task/确认/历史）、写 `deliver.json` 回执；`dir` 须绝对路径且不存在或为空；同一导出重试同一目录按回执幂等复用
+  - `exportToNewSubdirectory({parentDir,name})`：UI 用，在父目录下新建唯一子目录（默认 `<taskId>-<exportId>`，同名自动 `-2`），记录到 `task.fileExports` + `tasks/<id>/export-dir/ed-NNNN.json`
+  - 文件来自导出记录的 `files` 清单（不是递归乱打包）；拒绝越界路径、非空异源目录、包含 `deliver.json` 的冲突导出；写临时目录后 rename
+- 新工具 **`task_export_to_dir`**：可显式传 `workspaceDir` + `taskId` + `exportId` + `dir`，不依赖 session 当前选中项；返回 `dir / exportId / deliverableDigest / files(sha256) / deliver.json`；工具数 45→46
+- 新路由 `exportdir`（UI 以父目录 + 新建子目录调用）；`buildTaskDetail` 暴露 `fileExports`
+- UI 新 `ExportDirPanel`：接精灵/导演台/图层交付段。填父目录（按 workspace 复用图层的目录记忆）→ 新建子目录 → 散写导出文件 + `deliver.json`；结果与历史可打开文件夹。默认 `<task>-<exportId>`；已有同名自动编号
+- `task_publish` zip 保持为另一个动作；图层原按钮改名「导出 zip 到目录…」，新的 files 入口为「导出文件到目录…」；精灵/导演台为「导出到目录…」
+- 文档：README、SCENE_COOKBOOK、scene/layer-stack skills、`docs/TOOLS.md`、ARCHITECTURE
+- 测试：新增 `tests/export-to-dir.test.mjs`（3 例：纯 files / UI 子目录+历史+过期 / 显式 workspaceDir 的工具）；合计 **186 单元 / 72 文件**，21 门禁
+- 说明：本版按 GitHub 推进规约只留本地 `dev`，不推公开仓库
+
+## 5.40.83
+
+**批量资产导入 + 导演台秒糖/时间换算（B-55/B-56）：多文件一次入池，秒/时间码交给宿主统一变帧。**
+
+- 新 `asset_import_many`：`items`（path 或 `{path,alias,name,role,tags,status,notes}`）或 `paths[]` 简写；逐项 sha 去重、逐项成功/失败、返回 `assetId/version/created/durationMs`；整批一次 commit；单次最多 100；同批/重试幂等复用
+- 新 `lib/domain/scene-time.js`：解析秒数 / `0.75s` / `mm:ss.mmm` / `hh:mm:ss.mmm`；四舍五入到最近帧（.5 向上）；半开区间 `[startFrame, endFrameExclusive)`；`rangeToFrames` / `timeToFrame` / `durationToFrames` / `expandFrameRange`
+- `scene_apply` 的 `add_clip`、`update_clip.patch` 接受 `startSec/durationSec/endSec/inSec` 秒糖：Host 统一换算，帧字段仍是落盘 canonical；同给帧+秒必须一致、超场景时长拒绝；video 的 `inSec`→`sourceInMs`
+- 新只读工具 `scene_time`：`taskId`（或 `fps`）+ `times/ranges/expand` → `frame` / `startFrame` / `endFrameExclusive` / `durationFrames`，越界/非法时间给 problems
+- UI `ClipInspector` 用同一 `frameToSeconds/formatSeconds` 显示「按秒：start → end（duration，fps）」；帧段编辑时实时更新
+- 文档：SCENE_COOKBOOK §2、scene/layer-stack/assets skills、README；`docs/TOOLS.md` 重生成 **45 个工具**（+2）；**183 单元（71 文件）**，21 门禁
+- 工具面：新增 `asset_import_many` 与 `scene_time`；`asset_import` 描述指向批量入口
+
 ## 5.40.82
 
 **GitHub 开源首发：公开仓库、README 首个 5s 开场示例、示例源文件与包元数据。**

@@ -51,11 +51,14 @@
 | `client/src/views/DeliverSection.js` | views | 展示组件（只收 props） |
 | `client/src/views/DeriveDialog.js` | views | 展示组件（只收 props） |
 | `client/src/views/EnvModal.js` | views | 展示组件（只收 props） |
+| `client/src/views/ExportDirControl.js` | views | 交付→导出到目录（files）：父目录+新建子目录、回执与历史 |
+| `client/src/views/ExportHistoryPanel.js` | views | 精灵/导演台导出历史版本列表与选择：导出→交付/导出到目录 |
 | `client/src/views/ExportSection.js` | views | 展示组件（只收 props） |
 | `client/src/views/FlowModal.js` | views | 展示组件（只收 props） |
 | `client/src/views/HandoffDialog.js` | views | B-2/C3 交接确认卡视图 |
 | `client/src/views/HistoryCardHeader.js` | views | 展示组件（只收 props） |
 | `client/src/views/InputPool.js` | views | 展示组件（只收 props） |
+| `client/src/views/InputAssetPicker.js` | views | 输入池资产选择弹窗：资产池优先、多选、版本选择、已在输入池标记；文件导入次入口 |
 | `client/src/views/JobQueue.js` | views | 异步队列面板：只读状态 + 失败分类 + 取消/重试（J4） |
 | `client/src/views/LayerStackRows.js` | views | 展示组件（只收 props） |
 | `client/src/views/Lightbox.js` | views | 展示组件（只收 props） |
@@ -69,7 +72,10 @@
 | `client/src/views/ShareInputDialog.js` | views | 右键层行 → 复制到其他任务输入池 |
 | `client/src/views/SpritePlayer.js` | views | 精灵帧动画预览播放器（v0） |
 | `client/src/views/SpriteTaskView.js` | views | 精灵交付任务视图：帧条/洋葱皮/确认/导出/交付 |
-| `client/src/views/SceneTaskView.js` | views | 导演台场景视图（v0）：舞台预览/时间轴/clip 检查器/确认导出交付 |
+| `client/src/views/SceneTaskView.js` | views | 导演台场景视图：TaskHeader + 五阶段折叠（素材/编排/确认/导出/交付），舞台/时间轴/检查器常驻编排区 |
+| `client/src/views/SceneClipInspector.js` | views | 导演台 clip 检查器（从 SceneTaskView 抽出）：时间/变换/循环/删除 |
+| `client/src/views/SceneSettingsForm.js` | views | 导演台素材阶段场景设置：画布宽高 + fps/时长/背景 + 失效提示 |
+| `client/src/views/StageSection.js` | views | 任务阶段折叠行：图层/导演台共用阶段名/摘要/展开 |
 | `client/src/views/scene-view-helpers.js` | views | 导演台场景视图 helper：字段工具提示 + 逐帧可见性/transform 显示格式化 |
 | `client/src/views/scene-25d.js` | views | 导演台 2.5D Canvas 预览 helper：projection 网格三角形绘制（与 Python 导出同公式） |
 | `client/src/views/StackPreview.js` | views | 展示组件（只收 props） |

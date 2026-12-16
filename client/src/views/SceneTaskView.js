@@ -5,15 +5,18 @@
  * 所有编辑走 op=scene → scene_apply（Host 写队列）；确认/导出/交付走既有 task 路由。
  */
 import { React, h } from '../react.js'
-import { Btn, Field, Select, Range, Checkbox, Tip, fmtTime } from '../controls.js'
-import { CLIP_TIPS, clipDrawState, formatValue, makeDraft, numberFromDraft } from './scene-view-helpers.js'
+import { Btn, Select, Range, fmtTime } from '../controls.js'
+import { clipDrawState } from './scene-view-helpers.js'
 import { drawProjectedImage, has25DTransform } from './scene-25d.js'
+import { ExportDirControl, ExportDirHistory } from './ExportDirControl.js'
+import { ExportHistoryPanel, useExportSelection } from './ExportHistoryPanel.js'
+import { ClipInspector, clipLabel } from './SceneClipInspector.js'
+import { TaskHeader } from './TaskHeader.js'
+import { StageSection } from './StageSection.js'
+import { SceneSettingsForm } from './SceneSettingsForm.js'
 
 export const NEED = ['api']
 
-function clipLabel(clip) {
-  return String((clip.asset && (clip.asset.alias || clip.asset.name)) || clip.assetId || clip.clipId)
-}
 
 function statusBadge(S, label, color) {
   return h('span', {
@@ -21,139 +24,6 @@ function statusBadge(S, label, color) {
   }, label)
 }
 
-function DraftField(props) {
-  const S = props.S
-  return h('div', { style: { display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 } }, [
-    props.tip
-      ? h(Tip, { S, text: props.tip }, h('span', { style: { ...S.hint, cursor: 'help' } }, [props.label, h('span', { key: 'i', style: { marginLeft: 3, color: S.muted }, 'aria-hidden': 'true' }, 'ⓘ')]))
-      : h('span', { style: S.hint }, props.label),
-    h(Field, {
-      S, value: props.value, placeholder: props.placeholder || '',
-      style: { width: '100%' },
-      onChange: (event) => props.onChange(event.target.value),
-    }),
-  ])
-}
-
-function TipMark(props) {
-  return h(Tip, { S: props.S, text: props.text }, h('span', { 'aria-label': props.label + ' 说明', style: { cursor: 'help', color: props.S.muted, fontSize: props.S.fontXs } }, 'ⓘ'))
-}
-
-function ClipInspector(props) {
-  const S = props.S
-  const clip = props.clip
-  const baseline = JSON.stringify(makeDraft(clip))
-  const [draft, setDraft] = React.useState(() => JSON.parse(baseline))
-  React.useEffect(() => { setDraft(JSON.parse(baseline)) }, [baseline])
-  const audio = clip.kind === 'audio'
-  const set = (key, value) => setDraft((previous) => ({ ...previous, [key]: value }))
-  const fail = (message) => { if (props.onMessage) props.onMessage(message) }
-
-  const apply = () => {
-    try {
-      let patch
-      if (audio) {
-        patch = {
-          startFrame: numberFromDraft(draft.startFrame, 'startFrame'),
-          durationFrames: numberFromDraft(draft.durationFrames, 'durationFrames'),
-          ...(clip.asset && clip.asset.assetType === 'video' ? { sourceInMs: numberFromDraft(draft.inFrame, 'sourceInMs') } : { inFrame: numberFromDraft(draft.inFrame, 'inFrame') }),
-          gainDb: numberFromDraft(draft.gainDb, 'gainDb'),
-          loop: draft.loop === true,
-        }
-      } else {
-        patch = {
-          startFrame: numberFromDraft(draft.startFrame, 'startFrame'),
-          durationFrames: numberFromDraft(draft.durationFrames, 'durationFrames'),
-          inFrame: numberFromDraft(draft.inFrame, 'inFrame'),
-          speed: numberFromDraft(draft.speed, 'speed'),
-          loop: draft.loop,
-          opacity: numberFromDraft(draft.opacity, 'opacity'),
-          visible: draft.visible === true,
-          locked: draft.locked === true,
-          transform: {
-            x: numberFromDraft(draft.x, 'x'), y: numberFromDraft(draft.y, 'y'),
-            scale: numberFromDraft(draft.scale, 'scale'), rotation: numberFromDraft(draft.rotation, 'rotation'),
-            z: numberFromDraft(draft.z, 'z'), rotationX: numberFromDraft(draft.rotationX, 'rotationX'),
-            rotationY: numberFromDraft(draft.rotationY, 'rotationY'), perspective: numberFromDraft(draft.perspective, 'perspective'),
-          },
-        }
-      }
-      if (props.onPatch) props.onPatch(clip.clipId, patch)
-    } catch (failure) {
-      fail(String((failure && failure.message) || failure))
-    }
-  }
-
-  const assetType = clip.asset ? clip.asset.assetType : ''
-  const version = clip.version || {}
-  const assetLine = clip.assetId + '@v' + clip.assetVersion + ' · ' + clipLabel(clip) + (assetType ? ' · ' + assetType : '')
-  const motionFrames = clip.motion && Array.isArray(clip.motion.frames) ? clip.motion.frames : []
-  const motionNow = clip.motion && clip.kind !== 'audio' && Number.isFinite(Number(props.frame)) ? motionFrames[Number(props.frame) - Number(clip.startFrame)] : null
-  return h('div', { key: 'inspector', 'data-probe': 'scene-inspector', style: { borderLeft: S.borderWidth + ' solid ' + S.line, paddingLeft: S.space12, minWidth: 0, display: 'flex', flexDirection: 'column', gap: S.space8 } }, [
-    h('div', { key: 'title', style: { fontSize: S.fontSm, fontWeight: S.weightMedium, color: S.text } }, (audio ? '♪ 音频 clip' : '视觉 clip') + ' · ' + clip.clipId),
-    h('div', { key: 'asset', style: { ...S.hint, wordBreak: 'break-all' } }, assetLine),
-    clip.motion ? h('div', { key: 'motion-meta', 'data-probe': 'scene-clip-motion', style: { ...S.hint, color: S.muted } }, '动作脚本 · ' + String(clip.motion.file || '').split('/').pop() + ' · ' + (Array.isArray(clip.motion.frames) ? clip.motion.frames.length : 0) + ' 帧 · 覆盖 transform/opacity') : null,
-    motionNow ? h('div', { key: 'motion-now', 'data-probe': 'scene-motion-now', style: { ...S.hint, padding: 6, border: S.borderWidth + ' solid ' + S.line, borderRadius: S.radiusXs, background: S.card, display: 'flex', flexDirection: 'column', gap: 2 } }, [
-      h('span', { key: 'h', style: { color: S.text, fontWeight: S.weightMedium } }, '当前帧 f' + props.frame + ' 有效值'),
-      h('span', { key: 'v' }, 'x ' + formatValue(motionNow.x) + ' · y ' + formatValue(motionNow.y) + ' · scale ' + formatValue(motionNow.scale)),
-      h('span', { key: 'v2' }, 'rotation ' + formatValue(motionNow.rotation) + '° · opacity ' + formatValue(motionNow.opacity)),
-      (motionNow.z || motionNow.rotationX || motionNow.rotationY || motionNow.perspective) ? h('span', { key: 'v3' }, 'z ' + formatValue(motionNow.z || 0) + ' · rotX ' + formatValue(motionNow.rotationX || 0) + '° · rotY ' + formatValue(motionNow.rotationY || 0) + '° · perspective ' + formatValue(motionNow.perspective === undefined ? 1200 : motionNow.perspective)) : null,
-      motionFrames.length > 1 ? h('span', { key: 'r' }, '路径 f' + clip.startFrame + '→f' + (clip.startFrame + motionFrames.length - 1) + ' · scale ' + formatValue(motionFrames[0].scale) + '→' + formatValue(motionFrames[motionFrames.length - 1].scale) + ' · Canvas 上显示虚线路径') : null,
-    ]) : null,
-    clip.motion && clip.motion.code ? h('details', { key: 'motion-code', style: { ...S.hint } }, [
-      h('summary', { key: 's', style: { cursor: 'pointer' } }, '查看动作脚本'),
-      h('pre', { key: 'c', style: { margin: '4px 0 0', padding: 6, background: S.card, border: S.borderWidth + ' solid ' + S.line, borderRadius: S.radiusXs, overflow: 'auto', maxHeight: 190, fontSize: S.fontXs, lineHeight: S.lhBody } }, String(clip.motion.code || '')),
-    ]) : null,
-    clip.problems && clip.problems.length ? h('div', { key: 'problems', style: { ...S.hint, color: S.danger } }, '⚠ ' + clip.problems.join('；')) : null,
-    h('div', { key: 'time-fields', style: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: S.space8 + 'px ' + S.space8 + 'px' } }, [
-      h(DraftField, { S, key: 'sf', label: 'startFrame', tip: CLIP_TIPS.startFrame, value: draft.startFrame, onChange: (value) => set('startFrame', value.replace(/[^0-9-]/g, '')) }),
-      h(DraftField, { S, key: 'df', label: 'durationFrames', tip: CLIP_TIPS.durationFrames, value: draft.durationFrames, onChange: (value) => set('durationFrames', value.replace(/[^0-9-]/g, '')) }),
-      h(DraftField, { S, key: 'if', label: clip.asset && clip.asset.assetType === 'video' ? 'sourceInMs' : 'inFrame', tip: clip.asset && clip.asset.assetType === 'video' ? CLIP_TIPS.sourceInMs : CLIP_TIPS.inFrame, value: draft.inFrame, onChange: (value) => set('inFrame', clip.asset && clip.asset.assetType === 'video' ? value.replace(/[^0-9.-]/g, '') : value.replace(/[^0-9-]/g, '')) }),
-      ...(audio
-        ? [h(DraftField, { S, key: 'gain', label: 'gainDb', tip: CLIP_TIPS.gainDb, value: draft.gainDb, onChange: (value) => set('gainDb', value.replace(/[^0-9.-]/g, '')) })]
-        : [h(DraftField, { S, key: 'speed', label: 'speed', tip: CLIP_TIPS.speed, value: draft.speed, onChange: (value) => set('speed', value.replace(/[^0-9.-]/g, '')) })]),
-    ]),
-    audio
-      ? h('div', { key: 'audio-controls', style: { display: 'flex', flexDirection: 'column', gap: 4 } }, [
-        h('span', { key: 'll', style: { ...S.hint, display: 'inline-flex', alignItems: 'center', gap: 4 } }, ['loop', h(TipMark, { key: 'tip', S, text: CLIP_TIPS.loopAudio, label: 'loop' })]),
-        h(Checkbox, { key: 'lp', S, checked: draft.loop === true, onChange: () => set('loop', !draft.loop) }, '循环播放'),
-        h('div', { key: 'facts', style: S.hint }, version.durationMs ? ('素材 ' + (Number(version.durationMs) / 1000).toFixed(2) + 's · ' + Number(version.sampleRate || 0) + 'Hz · ' + Number(version.channels || 0) + 'ch') : '未读到音频时长'),
-      ])
-      : h('div', { key: 'visual-controls', style: { display: 'flex', flexDirection: 'column', gap: S.space8 } }, [
-        h('div', { key: 'transform', style: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: S.space8 + 'px ' + S.space8 + 'px' } }, [
-          h(DraftField, { S, key: 'x', label: 'x', tip: CLIP_TIPS.x, value: draft.x, onChange: (value) => set('x', value.replace(/[^0-9.-]/g, '')) }),
-          h(DraftField, { S, key: 'y', label: 'y', tip: CLIP_TIPS.y, value: draft.y, onChange: (value) => set('y', value.replace(/[^0-9.-]/g, '')) }),
-          h(DraftField, { S, key: 'scale', label: 'scale', tip: CLIP_TIPS.scale, value: draft.scale, onChange: (value) => set('scale', value.replace(/[^0-9.-]/g, '')) }),
-          h(DraftField, { S, key: 'rot', label: 'rotation°', tip: CLIP_TIPS.rotation, value: draft.rotation, onChange: (value) => set('rotation', value.replace(/[^0-9.-]/g, '')) }),
-          h(DraftField, { S, key: 'op', label: 'opacity (0–1)', tip: CLIP_TIPS.opacity, value: draft.opacity, onChange: (value) => set('opacity', value.replace(/[^0-9.-]/g, '')) }),
-          h(DraftField, { S, key: 'z', label: 'z · 深度', tip: CLIP_TIPS.z, value: draft.z, onChange: (value) => set('z', value.replace(/[^0-9.-]/g, '')) }),
-          h(DraftField, { S, key: 'rx', label: 'rotationX° · 俯仰', tip: CLIP_TIPS.rotationX, value: draft.rotationX, onChange: (value) => set('rotationX', value.replace(/[^0-9.-]/g, '')) }),
-          h(DraftField, { S, key: 'ry', label: 'rotationY° · 偏航', tip: CLIP_TIPS.rotationY, value: draft.rotationY, onChange: (value) => set('rotationY', value.replace(/[^0-9.-]/g, '')) }),
-          h(DraftField, { S, key: 'persp', label: 'perspective · 透视', tip: CLIP_TIPS.perspective, value: draft.perspective, onChange: (value) => set('perspective', value.replace(/[^0-9.-]/g, '')) }),
-        ]),
-        h('div', { key: 'loop-row', style: { display: 'flex', flexDirection: 'column', gap: 2 } }, [
-          h('span', { key: 'll', style: { ...S.hint, display: 'inline-flex', alignItems: 'center', gap: 4 } }, ['loop', h(TipMark, { key: 'tip', S, text: CLIP_TIPS.loopVisual, label: 'loop' })]),
-          h(Select, { S, value: draft.loop, options: [{ value: 'inherit', label: '按资产 loop' }, { value: 'loop', label: '循环' }, { value: 'once', label: '单次' }], onChange: (value) => set('loop', String(value)) }),
-        ]),
-        h('div', { key: 'flags', style: { display: 'flex', gap: S.space12, alignItems: 'center' } }, [
-          h('span', { key: 'vis', style: { display: 'inline-flex', alignItems: 'center', gap: 3 } }, [
-            h(Checkbox, { key: 'c', S, checked: draft.visible === true, onChange: () => set('visible', !draft.visible) }, '可见'),
-            h(TipMark, { key: 'tip', S, text: CLIP_TIPS.visible, label: '可见' }),
-          ]),
-          h('span', { key: 'lock', style: { display: 'inline-flex', alignItems: 'center', gap: 3 } }, [
-            h(Checkbox, { key: 'c', S, checked: draft.locked === true, onChange: () => set('locked', !draft.locked) }, '锁定'),
-            h(TipMark, { key: 'tip', S, text: CLIP_TIPS.locked, label: '锁定' }),
-          ]),
-        ]),
-      ]),
-    h('div', { key: 'apply-row', style: { display: 'flex', gap: 6, flexWrap: 'wrap' } }, [
-      h(Btn, { key: 'apply', variant: 'primary', disabled: props.busy, 'data-probe': 'scene-clip-apply', onClick: apply }, '应用 clip 改动'),
-      h(Btn, { key: 'remove', variant: 'mini', disabled: props.busy || clip.locked === true, 'data-probe': 'scene-clip-remove', onClick: () => { if (props.onRemove) props.onRemove(clip.clipId) } }, '删除 clip'),
-      !audio && props.canMoveUp ? h(Btn, { key: 'up', variant: 'mini', disabled: props.busy, 'data-probe': 'scene-clip-up', onClick: () => props.onMove(clip.clipId, 1) }, '上移一层') : null,
-      !audio && props.canMoveDown ? h(Btn, { key: 'down', variant: 'mini', disabled: props.busy, 'data-probe': 'scene-clip-down', onClick: () => props.onMove(clip.clipId, -1) }, '下移一层') : null,
-    ]),
-  ])
-}
 
 function drawSceneCodeOps(ctx, ops) {
   if (!Array.isArray(ops)) return
@@ -241,6 +111,7 @@ export function SceneTaskView(props) {
   const codeCache = React.useRef(new Map())
   const [imageTick, setImageTick] = React.useState(0)
   const [dragPreview, setDragPreview] = React.useState(null)
+  const [openSections, setOpenSections] = React.useState({ layers: true })
   const dragRef = React.useRef(null)
   const allClips = clips.concat(audioClips)
   const selected = allClips.find((clip) => clip.clipId === selectedId) || null
@@ -251,10 +122,7 @@ export function SceneTaskView(props) {
   const stageOf = (id) => (detail.stages || []).find((stage) => stage.id === id) || { results: [] }
   const exports = stageOf('export').results || []
   const delivers = stageOf('deliver').results || []
-  const lastExport = exports.length ? exports[exports.length - 1] : null
-  const lastDeliver = delivers.length ? delivers[delivers.length - 1] : null
-  const exportCurrent = Boolean(lastExport && confirmed && String(lastExport.deliverableDigest || lastExport.keepsDigest || '') === String(detail.confirm && detail.confirm.digest || ''))
-  const deliveredCurrent = Boolean(exportCurrent && lastDeliver && String(lastDeliver.exportId || '') === String(lastExport.id || ''))
+  const { selectedExport, selectedExportId, setSelectedExportId, exportCurrent, deliveredCurrent, selectedDeliver } = useExportSelection(exports, confirmed, detail.confirm && detail.confirm.digest, delivers)
   const sceneRevision = Number(scene.revision || 0)
 
   React.useEffect(() => {
@@ -272,7 +140,7 @@ export function SceneTaskView(props) {
   }, [playing, fps, duration])
 
   React.useEffect(() => { setFrame((previous) => Math.min(previous, duration - 1)) }, [duration])
-  React.useEffect(() => { setMessage(''); setBusy(''); setFrame(0); setPlaying(false); setSelectedId(''); setAssetToAdd(''); setDragPreview(null); dragRef.current = null }, [taskId])
+  React.useEffect(() => { setMessage(''); setBusy(''); setFrame(0); setPlaying(false); setSelectedId(''); setAssetToAdd(''); setDragPreview(null); setOpenSections({ layers: true }); dragRef.current = null }, [taskId])
   React.useEffect(() => { imageCache.current.clear(); codeCache.current.clear(); setImageTick(0); setCodeError('') }, [taskId])
   React.useEffect(() => {
     if (selectedId && !allClips.some((clip) => clip.clipId === selectedId)) setSelectedId('')
@@ -342,7 +210,7 @@ export function SceneTaskView(props) {
 
   const onConfirm = () => post('confirm', { note: '面板确认：场景 ' + clips.length + ' 视觉 clip + ' + audioClips.length + ' 音频 clip' + (codeLayers.length ? ' + ' + codeLayers.length + ' 代码层' : '') + (actorClips.length ? ' + ' + actorClips.length + ' actor clip' : '') }, (response) => '已确认 ' + String(response.decision && response.decision.id || ''))
   const onExport = () => post('export', {}, (response) => '已导出 ' + String(response.exportId || '') + ' · ' + String(response.fileCount || 0) + ' 个文件')
-  const onDeliver = () => post('deliver', { note: '面板交付', exportId: lastExport && lastExport.id || '' }, (response) => '已交付 ' + String(response.id || '') + ' → ' + String(response.dir || ''))
+  const onDeliver = () => post('deliver', { note: '面板交付', exportId: selectedExport && selectedExport.id || '' }, (response) => '已交付 ' + String(response.id || '') + ' → ' + String(response.dir || ''))
 
   const copyHandoff = async () => {
     const lines = [
@@ -356,6 +224,24 @@ export function SceneTaskView(props) {
     const ok = typeof props.copyText === 'function' ? await props.copyText(lines.join('\n')) : false
     showMessage(ok ? '已复制交接文本：去对话里粘贴，在「需求：」后面补上你的要求' : '复制失败：请手动复制交接文本', ok ? 'ok' : 'danger')
   }
+
+  const openStage = (id) => {
+    setOpenSections((prev) => ({ ...prev, [id]: true }))
+    try {
+      const node = document.querySelector('[data-ls-stage="' + id + '"]')
+      if (node && node.scrollIntoView) node.scrollIntoView({ block: 'start', behavior: 'smooth' })
+    } catch (error) { /* ignore */ }
+  }
+  const nextAction = detail.progress && detail.progress.next ? detail.progress.next : null
+  const headerNext = nextAction ? {
+    label: nextAction.label,
+    onClick: () => {
+      if (nextAction.id === 'confirm') void onConfirm()
+      else if (nextAction.id === 'export') void onExport()
+      else if (nextAction.id === 'deliver') void onDeliver()
+      else openStage(nextAction.label === '添加 clip' ? 'input' : 'layers')
+    },
+  } : null
 
   const patchClip = (clipId, patch) => applyOps([{ op: 'update_clip', clipId, patch }], '已应用 clip 改动（旧确认若已过期会重新显示为待确认）')
   const removeClip = (clipId) => {
@@ -724,7 +610,7 @@ export function SceneTaskView(props) {
 
   const right = selected
     ? h(ClipInspector, {
-      key: 'insp-' + selected.clipId, S, clip: selected, busy: busy !== '', frame: safeFrame,
+      key: 'insp-' + selected.clipId, S, clip: selected, busy: busy !== '', frame: safeFrame, fps,
       onPatch: patchClip, onRemove: removeClip, onMessage: (text) => showMessage(text, 'danger'),
       canMoveUp: selected.kind !== 'audio' && clips.findIndex((clip) => clip.clipId === selected.clipId) < clips.length - 1,
       canMoveDown: selected.kind !== 'audio' && clips.findIndex((clip) => clip.clipId === selected.clipId) > 0,
@@ -732,58 +618,88 @@ export function SceneTaskView(props) {
     })
     : h('div', { key: 'no-selection', 'data-probe': 'scene-no-selection', style: { borderLeft: S.borderWidth + ' solid ' + S.line, paddingLeft: S.space12, minWidth: 0, color: S.muted, fontSize: S.fontSm, lineHeight: S.lhBody } }, '点时间轴里的 clip 选中它。右侧只显示选中 clip 的参数；没选中时不堆积字段。')
 
-  const actionRow = h('div', { key: 'actions', style: { borderTop: S.borderWidth + ' solid ' + S.line, paddingTop: S.space8, display: 'flex', flexDirection: 'column', gap: S.space8 } }, [
-    h('div', { key: 'row', style: { ...S.actions, alignItems: 'center' } }, [
-      h(Btn, { key: 'confirm', variant: confirmed ? 'default' : 'primary', disabled: busy !== '' || confirmed, 'data-probe': 'scene-task-confirm', onClick: () => { void onConfirm() } }, busy === 'confirm' ? '确认中…' : (confirmed ? '已确认' : '确认这版')),
-      h('span', { key: 'arrow1', style: S.hint }, '→'),
-      h(Btn, { key: 'export', variant: 'default', disabled: busy !== '' || !confirmed, 'data-probe': 'scene-task-export', onClick: () => { void onExport() } }, busy === 'export' ? '渲染中…' : '导出 MP4 + WAV'),
-      h('span', { key: 'arrow2', style: S.hint }, '→'),
-      h(Btn, { key: 'deliver', variant: 'default', disabled: busy !== '' || !exportCurrent || deliveredCurrent, 'data-probe': 'scene-task-deliver', onClick: () => { void onDeliver() } }, busy === 'deliver' ? '交付中…' : (deliveredCurrent ? '已交付' : '交付')),
-    ]),
-    h('div', { key: 'facts', style: S.hint }, '导出：' + (lastExport ? lastExport.id + (exportCurrent ? ' · 当前有效' : ' · 已过期') + (lastExport.video ? ' · ' + lastExport.video.width + '×' + lastExport.video.height + ' ' + lastExport.video.codec + '/' + lastExport.video.audioCodec : '') : '—') + ' · 交付：' + (lastDeliver ? lastDeliver.id : '—') + (lastExport && lastExport.fileCount != null ? ' · 文件 ' + lastExport.fileCount : '')),
-    message ? h('div', { key: 'msg', 'data-probe': 'scene-message', style: { ...S.hint, color: tone === 'ok' ? S.ok : tone === 'danger' ? S.danger : S.muted } }, message) : null,
-  ])
-
   const problems = Array.isArray(scene.problems) ? scene.problems : []
+  const progress = detail.progress || { total: 5, doneCount: 0, stateLabel: '', steps: [], next: null }
+  const stepOf = (id) => (progress.steps || []).find((step) => step.id === id) || { id, label: id, status: 'pending', statusLabel: '' }
+  const stageSummaries = {
+    input: [stepOf('input').statusLabel, cw + '×' + ch, fps + 'fps', duration + ' 帧'].join(' · '),
+    layers: [stepOf('layers').statusLabel, clips.length + ' 视觉', audioClips.length + ' 音频', codeLayers.length + ' 代码层', actorClips.length + ' actor'].join(' · '),
+    confirm: stepOf('confirm').statusLabel + (decision ? ' · ' + decision.id : ''),
+    export: stepOf('export').statusLabel + (exports.length ? ' · ' + exports.length + ' 份' : ''),
+    deliver: stepOf('deliver').statusLabel + (selectedDeliver ? ' · ' + selectedDeliver.id : ''),
+  }
+  const toggleStage = (id) => setOpenSections((prev) => ({ ...prev, [id]: !(prev[id] === true) }))
+  const stageProps = (id) => ({ key: 'stage-' + id, S, id, label: stepOf(id).label, summary: stageSummaries[id], open: openSections[id] === true, onToggle: () => toggleStage(id), probe: 'scene-stage-' + id })
+
   return h('div', { style: { ...S.detail, display: 'flex', flexDirection: 'column', gap: S.space12 }, 'data-probe': 'scene-task-view' }, [
-    h('div', { key: 'head', style: { display: 'flex', alignItems: 'baseline', gap: S.space8, flexWrap: 'wrap' } }, [
-      h('span', { key: 'title', style: { fontSize: S.fontTitle, fontWeight: S.weightMedium } }, '导演台 · ' + String(detail.title || taskId)),
-      h('span', { key: 'id', style: S.hint }, taskId + ' · revision ' + sceneRevision),
-      statusBadge(S, confirmed ? '已确认 ' + (decision ? decision.id : '') : (decisions.length ? '确认已过期' : '未确认'), confirmed ? S.ok : (decisions.length ? S.warn : S.muted)),
-      h('span', { key: 'handoff', style: { marginLeft: 'auto' } }, h(Btn, { key: 'copy', variant: 'mini', type: 'button', 'data-probe': 'scene-handoff-copy', onClick: () => { void copyHandoff() } }, '交给智能体')),
-    ]),
-    h('div', { key: 'meta', style: S.hint }, '场景 ' + cw + '×' + ch + ' · ' + fps + ' fps · ' + duration + ' 帧（' + (duration / fps).toFixed(2) + 's） · 背景 ' + String(scene.background || 'transparent') + ' · ' + clips.length + ' 视觉 clip + ' + audioClips.length + ' 音频 clip' + (codeLayers.length ? ' + ' + codeLayers.length + ' 代码层' : '') + (actorClips.length ? ' + ' + actorClips.length + ' actor clip' : '') + (lipTracks.length ? ' + ' + lipTracks.length + ' 口型轨' : '') + (motionCount ? ' + ' + motionCount + ' 动作脚本' : '')),
-    detail.progress && detail.progress.steps ? h('div', { key: 'steps', style: { ...S.hint, display: 'flex', gap: S.space12, flexWrap: 'wrap' } }, detail.progress.steps.map((step) => h('span', { key: step.id, style: { color: step.status === 'done' ? S.ok : step.status === 'blocked' || step.status === 'expired' ? S.warn : S.muted } }, step.label + ' · ' + step.statusLabel))) : null,
+    h(TaskHeader, {
+      S, taskId, title: '导演台 · ' + String(detail.title || ''), progress, next: headerNext,
+      archived: Boolean(detail.archivedAt), running: false, showCanvas: false,
+      onHandoff: () => { void copyHandoff() },
+      dotColor: (status, sx) => status === 'done' ? sx.ok : status === 'blocked' || status === 'expired' ? sx.warn : sx.muted,
+    }),
+    message ? h('div', { key: 'msg', 'data-probe': 'scene-message', style: { ...S.hint, color: tone === 'ok' ? S.ok : tone === 'danger' ? S.danger : S.muted } }, message) : null,
     problems.length ? h('div', { key: 'problems', 'data-probe': 'scene-problems', style: { ...S.error, marginTop: 0 } }, '引用问题：' + problems.map((item) => item.clipId + '：' + item.message).join('；')) : null,
     actorProblems.length ? h('div', { key: 'actor-problems', 'data-probe': 'scene-actor-problems', style: { ...S.error, marginTop: 0 } }, 'Actor 状态机问题：' + actorProblems.map((item) => item.actorClipId + '：' + item.message).join('；')) : null,
     codeError ? h('div', { key: 'code-error', 'data-probe': 'scene-code-error', style: { ...S.error, marginTop: 0 } }, codeError) : null,
-    codeLayers.length ? h('div', { key: 'code-layers', 'data-probe': 'scene-code-layers', style: { ...S.hint, lineHeight: S.lhBody } },
-      '代码层：' + codeLayers.map((layer) => layer.layerId + ' · ' + layer.startFrame + '–' + (layer.startFrame + layer.durationFrames - 1) + ' · ' + String(layer.file || '').split(/[\\/]/).pop() + ' · sha ' + String(layer.sha256 || '').slice(0, 8) + ((layer.problems || []).length ? ' ⚠ ' + layer.problems.join('；') : '')).join('；')) : null,
-    h('div', { key: 'viewer', style: { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 250px', gap: S.space12, alignItems: 'start' } }, [
-      h('div', { key: 'left', style: { display: 'flex', flexDirection: 'column', gap: S.space8, minWidth: 0 } }, [
-        stage,
-        h('div', { key: 'controls', style: { ...S.actions, alignItems: 'center' } }, [
-          h(Btn, { key: 'play', variant: 'mini', 'data-probe': 'scene-play', onClick: () => { if (!playing && safeFrame >= duration - 1) setFrame(0); setPlaying(!playing) } }, playing ? '暂停' : '播放'),
-          h(Btn, { key: 'prev', variant: 'mini', 'data-probe': 'scene-prev', onClick: () => { setPlaying(false); setFrame(Math.max(0, safeFrame - 1)) } }, '上一帧'),
-          h(Btn, { key: 'next', variant: 'mini', 'data-probe': 'scene-next', onClick: () => { setPlaying(false); setFrame(Math.min(duration - 1, safeFrame + 1)) } }, '下一帧'),
-          h('span', { key: 'time', 'data-probe': 'scene-frame-readout', style: { ...S.hint, marginLeft: 'auto', whiteSpace: 'nowrap' } }, '帧 ' + safeFrame + ' / ' + (duration - 1) + ' · ' + (safeFrame / fps).toFixed(2) + 's'),
-        ]),
-        h(Range, { key: 'scrub', min: 0, max: duration - 1, step: 1, value: safeFrame, label: '导演台播放头', 'data-probe': 'scene-scrub', onChange: (value) => { setPlaying(false); setFrame(Math.min(duration - 1, Math.max(0, Number(value) || 0))) }, style: { width: '100%', accentColor: S.accent } }),
-        ...audioClips.map((clip) => h('audio', {
-          key: 'audio-el-' + clip.clipId, preload: 'auto', loop: clip.loop === true, src: clip.fileAbs ? api.image(clip.fileAbs, clip.version && clip.version.sha256 || '') : undefined,
-          ref: (element) => { if (element) audioRefs.current.set(clip.clipId, element); else audioRefs.current.delete(clip.clipId) },
-          style: { display: 'none' },
-        })),
-        timeline,
-        actorSection,
-        h('div', { key: 'add', 'data-probe': 'scene-add', style: { display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap', borderTop: S.borderWidth + ' solid ' + S.line, paddingTop: S.space8 } }, [
-          h('span', { key: 'l', style: S.hint }, '添加 clip @ 当前帧'),
-          h('div', { key: 's', style: { flex: '1 1 210px', minWidth: 160 } }, h(Select, { S, options: assetOptions, value: assetToAdd, onChange: (value) => setAssetToAdd(String(value || '')) })),
-          h(Btn, { key: 'add', variant: 'mini', disabled: busy !== '' || !assetToAdd, 'data-probe': 'scene-add-clip', onClick: () => { void addClip() } }, '加进场景'),
-        ]),
+    h(StageSection, stageProps('input'), h('div', { key: 'input-body', style: { display: 'flex', flexDirection: 'column', gap: S.space8 } }, [
+      h('div', { key: 'meta', style: S.hint }, '场景 ' + cw + '×' + ch + ' · ' + fps + ' fps · ' + duration + ' 帧（' + (duration / fps).toFixed(2) + 's） · 背景 ' + String(scene.background || 'transparent') + ' · ' + clips.length + ' 视觉 clip + ' + audioClips.length + ' 音频 clip' + (codeLayers.length ? ' + ' + codeLayers.length + ' 代码层' : '') + (actorClips.length ? ' + ' + actorClips.length + ' actor clip' : '') + (lipTracks.length ? ' + ' + lipTracks.length + ' 口型轨' : '') + (motionCount ? ' + ' + motionCount + ' 动作脚本' : '')),
+      h(SceneSettingsForm, { key: 'scene-settings', S, api, session, taskId, canvas: { w: cw, h: ch }, fps, durationFrames: duration, background: String(scene.background || 'transparent'), sceneRevision, disabled: busy !== '', onBusyChange: (on) => setBusy(on ? 'settings' : ''), onReload: reload }),
+      h('div', { key: 'add', 'data-probe': 'scene-add', style: { display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap', borderTop: S.borderWidth + ' solid ' + S.line, paddingTop: S.space8 } }, [
+        h('span', { key: 'l', style: S.hint }, '添加 clip @ 当前帧'),
+        h('div', { key: 's', style: { flex: '1 1 210px', minWidth: 160 } }, h(Select, { S, options: assetOptions, value: assetToAdd, onChange: (value) => setAssetToAdd(String(value || '')) })),
+        h(Btn, { key: 'add', variant: 'mini', disabled: busy !== '' || !assetToAdd, 'data-probe': 'scene-add-clip', onClick: () => { void addClip() } }, '加进场景'),
       ]),
-      right,
-    ]),
-    actionRow,
+      available.length ? null : h('div', { key: 'empty-assets', style: S.hint }, '资产池还没有可用素材；先去资产库导入图片/音频/视频，再回来添加 clip。'),
+    ])),
+    h(StageSection, stageProps('layers'), h('div', { key: 'layers-body', style: { display: 'flex', flexDirection: 'column', gap: S.space8 } }, [
+      codeLayers.length ? h('div', { key: 'code-layers', 'data-probe': 'scene-code-layers', style: { ...S.hint, lineHeight: S.lhBody } },
+        '代码层：' + codeLayers.map((layer) => layer.layerId + ' · ' + layer.startFrame + '–' + (layer.startFrame + layer.durationFrames - 1) + ' · ' + String(layer.file || '').split(/[\\/]/).pop() + ' · sha ' + String(layer.sha256 || '').slice(0, 8) + ((layer.problems || []).length ? ' ⚠ ' + layer.problems.join('；') : '')).join('；')) : null,
+      h('div', { key: 'viewer', style: { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 250px', gap: S.space12, alignItems: 'start' } }, [
+        h('div', { key: 'left', style: { display: 'flex', flexDirection: 'column', gap: S.space8, minWidth: 0 } }, [
+          stage,
+          h('div', { key: 'controls', style: { ...S.actions, alignItems: 'center' } }, [
+            h(Btn, { key: 'play', variant: 'mini', 'data-probe': 'scene-play', onClick: () => { if (!playing && safeFrame >= duration - 1) setFrame(0); setPlaying(!playing) } }, playing ? '暂停' : '播放'),
+            h(Btn, { key: 'prev', variant: 'mini', 'data-probe': 'scene-prev', onClick: () => { setPlaying(false); setFrame(Math.max(0, safeFrame - 1)) } }, '上一帧'),
+            h(Btn, { key: 'next', variant: 'mini', 'data-probe': 'scene-next', onClick: () => { setPlaying(false); setFrame(Math.min(duration - 1, safeFrame + 1)) } }, '下一帧'),
+            h('span', { key: 'time', 'data-probe': 'scene-frame-readout', style: { ...S.hint, marginLeft: 'auto', whiteSpace: 'nowrap' } }, '帧 ' + safeFrame + ' / ' + (duration - 1) + ' · ' + (safeFrame / fps).toFixed(2) + 's'),
+          ]),
+          h(Range, { key: 'scrub', min: 0, max: duration - 1, step: 1, value: safeFrame, label: '导演台播放头', 'data-probe': 'scene-scrub', onChange: (value) => { setPlaying(false); setFrame(Math.min(duration - 1, Math.max(0, Number(value) || 0))) }, style: { width: '100%', accentColor: S.accent } }),
+          ...audioClips.map((clip) => h('audio', {
+            key: 'audio-el-' + clip.clipId, preload: 'auto', loop: clip.loop === true, src: clip.fileAbs ? api.image(clip.fileAbs, clip.version && clip.version.sha256 || '') : undefined,
+            ref: (element) => { if (element) audioRefs.current.set(clip.clipId, element); else audioRefs.current.delete(clip.clipId) },
+            style: { display: 'none' },
+          })),
+          timeline,
+          actorSection,
+        ]),
+        right,
+      ]),
+    ])),
+    h(StageSection, stageProps('confirm'), h('div', { key: 'confirm-body', style: { display: 'flex', flexDirection: 'column', gap: S.space8 } }, [
+      h('div', { key: 'state', style: { ...S.hint, color: confirmed ? S.ok : decisions.length ? S.warn : S.muted } },
+        confirmed ? '已确认 ' + (decision ? decision.id : '') + ' · digest ' + String((detail.confirm && detail.confirm.digest) || '').slice(0, 20) + '…' : (decisions.length ? '确认已过期：内容变过，需重新确认后再导出' : '未确认：确认这版后才会锁定导出依据')),
+      decision ? h('div', { key: 'meta', style: { ...S.hint, lineHeight: S.lhBody } }, [decision.by || '', decision.at ? fmtTime(decision.at) : '', decision.note ? '依据：' + decision.note : ''].filter(Boolean).join(' · ')) : null,
+      h('div', { key: 'row', style: S.actions }, [
+        h(Btn, { key: 'confirm', variant: confirmed ? 'default' : 'primary', disabled: busy !== '' || confirmed, 'data-probe': 'scene-task-confirm', onClick: () => { void onConfirm() } }, busy === 'confirm' ? '确认中…' : (confirmed ? '已确认' : '确认这版')),
+        decisions.length ? h('span', { key: 'h', style: S.hint }, '历史确认 ' + decisions.length + ' 次 · 改动后旧确认自动过期') : null,
+      ]),
+    ])),
+    h(StageSection, stageProps('export'), h('div', { key: 'export-body', style: { display: 'flex', flexDirection: 'column', gap: S.space8 } }, [
+      h('div', { key: 'row', style: { ...S.actions, alignItems: 'center' } }, [
+        h(Btn, { key: 'export', variant: 'default', disabled: busy !== '' || !confirmed, 'data-probe': 'scene-task-export', onClick: () => { void onExport() } }, busy === 'export' ? '渲染中…' : '导出 MP4 + WAV'),
+        h('span', { key: 'h', style: S.hint }, confirmed ? (exportCurrent ? '当前选中导出：' + (selectedExport ? selectedExport.id : '—') : '选中导出已过期：可下拉换有效版本，或重新导出') : '先确认这版后才能导出'),
+      ]),
+      h('div', { key: 'facts', style: S.hint }, '导出：' + (selectedExport ? selectedExport.id + (exportCurrent ? ' · 当前有效' : ' · 已过期') + (selectedExport.video ? ' · ' + selectedExport.video.width + '×' + selectedExport.video.height + ' ' + selectedExport.video.codec + '/' + selectedExport.video.audioCodec : '') : '—') + (selectedExport && selectedExport.fileCount != null ? ' · 文件 ' + selectedExport.fileCount : '')),
+      h(ExportHistoryPanel, { key: 'export-history-panel', S, api, workspaceDir: props.workspaceDir, exports, selectedExportId, onSelect: setSelectedExportId, confirmed, confirmDigest: detail.confirm && detail.confirm.digest, delivers }),
+    ])),
+    h(StageSection, stageProps('deliver'), h('div', { key: 'deliver-body', style: { display: 'flex', flexDirection: 'column', gap: S.space8 } }, [
+      h('div', { key: 'row', style: { ...S.actions, alignItems: 'center' } }, [
+        h(Btn, { key: 'deliver', variant: 'default', disabled: busy !== '' || !exportCurrent || deliveredCurrent, 'data-probe': 'scene-task-deliver', onClick: () => { void onDeliver() } }, busy === 'deliver' ? '交付中…' : (deliveredCurrent ? '已交付' : '交付')),
+        h(ExportDirControl, { key: 'exportdir-control', S, api, session, taskId, workspaceDir: props.workspaceDir, exportId: selectedExport ? selectedExport.id : '', exportCurrent, onDone: reload }),
+      ]),
+      h('div', { key: 'facts', style: S.hint }, '交付：' + (selectedDeliver ? selectedDeliver.id + (selectedDeliver.dir ? ' · ' + selectedDeliver.dir : '') : '—') + (deliveredCurrent ? ' · 当前交付有效' : '')),
+      h(ExportDirHistory, { key: 'export-dir-history', S, api, records: detail.fileExports || [] }),
+    ])),
   ])
 }

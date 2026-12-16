@@ -29,6 +29,10 @@ import { Lightbox } from './views/Lightbox.js'
 import { AssetLibrary } from './views/AssetLibrary.js'
 import { TaskCard } from './views/TaskCard.js'
 import { TaskHeader } from './views/TaskHeader.js'
+import { StageSection } from './views/StageSection.js'
+import { SpriteTaskView } from './views/SpriteTaskView.js'
+import { SceneSettingsForm } from './views/SceneSettingsForm.js'
+import { InputAssetPicker } from './views/InputAssetPicker.js'
 import { StackToolbar } from './views/StackToolbar.js'
 import { CanvasDialog } from './views/CanvasDialog.js'
 import { EnvModal } from './views/EnvModal.js'
@@ -36,6 +40,8 @@ import { TextViewer } from './views/TextViewer.js'
 import { DeliverModal } from './views/DeliverModal.js'
 import { DeriveDialog } from './views/DeriveDialog.js'
 import { PublishDialog } from './views/PublishDialog.js'
+import { ExportDirControl, ExportDirHistory } from './views/ExportDirControl.js'
+import { ExportHistoryPanel } from './views/ExportHistoryPanel.js'
 import { FlowModal, flowNodes, flowDetailRows } from './views/FlowModal.js'
 import { ResourcePicker } from './views/ResourcePicker.js'
 import { HistoryCardHeader } from './views/HistoryCardHeader.js'
@@ -325,7 +331,7 @@ export function createPluginBody() {
     }
 
     // 供离线渲染冒烟使用（tmp/render_probe.cjs）：不参与插件运行时
-    const __internals = { Btn, Boundary, EnvModal, Field, FlowModal, flowDetailRows, flowNodes, Icon, Lightbox, Modal, Panel, PaneBody, ResourcePicker, ReviewView, EyeIcon, Select, TaskDetail, Thumb, makeStyles, TOKENS }
+const __internals = { Btn, Boundary, EnvModal, Field, FlowModal, flowDetailRows, flowNodes, Icon, Lightbox, Modal, Panel, PaneBody, ResourcePicker, ReviewView, EyeIcon, Select, TaskDetail, Thumb, ExportDirControl, ExportDirHistory, ExportHistoryPanel, StageSection, SpriteTaskView, SceneSettingsForm, InputAssetPicker, makeStyles, TOKENS }
 
     return {
       __internals,

@@ -7,6 +7,10 @@
 import { React, h } from '../react.js'
 import { Btn, Select, Segmented, Range, fmtTime, Tip } from '../controls.js'
 import { Lightbox } from './Lightbox.js'
+import { ExportDirControl, ExportDirHistory } from './ExportDirControl.js'
+import { ExportHistoryPanel, useExportSelection } from './ExportHistoryPanel.js'
+import { TaskHeader } from './TaskHeader.js'
+import { StageSection } from './StageSection.js'
 
 export const NEED = ['api']
 
@@ -101,6 +105,7 @@ export function SpriteTaskView(props) {
   const [busy, setBusy] = React.useState('')
   const [message, setMessage] = React.useState('')
   const [tone, setTone] = React.useState('info')
+  const [openSections, setOpenSections] = React.useState({ layers: true })
 
   const playbackSpeed = Number(previewSpeed) > 0 ? Number(previewSpeed) : 1
   const loop = previewMode === 'loop' ? true : previewMode === 'once' ? false : assetLoop
@@ -117,11 +122,7 @@ export function SpriteTaskView(props) {
   const stageOf = (id) => (detail.stages || []).find((stage) => stage.id === id) || { results: [] }
   const exports = stageOf('export').results || []
   const delivers = stageOf('deliver').results || []
-  const lastExport = exports.length ? exports[exports.length - 1] : null
-  const lastDeliver = delivers.length ? delivers[delivers.length - 1] : null
-  const exportDigest = lastExport ? String(lastExport.deliverableDigest || lastExport.keepsDigest || '') : ''
-  const exportCurrent = Boolean(lastExport && confirmed && exportDigest === String(detail.confirm && detail.confirm.digest || ''))
-  const deliveredCurrent = Boolean(exportCurrent && lastDeliver && String(lastDeliver.exportId || '') === String(lastExport.id || ''))
+  const { selectedExport, selectedExportId, setSelectedExportId, exportCurrent, deliveredCurrent, selectedDeliver } = useExportSelection(exports, confirmed, detail.confirm && detail.confirm.digest, delivers)
   const caps = (detail.capabilities || []).filter((entry) => entry.kind === 'registered' && entry.capabilityKind === 'sprite-export' && !entry.error)
   const activeCap = caps.some((entry) => entry.name === capability) ? capability : (caps[0] ? caps[0].name : '')
   const spec = sprite.spec || { canvas: sprite.canvas || {}, fps: sprite.fps, frameCount: sprite.frameCount, loop: sprite.loop, anchor: sprite.anchor || {} }
@@ -208,7 +209,7 @@ export function SpriteTaskView(props) {
     return () => clearTimeout(timer)
   }, [playing, safeAt, frames.length, fps, loop, playbackSpeed])
 
-  React.useEffect(() => { setMessage(''); setBusy('') }, [taskId])
+  React.useEffect(() => { setMessage(''); setBusy(''); setOpenSections({ layers: true }) }, [taskId])
 
   const reload = async () => {
     if (props.reload) await props.reload()
@@ -233,7 +234,41 @@ export function SpriteTaskView(props) {
 
   const onConfirm = () => post('confirm', { note: '面板确认：' + frames.length + ' 帧' }, (response) => '已确认 ' + String(response.decision && response.decision.id || ''))
   const onExport = () => post('export', { capability: activeCap, params: {} }, (response) => '已导出 ' + String(response.exportId || '') + ' · ' + String(response.fileCount || 0) + ' 个文件 · ' + String(response.spriteExportId || ''))
-  const onDeliver = () => post('deliver', { note: '面板交付', exportId: lastExport && lastExport.id || '' }, (response) => '已交付 ' + String(response.id || '') + ' → ' + String(response.dir || ''))
+  const onDeliver = () => post('deliver', { note: '面板交付', exportId: selectedExport && selectedExport.id || '' }, (response) => '已交付 ' + String(response.id || '') + ' → ' + String(response.dir || ''))
+
+  const copyHandoff = async () => {
+    const lines = [
+      '[asset-studio] 精灵 · ' + taskId + ' · sprite v' + String(sprite.version || '?'),
+      '工作区：' + String(props.workspaceDir || '?'),
+      '任务：' + taskId,
+      '精灵：' + String(sprite.name || sprite.assetId || ''),
+      '规格：' + specText,
+      '帧：' + frames.length + ' 帧 · 已看 ' + seenCount + '/' + frames.length,
+    ]
+    if (frame) lines.push('当前帧：' + (safeAt + 1) + ' / ' + frames.length + ' · index ' + frame.index)
+    lines.push('需求：')
+    const ok = typeof props.copyText === 'function' ? await props.copyText(lines.join('\n')) : false
+    setTone(ok ? 'ok' : 'danger')
+    setMessage(ok ? '已复制交接文本：去对话里粘贴，在「需求：」后面补上你的要求' : '复制失败：请手动复制交接文本')
+  }
+
+  const openStage = (id) => {
+    setOpenSections((prev) => ({ ...prev, [id]: true }))
+    try {
+      const node = document.querySelector('[data-ls-stage="' + id + '"]')
+      if (node && node.scrollIntoView) node.scrollIntoView({ block: 'start', behavior: 'smooth' })
+    } catch (error) { /* ignore */ }
+  }
+  const nextAction = detail.progress && detail.progress.next ? detail.progress.next : null
+  const headerNext = nextAction ? {
+    label: nextAction.label,
+    onClick: () => {
+      if (nextAction.id === 'confirm') void onConfirm()
+      else if (nextAction.id === 'export') void onExport()
+      else if (nextAction.id === 'deliver') void onDeliver()
+      else openStage('input')
+    },
+  } : null
 
   const onOpenFrameEditor = async () => {
     if (!frame) return
@@ -348,6 +383,18 @@ export function SpriteTaskView(props) {
     ])
   }
 
+  const progress = detail.progress || { total: 5, doneCount: 0, stateLabel: '', steps: [], next: null }
+  const stepOf = (id) => (progress.steps || []).find((step) => step.id === id) || { id, label: id, status: 'pending', statusLabel: '' }
+  const stageSummaries = {
+    input: stepOf('input').statusLabel + (sprite.assetId ? ' · ' + sprite.assetId : ''),
+    layers: stepOf('layers').statusLabel + ' · ' + frames.length + ' 帧 · 已看 ' + seenCount + '/' + frames.length,
+    confirm: stepOf('confirm').statusLabel + (decision ? ' · ' + decision.id : ''),
+    export: stepOf('export').statusLabel + (exports.length ? ' · ' + exports.length + ' 份' : ''),
+    deliver: stepOf('deliver').statusLabel + (selectedDeliver ? ' · ' + selectedDeliver.id : ''),
+  }
+  const toggleStage = (id) => setOpenSections((prev) => ({ ...prev, [id]: !(prev[id] === true) }))
+  const stageProps = (id) => ({ key: 'stage-' + id, S, id, label: stepOf(id).label, summary: stageSummaries[id], open: openSections[id] === true, onToggle: () => toggleStage(id), probe: 'sprite-stage-' + id })
+
   const historyImage = historyActive ? frameImage(api, historyViewFrame, historyPickEntry.index) : ''
   const currentImage = frame ? frameImage(api, frame, safeAt) : ''
   const comparePane = (key, src, heading, probe) => h('div', { key, style: { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3, minWidth: 0, width: '100%' } }, [
@@ -424,15 +471,19 @@ export function SpriteTaskView(props) {
   }))
 
   return h('div', { style: { ...S.detail, display: 'flex', flexDirection: 'column', gap: S.space12 }, 'data-probe': 'sprite-task-view' }, [
-    h('div', { key: 'head', style: { display: 'flex', alignItems: 'baseline', gap: S.space8, flexWrap: 'wrap' } }, [
-      h('span', { key: 'title', style: { fontSize: S.fontTitle, fontWeight: S.weightMedium } }, '精灵交付 · ' + String(sprite.name || sprite.assetId || taskId)),
-      h('span', { key: 'id', style: S.hint }, taskId + ' · ' + String(sprite.assetId || '') + ' v' + String(sprite.version || '?')),
-      badge(confirmed ? '已确认 ' + (decision ? decision.id : '') : (spriteDecisions.length ? '确认已过期' : '未确认'), confirmed ? S.ok : (spriteDecisions.length ? S.warn : S.muted)),
-    ]),
-    h(Tip, { key: 'spec-tip', S, text: '规格契约：画布 / fps / 帧数 / loop / 锚点相同才算同一变体的新版本；修改这些字段应派生新变体和新任务。' },
-      h('span', { 'data-probe': 'sprite-spec', style: { ...S.hint, cursor: 'help', borderBottom: S.borderWidth + ' dashed ' + S.line3, alignSelf: 'flex-start' } }, '规格：' + specText)),
-    h('div', { key: 'meta', style: S.hint }, '当前 v' + String(sprite.version || '?') + ' · 已看 ' + seenCount + '/' + frames.length),
-    detail.progress && detail.progress.steps ? h('div', { key: 'steps', style: { ...S.hint, display: 'flex', gap: S.space12, flexWrap: 'wrap' } }, detail.progress.steps.map((step) => h('span', { key: step.id, style: { color: step.status === 'done' ? S.ok : step.status === 'expired' ? S.warn : S.muted } }, step.label + ' · ' + step.statusLabel))) : null,
+    h(TaskHeader, {
+      S, taskId, title: '精灵交付 · ' + String(sprite.name || sprite.assetId || taskId), progress, next: headerNext,
+      archived: Boolean(detail.archivedAt), running: false, showCanvas: false,
+      onHandoff: () => { void copyHandoff() },
+      dotColor: (status, sx) => status === 'done' ? sx.ok : status === 'blocked' || status === 'expired' ? sx.warn : sx.muted,
+    }),
+    message ? h('div', { key: 'msg', 'data-probe': 'sprite-message', style: { ...S.hint, color: tone === 'ok' ? S.ok : tone === 'danger' ? S.danger : S.muted } }, message) : null,
+    h(StageSection, stageProps('input'), h('div', { key: 'input-body', style: { display: 'flex', flexDirection: 'column', gap: S.space8 } }, [
+      h(Tip, { key: 'spec-tip', S, text: '规格契约：画布 / fps / 帧数 / loop / 锚点相同才算同一变体的新版本；修改这些字段应派生新变体和新任务。' },
+        h('span', { 'data-probe': 'sprite-spec', style: { ...S.hint, cursor: 'help', borderBottom: S.borderWidth + ' dashed ' + S.line3, alignSelf: 'flex-start' } }, '规格：' + specText)),
+      h('div', { key: 'meta', style: S.hint }, '当前 v' + String(sprite.version || '?') + ' · 已看 ' + seenCount + '/' + frames.length + ' · 精灵 ' + String(sprite.assetId || '')),
+    ])),
+    h(StageSection, stageProps('layers'), h('div', { key: 'layers-body', style: { display: 'flex', flexDirection: 'column', gap: S.space8 } }, [
     pendingEdits.length ? h('div', {
       key: 'pending-banner', 'data-probe': 'sprite-pending-banner',
       style: { display: 'flex', alignItems: 'center', gap: S.space8, flexWrap: 'wrap', padding: '6px 8px', border: S.borderWidth + ' solid ' + (pendingModified.length ? S.warn : S.line2), borderRadius: S.radiusSm, background: S.card, color: pendingModified.length ? S.warn : S.muted, fontSize: S.fontSm },
@@ -549,25 +600,33 @@ export function SpriteTaskView(props) {
         ]),
       ]),
     ]),
-    h('div', { key: 'action', style: { borderTop: S.borderWidth + ' solid ' + S.line, paddingTop: S.space8, display: 'flex', flexDirection: 'column', gap: S.space8 } }, [
-      h('div', { key: 'row', style: { ...S.actions, alignItems: 'center' } }, [
+    ])),
+    h(StageSection, stageProps('confirm'), h('div', { key: 'confirm-body', style: { display: 'flex', flexDirection: 'column', gap: S.space8 } }, [
+      h('div', { key: 'state', style: { ...S.hint, color: confirmed ? S.ok : spriteDecisions.length ? S.warn : S.muted } },
+        confirmed ? '已确认 ' + (decision ? decision.id : '') + ' · digest ' + String((detail.confirm && detail.confirm.digest) || '').slice(0, 20) + '…' : (spriteDecisions.length ? '确认已过期：请重新确认这版' : '未确认：确认后才能导出')),
+      decision ? h('div', { key: 'meta', style: { ...S.hint, lineHeight: S.lhBody } }, [decision.by || '', decision.at ? fmtTime(decision.at) : '', decision.note ? '依据：' + decision.note : ''].filter(Boolean).join(' · ')) : null,
+      h('div', { key: 'row', style: S.actions }, [
         h(Btn, { key: 'confirm', variant: confirmed ? 'default' : 'primary', disabled: historyActive || busy !== '' || confirmed, 'data-probe': 'sprite-task-confirm', onClick: () => { void onConfirm() } }, busy === 'confirm' ? '确认中…' : (confirmed ? '已确认' : '确认这版')),
-        h('span', { key: 'divider', style: S.hint }, '→'),
+      ]),
+    ])),
+    h(StageSection, stageProps('export'), h('div', { key: 'export-body', style: { display: 'flex', flexDirection: 'column', gap: S.space8 } }, [
+      h('div', { key: 'row', style: { ...S.actions, alignItems: 'center' } }, [
         caps.length <= 1
           ? h('span', { key: 'cap-label', style: S.hint }, activeCap ? '导出能力：' + activeCap : '未注册 sprite-export 能力')
           : h(Select, { key: 'cap', S, options: caps.map((entry) => ({ value: entry.name, label: entry.label || entry.name })), value: activeCap, onChange: (value) => setCapability(String(value || '')), style: { width: 150 } }),
         h(Btn, { key: 'export', variant: 'default', disabled: historyActive || busy !== '' || !confirmed || !activeCap, 'data-probe': 'sprite-task-export', onClick: () => { void onExport() } }, busy === 'export' ? '导出中…' : '导出…'),
-        h('span', { key: 'divider2', style: S.hint }, '→'),
-        h(Btn, { key: 'deliver', variant: 'default', disabled: historyActive || busy !== '' || !exportCurrent || deliveredCurrent, 'data-probe': 'sprite-task-deliver', onClick: () => { void onDeliver() } }, busy === 'deliver' ? '交付中…' : (deliveredCurrent ? '已交付' : '交付')),
       ]),
-      h('div', { key: 'facts', style: S.hint }, [
-        '导出：' + (lastExport ? lastExport.id + (exportCurrent ? ' · 当前有效' : ' · 已过期') : '—'),
-        '交付：' + (lastDeliver ? lastDeliver.id : '—'),
-        (lastExport && lastExport.fileCount != null ? '文件 ' + String(lastExport.fileCount) : ''),
-        (lastDeliver && lastDeliver.dir ? String(lastDeliver.dir) : ''),
-      ].filter(Boolean).join(' · ')),
-      message ? h('div', { key: 'msg', style: { ...S.hint, color: tone === 'ok' ? S.ok : tone === 'danger' ? S.danger : S.muted } }, message) : null,
-    ]),
+      h('div', { key: 'facts', style: S.hint }, '导出：' + (selectedExport ? selectedExport.id + (exportCurrent ? ' · 当前有效' : ' · 已过期') : '—') + (selectedExport && selectedExport.fileCount != null ? ' · 文件 ' + String(selectedExport.fileCount) : '')),
+      h(ExportHistoryPanel, { key: 'export-history-panel', S, api, workspaceDir: props.workspaceDir, exports, selectedExportId, onSelect: setSelectedExportId, confirmed, confirmDigest: detail.confirm && detail.confirm.digest, delivers }),
+    ])),
+    h(StageSection, stageProps('deliver'), h('div', { key: 'deliver-body', style: { display: 'flex', flexDirection: 'column', gap: S.space8 } }, [
+      h('div', { key: 'row', style: { ...S.actions, alignItems: 'center' } }, [
+        h(Btn, { key: 'deliver', variant: 'default', disabled: historyActive || busy !== '' || !exportCurrent || deliveredCurrent, 'data-probe': 'sprite-task-deliver', onClick: () => { void onDeliver() } }, busy === 'deliver' ? '交付中…' : (deliveredCurrent ? '已交付' : '交付')),
+        h(ExportDirControl, { key: 'exportdir-control', S, api, session, taskId, workspaceDir: props.workspaceDir, exportId: selectedExport ? selectedExport.id : '', exportCurrent, onDone: reload }),
+      ]),
+      h('div', { key: 'facts', style: S.hint }, '交付：' + (selectedDeliver ? selectedDeliver.id : '—') + (selectedDeliver && selectedDeliver.dir ? ' · ' + String(selectedDeliver.dir) : '') + (deliveredCurrent ? ' · 当前交付有效' : '')),
+      h(ExportDirHistory, { key: 'export-dir-history', S, api, records: detail.fileExports || [] }),
+    ])),
     zoomFrame ? h(Lightbox, {
       key: 'frame-lightbox', S, api, open: true, fit: true,
       src: frameImage(api, zoomFrame, zoomIndex),

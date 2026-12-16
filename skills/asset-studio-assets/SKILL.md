@@ -79,6 +79,7 @@ assetId=as-0007 version=1    固定旧版本
 | `asset_list` | 按 status / role / tag / query 过滤 |
 | `asset_get` | 版本、来源、被哪些输入引用 |
 | `asset_import` | 外部文件入库（sha256 去重） |
+| `asset_import_many` | 批量导入多个文件：items/paths → 逐项 assetId（逐项成功/失败，一次提交；同 sha 幂等） |
 
 以下管理 action 统一走 `assetstudio_admin({action, params})`（`assetstudio_help({topic:"admin"})` 可看详情）：
 
@@ -92,6 +93,8 @@ assetId=as-0007 version=1    固定旧版本
 ### 音频资产（5.40.51）
 
 `asset_import({path:"...\\click.wav"})` 也接受音频：wav / mp3 / m4a / aac / ogg / flac / webm。资产 `assetType:"audio"`，默认 `role:"audio"`；版本自动带 `durationMs / sampleRate / channels / codec / container / bitRate / mime`（ffprobe；WAV 有内置兜底）。`asset_list({assetType:"audio"})` 返回这些摘要字段；`asset_get` 返回完整版本事实。
+
+多个同批文件用 `asset_import_many({items:[{path, alias, role, tags, ...}]})`（或 `paths:[...]`）；返回每项的 `assetId`、`created`、`durationMs`。逐项可独立设置 `role`（bgm/sfx/voice）、`alias`、`tags`；部分失败不阻塞其他文件，重试时同 sha 复用已有资产。
 
 - 音频**不能**加入 layer-stack / sprite 任务的输入池（会明确拒绝）；场景任务的输入不走输入池，用 `scene_apply({taskId,ops:[{op:"add_clip",assetId:"as-..."}]})` 把它放进音频轨（pin assetVersion）
 - 面板：资产库 →「音频」筛选 →「导入音频」；详情里有音频预览播放器和时长/采样率/声道事实

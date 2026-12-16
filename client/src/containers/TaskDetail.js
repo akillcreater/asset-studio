@@ -16,6 +16,7 @@ import { InputPool } from '../views/InputPool.js'
 import { PositionModal } from '../views/PositionModal.js'
 import { Lightbox } from '../views/Lightbox.js'
 import { TaskHeader } from '../views/TaskHeader.js'
+import { StageSection } from '../views/StageSection.js'
 import { HandoffDialog } from '../views/HandoffDialog.js'
 import { ReferenceHistory } from '../views/ReferenceHistory.js'
 import { TaskStackSection } from '../views/TaskStackSection.js'
@@ -27,7 +28,9 @@ import { TextViewer } from '../views/TextViewer.js'
 import { DeliverModal } from '../views/DeliverModal.js'
 import { DeriveDialog } from '../views/DeriveDialog.js'
 import { PublishDialog } from '../views/PublishDialog.js'
+import { ExportDirControl, ExportDirHistory } from '../views/ExportDirControl.js'
 import { ResourcePicker } from '../views/ResourcePicker.js'
+import { InputAssetPicker } from '../views/InputAssetPicker.js'
 import { HistoryCardHeader } from '../views/HistoryCardHeader.js'
 import { StackView } from '../views/StackView.js'
 import { ReviewView } from '../views/ReviewView.js'
@@ -71,6 +74,7 @@ const layerSig = detail ? (detail.stages || []).flatMap((s) => (s.results || [])
     const imgBust = gitSig + '|' + layerSig + '|' + imageTick
                         const [zoom, setZoom] = React.useState(null)
     const [pickerOpen, setPickerOpen] = React.useState(false)
+    const [assetPickerOpen, setAssetPickerOpen] = React.useState(false)
   // 导入层初始位置：默认 origin(0,0)；勾选后显式 center（不改默认策略）
 
     // git 快照变化才重拉详情（首个快照只记录，不重复加载）
@@ -88,7 +92,7 @@ React.useEffect(() => { debug('img-bust', imgBust.slice(0, 140)) }, [imgBust])
       return h('div', { style: S.detail }, h('div', { style: S.empty }, t('loading')))
     }
     if (detail.deliverableKind === 'sprite') {
-      return h(SpriteTaskView, { key: 'sprite-task', S, api, session, taskId, detail, reload: load, onChanged: props.onChanged })
+      return h(SpriteTaskView, { key: 'sprite-task', S, api, session, taskId, detail, reload: load, onChanged: props.onChanged, workspaceDir: detailWs, copyText })
     }
     if (detail.deliverableKind === 'scene') {
       return h(SceneTaskView, { key: 'scene-task', S, api, session, taskId, detail, reload: load, onChanged: props.onChanged, workspaceDir: detailWs, copyText })
@@ -180,7 +184,7 @@ React.useEffect(() => { debug('img-bust', imgBust.slice(0, 140)) }, [imgBust])
       importCenter,
       message: refMsg,
       onToggleImportCenter: () => setImportCenter(!importCenter),
-      onAdd: () => setPickerOpen(true),
+      onAdd: () => setAssetPickerOpen(true),
       onCopy: (text) => {
         try {
           if (navigator.clipboard && navigator.clipboard.writeText) void navigator.clipboard.writeText(text)
@@ -500,27 +504,10 @@ React.useEffect(() => { debug('img-bust', imgBust.slice(0, 140)) }, [imgBust])
     const SECTION_ORDER = ['input', 'layers', 'confirm', 'export', 'deliver']
     const stageOrderIndex = (id) => { const at = SECTION_ORDER.indexOf(id); return at < 0 ? 99 : at }
     // B：折叠段不用"行内控件"——行首只放阶段名（可点），展开/收起是右下角按钮
-    const collapsibleStage = (id, label, summary, body) => {
-      const open = openSections[id] === true
-      const toggle = () => setOpenSections((prev) => ({ ...prev, [id]: !(prev[id] === true) }))
-      return h('div', { key: id, style: S.row, 'data-ls-stage': id }, [
-        h('div', {
-          key: 'n', title: open ? '收起' : '展开',
-          style: { ...S.stageName, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4 },
-          onClick: toggle,
-        }, [h('span', { key: 't' }, label), h(Icon, { key: 'i', S, name: open ? 'down' : 'right', size: 14, strokeWidth: 1.8, color: S.muted })]),
-        h('div', { key: 'b', style: S.stageBody }, [
-          h('div', { key: 'row', style: { display: 'flex', alignItems: 'center', gap: 8 } }, [
-            h('span', { key: 's', style: { ...S.hint, flex: '1 1 auto', wordBreak: 'break-all' } }, summary || ''),
-            h(Btn, {
-              key: 'tg', variant: 'mini', 'data-probe': 'section-' + id,
-              onClick: toggle,
-            }, open ? '收起' : '展开'),
-          ]),
-          open ? h('div', { key: 'body', style: { marginTop: 8 } }, [body]) : null,
-        ].filter(Boolean)),
-      ])
-    }
+    const collapsibleStage = (id, label, summary, body) => h(StageSection, {
+      key: id, S, id, label, summary, open: openSections[id] === true,
+      onToggle: () => setOpenSections((prev) => ({ ...prev, [id]: !(prev[id] === true) })),
+    }, body)
     const confirmDecision = confirmInfo.decision || null
     const confirmSummary = confirmedNow
       ? '已确认 ' + (confirmDecision ? confirmDecision.id : '') + '（可导出）'
@@ -543,7 +530,7 @@ React.useEffect(() => { debug('img-bust', imgBust.slice(0, 140)) }, [imgBust])
     const nextAction = progress.next || null
     let taskNext = null
     if (nextAction) {
-      if (nextAction.id === 'input') taskNext = { label: nextAction.label, onClick: () => setPickerOpen(true) }
+    if (nextAction.id === 'input') taskNext = { label: nextAction.label, onClick: () => setAssetPickerOpen(true) }
       else if (nextAction.id === 'layers') taskNext = { label: nextAction.label, onClick: () => goStage('layers') }
       else if (nextAction.id === 'confirm') taskNext = { label: nextAction.label, onClick: () => { void submitConfirm() } }
       else if (nextAction.id === 'export') taskNext = { label: nextAction.label, onClick: () => { void doExport() } }
@@ -563,9 +550,13 @@ const headerBlock = h(TaskHeader, { S, taskId, title: detail.title || '', progre
       if (id === 'deliver') {
       const deliveredStage = stageOf('deliver')
       const delivered = (deliveredStage.results || []).slice(-1)[0] || null
-      const body = h(DeliverSection, {
+      const exportList = exported.results || []
+      const chosenExportId = deliverExportId || (exportList.length ? exportList[exportList.length - 1].id : '')
+      const chosenExport = exportList.find((item) => item.id === chosenExportId) || null
+      const chosenExportCurrent = Boolean(chosenExport && detail.confirm && detail.confirm.confirmed && String(chosenExport.deliverableDigest || chosenExport.keepsDigest || '') === String(detail.confirm.digest || ''))
+      const body = h('div', null, [h(DeliverSection, {
         S, t, taskId, delivered, primaryAction: false,
-        exportResults: exported.results || [],
+        exportResults: exportList,
         deliverExportId,
         publishes: detail.publishes || [],
         onChooseExport: setDeliverExportId,
@@ -577,7 +568,8 @@ const headerBlock = h(TaskHeader, { S, taskId, title: detail.title || '', progre
         onOpenDetail: () => { setDeliverOpen(true); mark('deliver-detail', delivered.id) },
         onOpenFolder: (item) => { void api.post('osopen', { path: pathToAbs(item.dir), mode: 'folder' }) },
         onOpenPublishFolder: (item) => { void api.post('osopen', { path: item.zip, mode: 'folder' }) },
-      })
+        fileExportAction: h(ExportDirControl, { key: 'file-export', S, api, session, taskId, workspaceDir: detailWs, exportId: chosenExportId, exportCurrent: chosenExportCurrent, onDone: load }),
+      }), h(ExportDirHistory, { key: 'export-dir-history', S, api, records: detail.fileExports || [] })])
       return collapsibleStage(id, t('stageDeliver'), delivered ? '已交付 ' + delivered.id : '未交付', withCopy(body, 'deliver'))
     }
       // 非内置阶段（自定义模板）：按 kind 解释，不猜语义
@@ -682,15 +674,24 @@ rows.push(h(DeliverModal, {
       src: zoom && zoom.src ? zoom.src : '', abs: zoom && zoom.abs ? zoom.abs : '', version: zoom && zoom.version ? zoom.version : '', title: zoom && zoom.title ? zoom.title : '',
       onClose: () => setZoom(null),
     }))
+    rows.push(h(InputAssetPicker, {
+      key: 'input-asset-picker', S, api, session, taskId, Thumb,
+      open: assetPickerOpen,
+      inputs: detail.inputs || [],
+      onClose: () => setAssetPickerOpen(false),
+      onOpenFiles: () => { setAssetPickerOpen(false); setPickerOpen(true) },
+      onReload: async () => { await load(); if (props.onChanged) props.onChanged() },
+      onResult: (text) => setRefMsg(text),
+    }))
     rows.push(h(ResourcePicker, {
-      key: 'picker', open: pickerOpen, S, session, taskId, importCenter, api, title: '添加输入素材',
-      hint: '多选会全部加入输入池；默认拆最后添加的一张',
+      key: 'picker', open: pickerOpen, S, session, taskId, importCenter, api, title: '从文件导入输入素材',
+      hint: '文件会先进入资产池再加入输入池；按顺序添加，最后一张为默认拆图',
       onClose: () => setPickerOpen(false),
       onPick: (abs) => { setPickerOpen(false); void postInput('add', '', { path: abs, role: 'ref', name: '' }) },
       onAdd: (paths) => {
         setPickerOpen(false)
-        // 顺序添加：最后一个就是 task_run 的默认输入
-        for (const abs of paths) void postInput('add', '', { path: abs, role: 'ref', name: '' })
+        // 顺序 await：最后一个才是 task_run 的默认输入，避免并发 POST 到达顺序漂移
+        void (async () => { for (const abs of paths) await postInput('add', '', { path: abs, role: 'ref', name: '' }) })()
       },
     }))
     // 工作区能力清单：纯文本参考，不选、不交互

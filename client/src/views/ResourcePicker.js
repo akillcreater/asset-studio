@@ -213,7 +213,7 @@ export function ResourcePicker(props) {
   const list = files.length > 0 ? files : recent
   const listTitle = files.length > 0
     ? '目录里的' + kindName + '（' + files.length + '）'
-    : audio ? '已选目录里的音频' : '最近用过的参考图（' + recent.length + '）'
+        : audio ? '已选目录里的音频' : '最近参考图文件（' + recent.length + '）'
   const cells = list.slice(0, 60).map((file) => h(PickCell, {
     key: file.abs, api, abs: file.abs, name: file.name || file.abs, S, kind: audio ? 'audio' : 'image',
     active: pending.some((item) => item.abs === file.abs),

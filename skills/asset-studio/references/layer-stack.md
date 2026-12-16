@@ -48,6 +48,8 @@ task_create / task_input → 选能力跑轮次 → task_keep
 | 合并 | `task_merge` | 多层 | 单层 |
 | 脚本阶段 | `assetstudio_admin` action `task_stage_run` | 模板阶段 | 阶段产物 |
 
+多个外部文件先入资产池时可用 `asset_import_many`（批量、逐项 `assetId`、sha 去重幂等）；输入池 `task_input` 仍按单条引用。scene 音频请走资产池后再 `scene_apply add_clip`。
+
 未知能力先看 `task_context({capabilityDetails:true})` 的 `paramsHint`。
 
 ## 读面（5.40.75–77）
@@ -65,7 +67,7 @@ task_create / task_input → 选能力跑轮次 → task_keep
 2. `task_keep({taskId,resultId,index,on:true,name?,group?})` 按自底向上顺序保留层（`group` 只是分组标签）。
 3. `task_audit` 有 blocker 先修（偏移/缺失/过期等事实）。
 4. `task_confirm({taskId,note})`，note 写清依据；成功后自动入库。
-5. `task_export` → `task_deliver`；看 `task_status.nextAction`。
+5. `task_export` → `task_deliver`；看 `task_status.nextAction`。交付到目录（散写文件，不 zip）用 `task_export_to_dir`（精确目录）或面板的「导出到目录…」（新建子目录 + 历史）；zip 用「导出 zip 到目录…」/`task_publish`。
 
 硬规矩：不按层号猜内容；空层看 `alpha_max < 60`；`reconstruction.mean_abs_diff` 明显大（>8）先调步骤/分辨率重跑；确认必须带 note；重跑是新轮次，旧轮次不覆盖。
 

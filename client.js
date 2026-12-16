@@ -58,7 +58,7 @@ window.__ModuleLoader__.load({
       });
 
       // client/src/version.js
-      var BUILD = "5.40.82";
+      var BUILD = "5.41.0";
 
       // client/src/styles.gen.js
       var PANEL_CSS = '@layer \u4E0E @import\uFF0C\u4E0D\u5199\u89C4\u5219\uFF09\n *\n * \u7531 tools/client-build.mjs \u628A parts \u6309\u987A\u5E8F\u62FC\u6210\u4E00\u4EFD CSS\uFF0C\u5305\u8FDB\u5BF9\u5E94 @layer \u540E\n * \u751F\u6210 client/src/styles.gen.js\uFF08\u8FD0\u884C\u65F6\u6CE8\u5165 <style>\uFF09\u3002\u4E0D\u8981\u624B\u6539 styles.gen.js\u3002\n *\n * \u5C42\u987A\u5E8F\uFF1Atokens \u2192 base \u2192 components \u2192 views \u2192 responsive \u2192 theme\n */\n@layer tokens, base, components, views, responsive, theme;\n\n@layer tokens {\n/* \u8BED\u4E49 token \u76EE\u524D\u7531 client/src/tokens.js \u4EE5 CSS \u53D8\u91CF\u6CE8\u5165\uFF08V()/R()\uFF09\u3002\n * \u8FD9\u91CC\u53EA\u653E\u7EAF CSS \u7684\u81EA\u5B9A\u4E49\u5C5E\u6027\uFF1B\u4E0D\u8981\u5199\u7EC4\u4EF6\u89C4\u5219\u3002 */\n}\n\n@layer base {\n[data-ls-root] button,.dshas-btn{appearance:none;-webkit-appearance:none;margin:0;border:0;background:none;color:inherit;font:inherit;line-height:inherit;letter-spacing:inherit;text-align:inherit;outline:0!important;-webkit-tap-highlight-color:transparent}[data-ls-root] button::-moz-focus-inner,.dshas-btn::-moz-focus-inner{border:0!important;padding:0!important}[data-ls-root] button:focus,[data-ls-root] button:focus-visible,[data-ls-root] button:active,.dshas-btn:focus,.dshas-btn:focus-visible,.dshas-btn:active{outline:0!important;-webkit-focus-ring-color:transparent!important}[data-ls-root] button:disabled,.dshas-btn:disabled{cursor:default}[data-ls-root] button:active,.dshas-btn:active{box-shadow:none!important}[data-ls-root],[data-ls-root] *{outline:0!important;-webkit-focus-ring-color:transparent!important}[data-ls-root] *:focus,[data-ls-root] *:focus-visible,[data-ls-root] *:focus-within{outline:0!important}[data-ls-root] *::-moz-focus-inner{border:0!important}/* asset-studio: \u6EDA\u52A8\u6761\u4E0E\u5BBF\u4E3B\u540C\u6E90\uFF086px\u3001\u5706\u89D2\u30012px \u5185\u7F29\u3001hover \u52A0\u6DF1\uFF09 */.dshas-scroll{scrollbar-color:var(--dsh-scrollbar-thumb,rgba(0,0,0,.22)) transparent}.dshas-scroll::-webkit-scrollbar{width:var(--dsh-scrollbar-width,6px);height:var(--dsh-scrollbar-width,6px)}.dshas-scroll::-webkit-scrollbar-track{background:transparent}.dshas-scroll::-webkit-scrollbar-thumb{background:var(--dsh-scrollbar-thumb,rgba(0,0,0,.22));border:calc(var(--dsh-scrollbar-thumb-border,2px)) solid transparent;background-clip:padding-box;border-radius:var(--dsw-radius-sm,8px)}.dshas-scroll::-webkit-scrollbar-thumb:hover{background:var(--dsh-scrollbar-thumb-hover,rgba(0,0,0,.32));background-clip:padding-box}\n}\n\n@layer components {\n/* ===== \u539F\u5B50\u63A7\u4EF6\uFF08\u6B65\u9AA4\u2461\uFF1ABtn / Segmented / Modal\uFF09=====\n * \u989C\u8272\u4E0E\u72B6\u6001\u8D70 CSS\uFF1B\u51E0\u4F55\u5C3A\u5BF8\u4ECD\u7531\u7EC4\u4EF6\u6309 token \u4F20\u5185\u8054 style\uFF08\u907F\u514D\u6570\u503C\u4E24\u5904\u7EF4\u62A4\uFF09\u3002\n */\n\n/* ---- Btn ---- */\n.dshas-btn {\n  border: 0.5px solid var(--dsw-alias-border-l2, #cfd4dc);\n  border-radius: var(--dsw-radius-sm, 8px);\n  background: transparent;\n  color: var(--dsw-alias-label-primary, #1b1f26);\n  cursor: pointer;\n  transition: background-color .1s, border-color .1s, color .1s, box-shadow .1s;\n}\n.dshas-btn:hover { background: var(--dsw-alias-interactive-bg-hover, rgba(38, 49, 72, .06)); }\n.dshas-btn:active { background: var(--dsw-alias-interactive-bg-active, rgba(38, 49, 72, .10)); }\n.dshas-btn--primary {\n  background: var(--dsw-alias-button-primary-fill, #2f6fe0);\n  color: var(--dsw-alias-label-on-color, #fff);\n  border-color: transparent;\n}\n.dshas-btn--primary:hover {\n  background: var(--dsw-alias-button-primary-hover, var(--dsw-alias-button-primary-fill, #2f6fe0));\n}\n.dshas-btn--primary:active {\n  background: var(--dsw-alias-button-primary-dimmed, var(--dsw-alias-button-primary-fill, #2f6fe0));\n}\n.dshas-btn--ghost,\n.dshas-btn--icon { border-color: transparent; background: transparent; }\n.dshas-btn--icon { color: var(--dsw-alias-label-tertiary, #5b6472); }\n.dshas-btn--mini { color: var(--dsw-alias-label-primary, #1b1f26); }\n.dshas-btn--bare { border: none; background: transparent; text-align: left; }\n.dshas-btn--keepOn {\n  background: color-mix(in srgb, var(--dsw-alias-state-business-primary, #2f6fe0) 12%, var(--dsw-alias-bg-elevated, #fff));\n  color: var(--dsw-alias-state-business-primary, #2f6fe0);\n  border-color: var(--dsw-alias-state-business-primary, #2f6fe0);\n}\n.dshas-btn[aria-pressed="true"] {\n  background: var(--dsw-alias-button-ghost-active-fill, rgba(38, 49, 72, .08));\n  border-color: var(--dsw-alias-button-ghost-active-border, rgba(38, 49, 72, .18));\n}\n.dshas-btn[aria-disabled="true"] { opacity: .5; cursor: default; }\n.dshas-btn:focus-visible {\n  outline: none;\n  box-shadow: 0 0 0 var(--dsw-focus-ring-width, 2px) var(--dsw-alias-state-business-primary, #4b8ef0);\n}\n\n/* ---- Segmented\uFF08\u5185\u5BB9/\u753B\u5E03 \u8FD9\u7C7B\u4E8C\u9009\u4E00\uFF09---- */\n.dshas-seg { display: inline-flex; align-items: center; gap: 2px; }\n.dshas-seg__item {\n  appearance: none;\n  margin: 0;\n  border: none;\n  height: 22px;\n  padding: 0 10px;\n  border-radius: var(--dsw-radius-sm, 8px);\n  background: transparent;\n  color: var(--dsw-alias-label-tertiary, #5b6472);\n  font: inherit;\n  font-size: var(--dsw-font-xxxs-11-font-size, 11px);\n  line-height: 1.2;\n  cursor: pointer;\n  white-space: nowrap;\n  transition: background-color .12s ease, color .12s ease;\n}\n.dshas-seg__item:hover {\n  background: color-mix(in srgb, var(--dsw-alias-state-business-primary, #2f6fe0) 12%, var(--dsw-alias-bg-elevated, #fff));\n}\n.dshas-seg__item[aria-pressed="true"] {\n  background: var(--dsw-alias-button-primary-fill, #2f6fe0);\n  color: var(--dsw-alias-label-on-color, #fff);\n  font-weight: var(--dsw-font-weight-medium, 500);\n}\n.dshas-seg__item:focus-visible {\n  outline: 1px solid var(--dsw-alias-button-primary-fill, #2f6fe0);\n  outline-offset: 1px;\n}\n\n/* ---- Modal ---- */\n.dshas-modal {\n  display: flex;\n  flex-direction: column;\n  overflow: hidden;\n  border: none;\n  border-radius: var(--dsw-radius-panel, 28px);\n  background: var(--dsw-alias-bg-layer-2, #fff);\n  color: var(--dsw-alias-label-primary, #1b1f26);\n  box-shadow: var(--dsw-elevation-prominent, 0 3px 8px rgba(0, 0, 0, .06));\n}\n.dshas-modal__header { display: flex; align-items: center; gap: 8px; padding: 16px 20px 8px; }\n.dshas-modal__title {\n  flex: 1 1 auto;\n  font-size: var(--dsw-font-xl-17-font-size, 17px);\n  font-weight: var(--dsw-font-weight-strong, 600);\n  line-height: 1.2;\n}\n.dshas-modal__body { flex: 1 1 auto; min-height: 0; padding: 12px 20px 20px; overflow: auto; }\n.dshas-modal__footer {\n  display: flex;\n  align-items: center;\n  justify-content: flex-end;\n  gap: 8px;\n  padding: 12px 20px 18px;\n  border-top: 0.5px solid var(--dsw-alias-border-l1, #e3e6eb);\n}\n.dshas-modal__resize {\n  position: absolute;\n  right: 0;\n  bottom: 0;\n  width: 18px;\n  height: 18px;\n  cursor: nwse-resize;\n  display: flex;\n  align-items: flex-end;\n  justify-content: flex-end;\n  padding: 0 3px 1px 0;\n  color: var(--dsw-alias-label-tertiary, #5b6472);\n  font-size: 10px;\n  user-select: none;\n}\n}\n\n@layer views {\n/* \u9886\u57DF\u89C6\u56FE\u5E03\u5C40\uFF08\u4EFB\u52A1\u8BE6\u60C5 / \u9762\u677F / \u5F39\u7A97\uFF09\u3002\u76EE\u524D\u4E3A\u7A7A\uFF0C\u8FC1\u79FB\u65F6\u6309\u89C6\u56FE\u8FFD\u52A0\u3002 */\n}\n\n@layer responsive {\n/* \u5A92\u4F53\u67E5\u8BE2\u96C6\u4E2D\u653E\u8FD9\u91CC\uFF1B\u7EC4\u4EF6\u91CC\u4E0D\u5199 @media\u3002 */\n\n@media (max-width: 719px) {\n  .dshas-modal-overlay { padding: 12px !important; }\n  .dshas-modal {\n    width: calc(100vw - 24px) !important;\n    max-width: none !important;\n    max-height: calc(100vh - 24px) !important;\n  }\n}\n}\n\n@layer theme {\n/* \u4E3B\u9898\u8986\u76D6\u5C42\uFF08\u6700\u9AD8\u4F18\u5148\u7EA7\uFF09\uFF1B\u666E\u901A\u7EC4\u4EF6\u4E0D\u8981\u5199\u5230\u8FD9\u91CC\u3002 */\n}\n';
@@ -553,10 +553,13 @@ window.__ModuleLoader__.load({
         }, [detail]);
         const openJobSig = (detail && Array.isArray(detail.jobs) ? detail.jobs : []).map((job) => [job.id, job.status, job.phase].join(":")).join("|");
         React.useEffect(() => {
-          if (openJobSig === "") return void 0;
           const timer = setInterval(() => {
+            try {
+              if (document.visibilityState !== "visible") return;
+            } catch (error2) {
+            }
             void load();
-          }, 3e3);
+          }, openJobSig === "" ? 5e3 : 3e3);
           return () => clearInterval(timer);
         }, [openJobSig, load]);
         React.useEffect(() => {
@@ -1620,6 +1623,128 @@ window.__ModuleLoader__.load({
         return h("div", null, children);
       }
 
+      // client/src/views/ExportHistoryPanel.js
+      function isExportCurrent(result, confirmed, digest) {
+        if (!result || !confirmed) return false;
+        return String(result.deliverableDigest || result.keepsDigest || "") === String(digest || "");
+      }
+      function useExportSelection(exports, confirmed, digest, delivers) {
+        const list = Array.isArray(exports) ? exports : [];
+        const latest = list.length ? list[list.length - 1] : null;
+        const latestId = latest ? String(latest.id || "") : "";
+        const [pickedId, setPickedId] = React.useState("");
+        React.useEffect(() => {
+          setPickedId("");
+        }, [latestId]);
+        const selectedExport = pickedId && list.find((item) => String(item.id || "") === String(pickedId)) || latest;
+        const exportCurrent = isExportCurrent(selectedExport, confirmed, digest);
+        const selectedDeliver = selectedExport ? (Array.isArray(delivers) ? delivers : []).filter((item) => String(item.exportId || "") === String(selectedExport.id || "")).slice(-1)[0] || null : null;
+        const deliveredCurrent = Boolean(exportCurrent && selectedDeliver);
+        return {
+          selectedExport,
+          selectedExportId: selectedExport ? String(selectedExport.id || "") : "",
+          setSelectedExportId: setPickedId,
+          exportCurrent,
+          deliveredCurrent,
+          selectedDeliver
+        };
+      }
+      function ExportPicker(props) {
+        const S = props.S;
+        const options = Array.isArray(props.options) ? props.options : [];
+        if (options.length <= 1) return null;
+        return h("div", { key: "pick", style: { display: "flex", flexDirection: "column", gap: 4, marginBottom: 6 } }, [
+          h("div", { key: "row", style: { display: "flex", alignItems: "center", gap: 8 } }, [
+            h("span", { key: "l", style: { ...S.hint, flex: "0 0 auto" } }, "\u4EA4\u4ED8\u54EA\u4E00\u4EFD\u5BFC\u51FA"),
+            h(Select, {
+              S,
+              options,
+              value: props.value,
+              onChange: (value) => {
+                if (props.onChange) props.onChange(value);
+              },
+              style: { flex: "1 1 auto", minWidth: 0, maxWidth: 260 }
+            })
+          ]),
+          h("span", { key: "n", style: { ...S.hint, marginLeft: 2 } }, props.note || "\u5171 " + options.length + " \u4EFD\uFF0C\u9ED8\u8BA4\u6700\u65B0")
+        ]);
+      }
+      function exportDirAbs(workspaceDir, relative) {
+        if (!relative) return "";
+        if (/^[a-zA-Z]:[\\/]/.test(relative) || String(relative).startsWith("/")) return String(relative);
+        const base = String(workspaceDir || "").replace(/[\\/]$/, "");
+        return base ? base + "\\" + String(relative).replace(/\//g, "\\") : String(relative);
+      }
+      function exportSummary(result) {
+        if (result.kind === "scene-export" && result.video) {
+          return String(result.video.width) + "\xD7" + String(result.video.height) + " \xB7 " + String(result.video.fps) + "fps \xB7 " + String(result.video.frameCount) + " \u5E27 \xB7 " + String(result.video.codec) + "/" + String(result.video.audioCodec || "");
+        }
+        if (result.kind === "sprite-export") {
+          return [result.capability || "", result.assetId ? result.assetId + "@v" + String(result.assetVersion || "?") : ""].filter(Boolean).join(" \xB7 ");
+        }
+        return "";
+      }
+      function ExportHistoryPanel(props) {
+        const S = props.S;
+        const api = props.api;
+        const exports = Array.isArray(props.exports) ? props.exports : [];
+        const delivers = Array.isArray(props.delivers) ? props.delivers : [];
+        if (exports.length === 0) return null;
+        const selectedId = String(props.selectedExportId || "");
+        const pickerOptions = exports.slice().reverse().map((result) => {
+          const count = Array.isArray(result.files) ? result.files.length : Number(result.fileCount || 0);
+          const valid = isExportCurrent(result, props.confirmed === true, props.confirmDigest);
+          return { value: String(result.id || ""), label: String(result.id || "") + " \xB7 " + count + " \u6587\u4EF6 \xB7 " + (valid ? "\u5F53\u524D\u6709\u6548" : "\u5DF2\u8FC7\u671F") };
+        });
+        const rows = exports.slice().reverse().map((result) => {
+          const valid = isExportCurrent(result, props.confirmed === true, props.confirmDigest);
+          const delivered = delivers.some((item) => String(item.exportId || "") === String(result.id || ""));
+          const selected = selectedId === String(result.id || "");
+          const count = Array.isArray(result.files) ? result.files.length : Number(result.fileCount || 0);
+          const summary = exportSummary(result);
+          const openFolder = () => {
+            const dir = exportDirAbs(props.workspaceDir, result.dir);
+            if (dir) void api.post("osopen", { path: dir, mode: "folder" });
+          };
+          return h("div", {
+            key: result.id,
+            "data-probe": "export-history-row",
+            style: {
+              background: S.card,
+              border: S.borderWidth + " solid " + (selected ? S.line3 : S.line2),
+              borderLeft: selected ? S.railW + " solid " + S.keepAccent : S.borderWidth + " solid " + S.line2,
+              borderRadius: S.radiusMd,
+              padding: selected ? "8px 10px 8px 7px" : "8px 10px",
+              marginBottom: 6
+            }
+          }, [
+            h("div", { key: "line", style: { ...S.resultLine } }, [
+              h("span", { key: "id", style: { font: "12px ui-monospace,monospace" } }, String(result.id || "")),
+              h("span", { key: "n", style: S.badge }, count + " \u6587\u4EF6"),
+              h("span", { key: "state", style: { ...S.badge, color: valid ? S.ok : S.warn, borderColor: valid ? S.ok : S.warn } }, valid ? "\u5F53\u524D\u6709\u6548" : "\u5DF2\u8FC7\u671F"),
+              delivered ? h("span", { key: "deliv", style: { ...S.badge, color: S.ok, borderColor: S.ok } }, "\u5DF2\u4EA4\u4ED8") : null,
+              h("span", { key: "gap", style: { flex: "1 1 auto" } }),
+              result.dir ? h(Btn, { key: "folder", variant: "mini", "data-probe": "export-history-folder-" + String(result.id || ""), onClick: openFolder }, "\u6587\u4EF6\u5939") : null
+            ]),
+            summary || result.createdAt || result.at ? h("div", { key: "meta", style: { ...S.hint, marginTop: 2 } }, [summary, summary && (result.createdAt || result.at) ? " \xB7 " : "", fmtTime(result.createdAt || result.at || "")].filter(Boolean).join("")) : null
+          ]);
+        });
+        return h("div", { key: "export-history", "data-probe": "export-history", style: { display: "flex", flexDirection: "column", gap: 4 } }, [
+          h("div", { key: "title", style: { ...S.hint, color: S.text, fontWeight: S.weightMedium } }, "\u5386\u53F2\u5BFC\u51FA\uFF08" + exports.length + "\uFF09"),
+          h(ExportPicker, {
+            key: "export-picker",
+            S,
+            options: pickerOptions,
+            value: selectedId,
+            onChange: (value) => {
+              if (props.onSelect) props.onSelect(String(value || ""));
+            },
+            note: "\u5171 " + pickerOptions.length + " \u4EFD\uFF0C\u9ED8\u8BA4\u6700\u65B0"
+          }),
+          ...rows
+        ]);
+      }
+
       // client/src/views/DeliverSection.js
       function DeliverSection(props) {
         const S = props.S;
@@ -1638,21 +1763,16 @@ window.__ModuleLoader__.load({
           label: item.id + " \xB7 " + (item.files || []).length + " \u6587\u4EF6 \xB7 " + (item.formats === "png" ? "\u4EC5\u56FE\u5C42" : item.formats === "atlas" ? "\u4EC5\u56FE\u96C6" : "\u56FE\u5C42+\u56FE\u96C6")
         }));
         const chosenExport = deliverExportId || (exportList.length ? exportList[exportList.length - 1].id : "");
-        const exportPicker = exportOptions.length > 1 ? h("div", { key: "pick", style: { display: "flex", flexDirection: "column", gap: 4, marginBottom: 6 } }, [
-          h("div", { key: "row", style: { display: "flex", alignItems: "center", gap: 8 } }, [
-            h("span", { key: "l", style: { ...S.hint, flex: "0 0 auto" } }, "\u4EA4\u4ED8\u54EA\u4E00\u4EFD\u5BFC\u51FA"),
-            h(Select, {
-              S,
-              options: exportOptions,
-              value: chosenExport,
-              onChange: (value) => {
-                if (props.onChooseExport) props.onChooseExport(value);
-              },
-              style: { flex: "1 1 auto", minWidth: 0, maxWidth: 260 }
-            })
-          ]),
-          h("span", { key: "n", style: { ...S.hint, marginLeft: 2 } }, "\u5171 " + exportOptions.length + " \u4EFD\uFF0C\u9ED8\u8BA4\u6700\u65B0")
-        ]) : null;
+        const exportPicker = h(ExportPicker, {
+          key: "export-picker",
+          S,
+          options: exportOptions,
+          value: chosenExport,
+          onChange: (value) => {
+            if (props.onChooseExport) props.onChooseExport(value);
+          },
+          note: "\u5171 " + exportOptions.length + " \u4EFD\uFF0C\u9ED8\u8BA4\u6700\u65B0"
+        });
         const actions = h("div", { key: "a", style: S.actions }, [
           h(Btn, {
             key: "go",
@@ -1663,6 +1783,7 @@ window.__ModuleLoader__.load({
               if (props.onDeliver) props.onDeliver();
             }
           }, delivered ? "\u91CD\u65B0\u4EA4\u4ED8" : "\u4EA4\u4ED8"),
+          props.fileExportAction || null,
           h(Btn, {
             key: "pub",
             variant: "mini",
@@ -1671,7 +1792,7 @@ window.__ModuleLoader__.load({
             onClick: () => {
               if (props.onOpenPublish) props.onOpenPublish();
             }
-          }, "\u5BFC\u51FA\u5230\u76EE\u5F55\u2026"),
+          }, "\u5BFC\u51FA zip \u5230\u76EE\u5F55\u2026"),
           delivered ? h(Btn, {
             key: "cp",
             variant: "mini",
@@ -1765,12 +1886,12 @@ window.__ModuleLoader__.load({
             h("div", { key: "i", style: { minWidth: 0, flex: "1 1 auto" } }, [
               h("div", {
                 key: "n",
-                style: { fontSize: S.fontSm, color: itemDirty ? S.warn : S.text, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }
+                style: { fontSize: S.fontSm, color: itemDirty || item.assetStatus === "deprecated" ? S.warn : S.text, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }
               }, (item.name || item.path) + (itemDirty ? " \xB7 \u672A\u63D0\u4EA4" : "")),
               h(
                 "div",
                 { key: "r", style: S.hint },
-                item.id + (item.assetId ? " \xB7 " + item.assetId + "@v" + item.assetVersion : "") + " \xB7 " + item.role + (item.supersededBy ? " \xB7 \u5DF2\u6362\u7248" : "") + " \xB7 " + String(item.sha256 || "").slice(0, 8) + (item.id === defaultInputId ? " \xB7 \u9ED8\u8BA4\u62C6\u8FD9\u5F20" : "")
+                (item.assetStatus === "deprecated" ? "\u5DF2\u5F03\u7528 \xB7 \u5F15\u7528\u4FDD\u7559 \xB7 " : "") + item.id + (item.assetId ? " \xB7 " + item.assetId + "@v" + item.assetVersion : "") + " \xB7 " + item.role + (item.supersededBy ? " \xB7 \u5DF2\u6362\u7248" : "") + " \xB7 " + String(item.sha256 || "").slice(0, 8) + (item.id === defaultInputId ? " \xB7 \u9ED8\u8BA4\u62C6\u8FD9\u5F20" : "")
               )
             ]),
             h(Btn, {
@@ -1855,9 +1976,9 @@ window.__ModuleLoader__.load({
             }, "data-probe": "input-center" }),
             h("span", { key: "t" }, "\u5BFC\u5165\u5C45\u4E2D")
           ]),
-          h(Btn, { key: "add", variant: "mini", onClick: () => {
+          h(Btn, { key: "add", variant: "mini", title: "\u4ECE\u8D44\u4EA7\u6C60\u9009\u62E9\u8F93\u5165\uFF1B\u4E5F\u53EF\u4ECE\u6587\u4EF6\u5BFC\u5165", "data-probe": "input-add", onClick: () => {
             if (props.onAdd) props.onAdd();
-          } }, "\u6DFB\u52A0\u2026")
+          } }, "\u6DFB\u52A0\u8D44\u4EA7\u2026")
         ]);
         const rows = inputs.length ? inputs.map(row) : [h("div", { key: "none", style: S.hint }, t2("noRef"))];
         return h("div", null, [header].concat(rows).concat([
@@ -2351,7 +2472,7 @@ window.__ModuleLoader__.load({
               }
             }, next.label) : null
           ]),
-          h("div", { key: "canvas-row", style: { display: "flex", alignItems: "center", gap: S.space8, flexWrap: "wrap" } }, [
+          props.showCanvas === false ? null : h("div", { key: "canvas-row", style: { display: "flex", alignItems: "center", gap: S.space8, flexWrap: "wrap" } }, [
             h("span", { key: "canvas", style: S.hint }, "\u753B\u5E03 " + canvas.w + "\xD7" + canvas.h),
             h(Btn, {
               key: "canvas-edit",
@@ -2364,6 +2485,36 @@ window.__ModuleLoader__.load({
               }
             }, "\u8C03\u6574\u753B\u5E03")
           ])
+        ]);
+      }
+
+      // client/src/views/StageSection.js
+      function StageSection(props) {
+        const S = props.S;
+        const open = props.open === true;
+        const toggle = props.onToggle;
+        return h("div", {
+          key: props.id,
+          style: S.row,
+          "data-ls-stage": props.id,
+          ...props.probe ? { "data-probe": props.probe } : {}
+        }, [
+          h("div", {
+            key: "n",
+            title: open ? "\u6536\u8D77" : "\u5C55\u5F00",
+            style: { ...S.stageName, cursor: "pointer", display: "flex", alignItems: "center", gap: 4 },
+            onClick: toggle
+          }, [
+            h("span", { key: "t" }, props.label),
+            h(Icon, { key: "i", S, name: open ? "down" : "right", size: 14, strokeWidth: 1.8, color: S.muted })
+          ]),
+          h("div", { key: "b", style: S.stageBody }, [
+            h("div", { key: "row", style: { display: "flex", alignItems: "center", gap: 8 } }, [
+              h("span", { key: "s", style: { ...S.hint, flex: "1 1 auto", wordBreak: "break-all" } }, props.summary || ""),
+              h(Btn, { key: "tg", variant: "mini", "data-probe": "section-" + props.id, onClick: toggle }, open ? "\u6536\u8D77" : "\u5C55\u5F00")
+            ]),
+            open ? h("div", { key: "body", style: { marginTop: 8 } }, [props.children]) : null
+          ].filter(Boolean))
         ]);
       }
 
@@ -3376,7 +3527,7 @@ window.__ModuleLoader__.load({
           }
         };
         const list = files.length > 0 ? files : recent;
-        const listTitle = files.length > 0 ? "\u76EE\u5F55\u91CC\u7684" + kindName + "\uFF08" + files.length + "\uFF09" : audio ? "\u5DF2\u9009\u76EE\u5F55\u91CC\u7684\u97F3\u9891" : "\u6700\u8FD1\u7528\u8FC7\u7684\u53C2\u8003\u56FE\uFF08" + recent.length + "\uFF09";
+        const listTitle = files.length > 0 ? "\u76EE\u5F55\u91CC\u7684" + kindName + "\uFF08" + files.length + "\uFF09" : audio ? "\u5DF2\u9009\u76EE\u5F55\u91CC\u7684\u97F3\u9891" : "\u6700\u8FD1\u53C2\u8003\u56FE\u6587\u4EF6\uFF08" + recent.length + "\uFF09";
         const cells = list.slice(0, 60).map((file) => h(PickCell, {
           key: file.abs,
           api,
@@ -3736,6 +3887,7 @@ window.__ModuleLoader__.load({
         const [msgTone, setMsgTone] = React.useState("info");
         const [loading, setLoading] = React.useState(true);
         const [picking, setPicking] = React.useState(false);
+        const [deprecateOpen, setDeprecateOpen] = React.useState(false);
         const refresh = async () => {
           setLoading(true);
           try {
@@ -3754,6 +3906,7 @@ window.__ModuleLoader__.load({
         React.useEffect(() => {
           setDetail(null);
           setMsg("");
+          setDeprecateOpen(false);
           void refresh();
         }, [assetId]);
         const asset = detail && detail.asset ? detail.asset : null;
@@ -3847,10 +4000,16 @@ window.__ModuleLoader__.load({
             setMsg("\u5F53\u524D\u754C\u9762\u6CA1\u6709\u63A5\u5165\u65B0\u5EFA\u4EFB\u52A1\u5F39\u7A97");
           }
         };
-        const statusAction = !asset ? null : asset.status === "draft" ? h(Btn, { key: "approve", variant: "default", disabled: busy, onClick: () => changeStatus("approved") }, "\u786E\u8BA4\u8D44\u4EA7") : asset.status === "approved" ? h(Btn, { key: "deprecate", variant: "default", disabled: busy, onClick: () => changeStatus("deprecated") }, "\u5F03\u7528\u8D44\u4EA7") : h(Btn, { key: "restore", variant: "default", disabled: busy, onClick: () => changeStatus("draft") }, "\u6062\u590D\u4E3A\u8349\u7A3F");
+        const openDeprecate = () => {
+          if (!busy) setDeprecateOpen(true);
+        };
+        const statusActions = !asset ? [] : asset.status === "draft" ? [
+          h(Btn, { key: "approve", variant: "default", disabled: busy, onClick: () => changeStatus("approved") }, "\u786E\u8BA4\u8D44\u4EA7"),
+          h(Btn, { key: "deprecate", variant: "default", disabled: busy, "data-probe": "asset-deprecate-open", onClick: openDeprecate }, "\u5F03\u7528\u8D44\u4EA7")
+        ] : asset.status === "approved" ? [h(Btn, { key: "deprecate", variant: "default", disabled: busy, "data-probe": "asset-deprecate-open", onClick: openDeprecate }, "\u5F03\u7528\u8D44\u4EA7")] : [h(Btn, { key: "restore", variant: "default", disabled: busy, "data-probe": "asset-restore-draft", onClick: () => changeStatus("draft") }, "\u6062\u590D\u4E3A\u8349\u7A3F")];
         const footer = h("div", { key: "f", style: { display: "flex", alignItems: "center", gap: S.space8, width: "100%" } }, [
           h(Btn, { key: "copy", variant: "default", disabled: busy, onClick: copyRef }, "\u590D\u5236\u5F15\u7528"),
-          statusAction,
+          ...statusActions,
           h("span", { key: "sp", style: { flex: "1 1 auto" } }),
           h(Btn, { key: "save", variant: "primary", disabled: busy || !dirty, onClick: saveMeta }, busy ? "\u4FDD\u5B58\u4E2D\u2026" : "\u4FDD\u5B58")
         ]);
@@ -3981,6 +4140,26 @@ window.__ModuleLoader__.load({
             ]) : null,
             msg !== "" ? h("div", { key: "msg", style: { marginTop: S.space8, fontSize: S.fontSm, color: msgTone === "ok" ? S.ok : msgTone === "danger" ? S.danger : S.muted } }, msg) : null
           ]),
+          deprecateOpen && asset ? h(Modal, {
+            key: "deprecate-confirm",
+            S,
+            open: true,
+            size: "standard",
+            title: "\u5F03\u7528\u8D44\u4EA7 \xB7 \u79FB\u5165\u56DE\u6536\u7AD9",
+            onClose: () => {
+              if (!busy) setDeprecateOpen(false);
+            },
+            footer: [
+              h(Btn, { key: "cancel", variant: "mini", disabled: busy, onClick: () => setDeprecateOpen(false) }, "\u53D6\u6D88"),
+              h(Btn, { key: "confirm", variant: "primary", disabled: busy, "data-probe": "asset-deprecate-confirm", onClick: () => {
+                setDeprecateOpen(false);
+                void mutate({ status: "deprecated" }, "\u5DF2\u79FB\u5165\u56DE\u6536\u7AD9\uFF08\u53EF\u5728\u8D44\u4EA7\u5E93 \u2192 \u56DE\u6536\u7AD9\u6062\u590D\u4E3A\u8349\u7A3F\uFF09");
+              } }, busy ? "\u5904\u7406\u4E2D\u2026" : "\u786E\u8BA4\u5F03\u7528")
+            ]
+          }, [
+            h("div", { key: "title", style: { ...S.hint, color: S.text, lineHeight: S.lhBody } }, "\u786E\u8BA4\u628A " + asset.id + (asset.alias ? " \xB7 " + asset.alias : "") + " \u79FB\u5165\u56DE\u6536\u7AD9\uFF1F"),
+            h("div", { key: "impact", style: { ...S.hint, lineHeight: S.lhBody, marginTop: S.space8 } }, "\u6587\u4EF6\u3001\u5386\u53F2\u7248\u672C\u548C\u5DF2\u6709 " + String((detail.usedBy || []).length) + " \u4E2A\u8F93\u5165\u6C60\u5F15\u7528\u90FD\u4F1A\u4FDD\u7559\uFF1B\u4E4B\u540E\u4E0D\u80FD\u65B0\u589E\u8F93\u5165\u6C60\u5F15\u7528\uFF0C\u53EF\u5728\u300C\u8D44\u4EA7\u5E93 \u2192 \u56DE\u6536\u7AD9\u300D\u6062\u590D\u4E3A\u8349\u7A3F\u3002")
+          ]) : null,
           picking ? h(ResourcePicker, { key: "version-picker", S, api, session: props.session, open: true, kind: isAudio ? "audio" : "image", title: "\u8FFD\u52A0\u8D44\u4EA7\u7248\u672C \xB7 " + assetId, hint: isAudio ? "\u9009\u62E9\u65B0\u7248\u672C\u97F3\u9891\uFF1B\u65E7\u7248\u672C\u548C\u5DF2\u6709\u8F93\u5165\u5F15\u7528\u4FDD\u7559\u3002" : "\u9009\u62E9\u65B0\u7248\u672C\u56FE\u7247\uFF1B\u65E7\u7248\u672C\u548C\u5DF2\u6709\u8F93\u5165\u5F15\u7528\u4FDD\u7559\u3002", confirmLabel: "\u7528\u8FD9\u4E2A", onPick: (abs) => {
             void addVersion(abs);
           }, onClose: () => setPicking(false) }) : null
@@ -3988,7 +4167,7 @@ window.__ModuleLoader__.load({
       }
 
       // client/src/views/AssetLibrary.js
-      var STATUSES = [["", "\u5168\u90E8"], ["draft", "\u8349\u7A3F"], ["approved", "\u5DF2\u786E\u8BA4"], ["deprecated", "\u5DF2\u5F03\u7528"]];
+      var STATUSES = [["", "\u5168\u90E8"], ["draft", "\u8349\u7A3F"], ["approved", "\u5DF2\u786E\u8BA4"]];
       function AssetLibrary(props) {
         const S = props.S;
         const Thumb = props.Thumb;
@@ -4002,6 +4181,7 @@ window.__ModuleLoader__.load({
         const [unused, setUnused] = React.useState(false);
         const [unnamed, setUnnamed] = React.useState(false);
         const [assets, setAssets] = React.useState([]);
+        const [counts, setCounts] = React.useState({ all: 0, draft: 0, approved: 0, deprecated: 0 });
         const [facets, setFacets] = React.useState({ tags: [], sources: [] });
         const [busy, setBusy] = React.useState(false);
         const [msg, setMsg] = React.useState("");
@@ -4009,9 +4189,9 @@ window.__ModuleLoader__.load({
         const [zoom, setZoom] = React.useState(null);
         const [pickOpen, setPickOpen] = React.useState(false);
         const [audioPickOpen, setAudioPickOpen] = React.useState(false);
-        const load = async () => {
+        const load = async (silent = false) => {
           if (!api || !props.session) return;
-          setBusy(true);
+          if (!silent) setBusy(true);
           try {
             const body = await api.post("assets", {
               session: props.session,
@@ -4025,16 +4205,38 @@ window.__ModuleLoader__.load({
             });
             if (body && body.error) throw new Error(body.error);
             setAssets(Array.isArray(body.assets) ? body.assets : []);
+            setCounts(body && body.counts ? body.counts : { all: 0, draft: 0, approved: 0, deprecated: 0 });
             setFacets(body && body.facets ? body.facets : { tags: [], sources: [] });
           } catch (failure) {
-            setMsg(String(failure && failure.message || failure));
+            if (!silent) setMsg(String(failure && failure.message || failure));
           } finally {
-            setBusy(false);
+            if (!silent) setBusy(false);
           }
         };
         React.useEffect(() => {
           if (open) void load();
         }, [open, status, assetType, query, tag, source, unused, unnamed]);
+        React.useEffect(() => {
+          if (!open) return void 0;
+          const timer = setInterval(() => {
+            try {
+              if (document.visibilityState !== "visible") return;
+            } catch (error) {
+            }
+            void load(true);
+          }, 3e3);
+          return () => clearInterval(timer);
+        }, [open, status, assetType, query, tag, source, unused, unnamed, props.session]);
+        const openLibrary = () => {
+          setMsg("");
+          if (status === "deprecated") setStatus("");
+          setOpen(true);
+        };
+        const closeLibrary = () => {
+          setOpen(false);
+          setMsg("");
+          if (status === "deprecated") setStatus("");
+        };
         const pickStatus = (next) => {
           setStatus(next);
           setMsg("");
@@ -4046,6 +4248,20 @@ window.__ModuleLoader__.load({
             const body = await api.post("input", { session: props.session, taskId: props.taskId, action: "add", assetId: asset.id, version: asset.currentVersion, role: asset.role || "ref", name: asset.alias || asset.name || "" });
             if (body && body.error) throw new Error(body.error);
             setMsg(body.created ? "\u5DF2\u52A0\u5165\u8F93\u5165\u6C60\uFF1A" + asset.id + "@v" + asset.currentVersion : "\u8F93\u5165\u6C60\u5DF2\u6709\u540C\u6587\u4EF6\uFF0C\u590D\u7528 " + body.input.id);
+          } catch (failure) {
+            setMsg(String(failure && failure.message || failure));
+          } finally {
+            setBusy(false);
+          }
+        };
+        const restoreFromTrash = async (asset) => {
+          setBusy(true);
+          setMsg("");
+          try {
+            const body = await api.post("asset", { session: props.session, action: "update", assetId: asset.id, status: "draft" });
+            if (body && body.error) throw new Error(body.error);
+            setMsg("\u5DF2\u6062\u590D\u4E3A\u8349\u7A3F\uFF1A" + asset.id + "\uFF08\u53EF\u5728\u8D44\u4EA7\u5E93\u91CD\u65B0\u786E\u8BA4\uFF09");
+            await load();
           } catch (failure) {
             setMsg(String(failure && failure.message || failure));
           } finally {
@@ -4090,31 +4306,51 @@ window.__ModuleLoader__.load({
             setBusy(false);
           }
         };
+        const trashActive = status === "deprecated";
+        const statusCount = (id) => id === "" ? counts.all : id === "draft" ? counts.draft : counts.approved;
         const statusButtons = STATUSES.map(([id, label]) => h(Btn, {
           key: id || "all",
           variant: "mini",
           selected: status === id,
+          "data-probe": "asset-status-" + (id || "all"),
           onClick: () => pickStatus(id)
-        }, label));
+        }, label + " (" + String(statusCount(id) || 0) + ")"));
         const tagOptions = [{ value: "", label: "\u5168\u90E8\u6807\u7B7E" }].concat((facets.tags || []).map((item) => ({ value: item, label: item })));
         const sourceOptions = [{ value: "", label: "\u5168\u90E8\u6765\u6E90\u4EFB\u52A1" }].concat((facets.sources || []).map((item) => ({ value: item, label: item })));
         return h("span", { key: "asset-library" }, [
-          h(Btn, { key: "open", variant: "mini", "data-probe": "asset-library", onClick: () => {
-            setMsg("");
-            setOpen(true);
-          } }, "\u8D44\u4EA7\u5E93"),
+          h(Btn, { key: "open", variant: "mini", "data-probe": "asset-library", onClick: openLibrary }, "\u8D44\u4EA7\u5E93"),
           h(Modal, {
             key: "library",
             S,
             open,
             size: "wide",
-            title: "\u8D44\u4EA7\u5E93 \xB7 \u5DE5\u4F5C\u533A",
-            onClose: () => setOpen(false)
+            title: trashActive ? "\u8D44\u4EA7\u5E93 \xB7 \u56DE\u6536\u7AD9" : "\u8D44\u4EA7\u5E93 \xB7 \u5DE5\u4F5C\u533A",
+            onClose: closeLibrary
           }, [
-            h("div", { key: "status", style: { display: "flex", alignItems: "center", gap: 6, marginBottom: S.space8, flexWrap: "wrap" } }, [
+            trashActive ? h("div", { key: "trash-head", "data-probe": "asset-trash-head", style: { display: "flex", alignItems: "center", gap: 6, marginBottom: S.space8, flexWrap: "wrap" } }, [
+              h("span", { key: "t", style: { ...S.hint, color: S.text, fontWeight: S.weightMedium } }, "\u56DE\u6536\u7AD9 \xB7 \u5DF2\u5F03\u7528\u8D44\u4EA7"),
+              h("span", { key: "n", style: S.hint }, String(assets.length) + " \u4E2A"),
+              h("span", { key: "sp", style: { flex: "1 1 auto" } }),
+              h(Btn, { key: "refresh", variant: "mini", disabled: busy, "data-probe": "asset-library-refresh", onClick: () => {
+                setMsg("");
+                void load();
+              } }, busy ? "\u5237\u65B0\u4E2D\u2026" : "\u5237\u65B0"),
+              h(Btn, { key: "back", variant: "mini", "data-probe": "asset-trash-back", onClick: () => {
+                setStatus("");
+                setMsg("");
+              } }, "\u2190 \u8FD4\u56DE\u8D44\u4EA7\u5E93")
+            ]) : h("div", { key: "status", style: { display: "flex", alignItems: "center", gap: 6, marginBottom: S.space8, flexWrap: "wrap" } }, [
               ...statusButtons,
               h("span", { key: "sp", style: { flex: "1 1 auto" } }),
               h("span", { key: "n", style: S.hint }, String(assets.length) + " \u4E2A\u8D44\u4EA7"),
+              h(Btn, { key: "refresh", variant: "mini", disabled: busy, "data-probe": "asset-library-refresh", onClick: () => {
+                setMsg("");
+                void load();
+              } }, busy ? "\u5237\u65B0\u4E2D\u2026" : "\u5237\u65B0"),
+              h(Btn, { key: "trash", variant: "mini", "data-probe": "asset-trash", onClick: () => {
+                setStatus("deprecated");
+                setMsg("");
+              } }, "\u56DE\u6536\u7AD9 (" + String(counts.deprecated || 0) + ")"),
               h(Btn, { key: "import", variant: "mini", "data-probe": "asset-import", disabled: busy, onClick: () => {
                 setMsg("");
                 setPickOpen(true);
@@ -4155,7 +4391,7 @@ window.__ModuleLoader__.load({
               h(Btn, { key: "unused", variant: "mini", selected: unused, onClick: () => setUnused(!unused) }, "\u672A\u4F7F\u7528"),
               h(Btn, { key: "unnamed", variant: "mini", selected: unnamed, onClick: () => setUnnamed(!unnamed) }, "\u672A\u547D\u540D")
             ]),
-            h("div", { key: "list", style: { maxHeight: 430, overflow: "auto", marginTop: S.space4 } }, assets.length === 0 ? h("div", { style: { ...S.hint, padding: "16px 0" } }, busy ? "\u8BFB\u53D6\u4E2D\u2026" : "\u6CA1\u6709\u5339\u914D\u7684\u8D44\u4EA7") : assets.map((asset) => h("div", {
+            h("div", { key: "list", style: { maxHeight: 430, overflow: "auto", marginTop: S.space4 } }, assets.length === 0 ? h("div", { style: { ...S.hint, padding: "16px 0" } }, busy ? "\u8BFB\u53D6\u4E2D\u2026" : trashActive ? "\u56DE\u6536\u7AD9\u662F\u7A7A\u7684" : "\u6CA1\u6709\u5339\u914D\u7684\u8D44\u4EA7") : assets.map((asset) => h("div", {
               key: asset.id,
               style: { display: "flex", gap: S.space12, alignItems: "center", padding: "10px 0", borderTop: S.borderWidth + " solid " + S.line }
             }, [
@@ -4170,11 +4406,13 @@ window.__ModuleLoader__.load({
                 h("div", { key: "t", style: S.hint }, asset.tags && asset.tags.length ? asset.tags.join(" \xB7 ") : asset.alias || asset.name ? "\u65E0\u6807\u7B7E" : "\u672A\u547D\u540D \xB7 \u65E0\u6807\u7B7E")
               ]),
               h(Btn, { key: "detail", variant: "mini", "data-probe": "asset-detail", onClick: () => setSelectedAssetId(asset.id) }, "\u67E5\u770B"),
-              props.taskId && asset.status !== "deprecated" && asset.assetType !== "audio" && asset.assetType !== "video" ? h(Btn, { key: "add", variant: "mini", disabled: busy, onClick: () => {
+              trashActive ? h(Btn, { key: "restore", variant: "mini", disabled: busy, "data-probe": "asset-trash-restore", onClick: () => {
+                void restoreFromTrash(asset);
+              } }, "\u6062\u590D\u4E3A\u8349\u7A3F") : props.taskId && asset.status !== "deprecated" && asset.assetType !== "audio" && asset.assetType !== "video" ? h(Btn, { key: "add", variant: "mini", disabled: busy, onClick: () => {
                 void addToInput(asset);
               } }, "\u52A0\u5165\u8F93\u5165\u6C60") : null
             ]))),
-            !props.taskId ? h("div", { key: "hint", style: { ...S.hint, marginTop: S.space8 } }, "\u6253\u5F00\u4EFB\u52A1\u540E\uFF0C\u53EF\u4ECE\u5C42\u6808\u6216\u8D44\u4EA7\u5E93\u628A\u8D44\u4EA7\u52A0\u5165\u8BE5\u4EFB\u52A1\u8F93\u5165\u6C60\u3002") : null,
+            !props.taskId && !trashActive ? h("div", { key: "hint", style: { ...S.hint, marginTop: S.space8 } }, "\u6253\u5F00\u4EFB\u52A1\u540E\uFF0C\u53EF\u4ECE\u5C42\u6808\u6216\u8D44\u4EA7\u5E93\u628A\u8D44\u4EA7\u52A0\u5165\u8BE5\u4EFB\u52A1\u8F93\u5165\u6C60\u3002") : null,
             msg !== "" ? h("div", { key: "msg", style: { ...S.warnLine, marginTop: S.space8 } }, msg) : null
           ]),
           selectedAssetId ? h(AssetDetail, {
@@ -4327,6 +4565,149 @@ window.__ModuleLoader__.load({
         ]);
       }
 
+      // client/src/views/ExportDirControl.js
+      function dirStoreKey(workspaceDir) {
+        return "asset-studio:publish-dir:" + String(workspaceDir || "").toLowerCase();
+      }
+      function readSavedDir(workspaceDir) {
+        try {
+          return localStorage.getItem(dirStoreKey(workspaceDir)) || "";
+        } catch (error) {
+          return "";
+        }
+      }
+      function saveDir(workspaceDir, dir) {
+        try {
+          localStorage.setItem(dirStoreKey(workspaceDir), dir);
+        } catch (error) {
+        }
+      }
+      function folderBasename(dir) {
+        return String(dir || "").split(/[\\/]/).filter(Boolean).pop() || String(dir || "");
+      }
+      function ExportDirControl(props) {
+        const S = props.S;
+        const api = props.api;
+        const session = props.session;
+        const taskId = props.taskId;
+        const workspaceDir = props.workspaceDir || "";
+        const exportId = String(props.exportId || "");
+        const canExport = props.exportCurrent === true && exportId !== "";
+        const [open, setOpen] = React.useState(false);
+        const [parentDir, setParentDir] = React.useState("");
+        const [folderName, setFolderName] = React.useState("");
+        const [busy, setBusy] = React.useState(false);
+        const [message, setMessage] = React.useState("");
+        const [tone, setTone] = React.useState("info");
+        const [result, setResult] = React.useState(null);
+        const defaultName = taskId + "-" + (exportId || "latest");
+        const openDialog = () => {
+          setParentDir(readSavedDir(workspaceDir));
+          setFolderName(defaultName);
+          setMessage("");
+          setTone("info");
+          setResult(null);
+          setOpen(true);
+        };
+        const openFolder = (dir) => {
+          void api.post("osopen", { path: dir, mode: "folder" });
+        };
+        const submit = async () => {
+          if (parentDir.trim() === "") {
+            setTone("danger");
+            setMessage("\u5148\u586B\u7236\u76EE\u5F55");
+            return;
+          }
+          setBusy(true);
+          setMessage("");
+          setTone("info");
+          setResult(null);
+          try {
+            const body = await api.post("exportdir", {
+              session,
+              taskId,
+              parentDir: parentDir.trim(),
+              name: folderName.trim(),
+              exportId
+            });
+            if (body && body.error) throw new Error(body.error);
+            saveDir(workspaceDir, parentDir.trim());
+            setTone("ok");
+            setResult(body);
+            setMessage("\u5DF2\u5BFC\u51FA\u5230\u76EE\u5F55\uFF1A" + body.dir + "\uFF08" + body.fileCount + " \u4E2A\u6587\u4EF6\uFF09");
+            if (props.onDone) await props.onDone();
+          } catch (failure) {
+            setTone("danger");
+            setMessage(String(failure && failure.message || failure));
+          } finally {
+            setBusy(false);
+          }
+        };
+        return [
+          h(Btn, {
+            key: "open",
+            variant: "mini",
+            disabled: !canExport || busy,
+            "data-probe": "exportdir-open",
+            title: canExport ? "\u628A\u8FD9\u6B21\u5BFC\u51FA\u6309\u539F\u6587\u4EF6\u6563\u5199\u5230\u4E00\u4E2A\u65B0\u5EFA\u5B50\u76EE\u5F55\uFF08\u4E0D\u6253\u5305 zip\uFF09" : "\u5148\u786E\u8BA4\u5E76\u5BFC\u51FA\u5F53\u524D\u7248\u672C\uFF0C\u624D\u80FD\u5BFC\u51FA\u5230\u76EE\u5F55",
+            onClick: openDialog
+          }, "\u5BFC\u51FA\u5230\u76EE\u5F55\u2026"),
+          h(Modal, {
+            key: "dialog",
+            S,
+            open,
+            size: "standard",
+            title: "\u5BFC\u51FA\u5230\u76EE\u5F55",
+            onClose: () => {
+              if (!busy) setOpen(false);
+            },
+            footer: [
+              h("span", { key: "s", style: { ...S.hint, flex: "1 1 auto", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: tone === "danger" ? S.danger : tone === "ok" ? S.ok : S.muted } }, message || "\u4F1A\u5728\u7236\u76EE\u5F55\u4E0B\u65B0\u5EFA\u5B50\u6587\u4EF6\u5939\uFF0C\u6587\u4EF6\u6309\u539F\u76F8\u5BF9\u8DEF\u5F84\u5199\u5165"),
+              h(Btn, { key: "ok", variant: "primary", disabled: busy || parentDir.trim() === "", "data-probe": "exportdir-submit", onClick: () => {
+                void submit();
+              } }, busy ? "\u5BFC\u51FA\u4E2D\u2026" : "\u5BFC\u51FA")
+            ]
+          }, [
+            h("div", { key: "form", style: { display: "flex", flexDirection: "column", gap: 6 } }, [
+              h("span", { key: "l", style: S.hint }, "\u7236\u76EE\u5F55\uFF08\u7EDD\u5BF9\u8DEF\u5F84\uFF0C\u4F1A\u8BB0\u4F4F\u4E0A\u6B21\u586B\u5199\uFF09"),
+              h(Field, { key: "f", value: parentDir, placeholder: "\u76EE\u6807\u7236\u76EE\u5F55\u7684\u7EDD\u5BF9\u8DEF\u5F84", onChange: (event) => setParentDir(event.target.value) }),
+              h("span", { key: "l2", style: S.hint }, "\u65B0\u5EFA\u5B50\u6587\u4EF6\u5939\u540D\uFF08\u9ED8\u8BA4\u4EFB\u52A1-\u5BFC\u51FA\u53F7\uFF1B\u540C\u540D\u4F1A\u81EA\u52A8\u52A0 -2\uFF09"),
+              h(Field, { key: "f2", value: folderName, placeholder: defaultName, onChange: (event) => setFolderName(event.target.value) }),
+              h("span", { key: "h", style: S.hint }, "\u5199\u5165 " + exportId + " \u7684\u5168\u90E8\u5BFC\u51FA\u6587\u4EF6 + deliver.json \u56DE\u6267\uFF1B\u540C\u540D\u76EE\u5F55\u5B58\u5728\u65F6\u81EA\u52A8\u8FFD\u52A0\u5E8F\u53F7\uFF0C\u4E0D\u8986\u76D6\u5DF2\u6709\u6587\u4EF6\u3002")
+            ]),
+            result ? h("div", { key: "result", style: { ...S.hint, marginTop: 8, wordBreak: "break-all" } }, [
+              h("div", { key: "p" }, "\u76EE\u5F55\uFF1A" + result.dir),
+              h("div", { key: "h" }, "\u6587\u4EF6\uFF1A" + result.fileCount + " \u4E2A \xB7 " + Math.round(Number(result.bytes || 0) / 1024) + " KB \xB7 \u542B deliver.json \u56DE\u6267"),
+              h("div", { key: "a", style: S.actions }, [
+                h(Btn, { key: "o", variant: "mini", onClick: () => openFolder(result.dir) }, "\u6253\u5F00\u6587\u4EF6\u5939")
+              ])
+            ]) : null
+          ])
+        ];
+      }
+      function ExportDirHistory(props) {
+        const S = props.S;
+        const api = props.api;
+        const records = Array.isArray(props.records) ? props.records : [];
+        if (records.length === 0) return null;
+        const openFolder = (dir) => {
+          void api.post("osopen", { path: dir, mode: "folder" });
+        };
+        return h("div", { key: "export-dir-history", "data-probe": "export-dir-history", style: { display: "flex", flexDirection: "column", gap: 4 } }, [
+          h("div", { key: "title", style: { ...S.hint, color: S.text, fontWeight: S.weightMedium } }, "\u5BFC\u51FA\u5230\u76EE\u5F55\u5386\u53F2\uFF08" + records.length + "\uFF09"),
+          ...records.slice().reverse().map((item) => h("div", {
+            key: item.id || item.dir,
+            style: { display: "flex", alignItems: "center", gap: 8, fontSize: S.fontXs, borderTop: S.borderWidth + " solid " + S.line, paddingTop: 3 }
+          }, [
+            h("span", { key: "id", style: { fontFamily: S.fontCode, color: S.muted } }, String(item.id || "")),
+            h("span", { key: "dir", title: item.dir, style: { flex: "1 1 auto", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } }, folderBasename(item.dir)),
+            h("span", { key: "n", style: S.hint }, String(item.fileCount == null ? "?" : item.fileCount) + " \u4E2A\u6587\u4EF6"),
+            h("span", { key: "t", style: S.hint }, fmtTime(item.at)),
+            h(Btn, { key: "open", variant: "mini", onClick: () => openFolder(item.dir) }, "\u6587\u4EF6\u5939")
+          ]))
+        ]);
+      }
+
       // client/src/views/SpriteTaskView.js
       function frameImage(api, frame, index) {
         if (!frame || !frame.abs || frame.exists === false) return "";
@@ -4424,6 +4805,7 @@ window.__ModuleLoader__.load({
         const [busy, setBusy] = React.useState("");
         const [message, setMessage] = React.useState("");
         const [tone, setTone] = React.useState("info");
+        const [openSections, setOpenSections] = React.useState({ layers: true });
         const playbackSpeed = Number(previewSpeed) > 0 ? Number(previewSpeed) : 1;
         const loop = previewMode === "loop" ? true : previewMode === "once" ? false : assetLoop;
         const previewDiffers = previewMode === "loop" ? !assetLoop : previewMode === "once" ? assetLoop : false;
@@ -4437,11 +4819,7 @@ window.__ModuleLoader__.load({
         const stageOf = (id) => (detail.stages || []).find((stage2) => stage2.id === id) || { results: [] };
         const exports = stageOf("export").results || [];
         const delivers = stageOf("deliver").results || [];
-        const lastExport = exports.length ? exports[exports.length - 1] : null;
-        const lastDeliver = delivers.length ? delivers[delivers.length - 1] : null;
-        const exportDigest = lastExport ? String(lastExport.deliverableDigest || lastExport.keepsDigest || "") : "";
-        const exportCurrent = Boolean(lastExport && confirmed && exportDigest === String(detail.confirm && detail.confirm.digest || ""));
-        const deliveredCurrent = Boolean(exportCurrent && lastDeliver && String(lastDeliver.exportId || "") === String(lastExport.id || ""));
+        const { selectedExport, selectedExportId, setSelectedExportId, exportCurrent, deliveredCurrent, selectedDeliver } = useExportSelection(exports, confirmed, detail.confirm && detail.confirm.digest, delivers);
         const caps = (detail.capabilities || []).filter((entry) => entry.kind === "registered" && entry.capabilityKind === "sprite-export" && !entry.error);
         const activeCap = caps.some((entry) => entry.name === capability) ? capability : caps[0] ? caps[0].name : "";
         const spec = sprite.spec || { canvas: sprite.canvas || {}, fps: sprite.fps, frameCount: sprite.frameCount, loop: sprite.loop, anchor: sprite.anchor || {} };
@@ -4524,6 +4902,7 @@ window.__ModuleLoader__.load({
         React.useEffect(() => {
           setMessage("");
           setBusy("");
+          setOpenSections({ layers: true });
         }, [taskId]);
         const reload = async () => {
           if (props.reload) await props.reload();
@@ -4551,7 +4930,40 @@ window.__ModuleLoader__.load({
         };
         const onConfirm = () => post("confirm", { note: "\u9762\u677F\u786E\u8BA4\uFF1A" + frames.length + " \u5E27" }, (response) => "\u5DF2\u786E\u8BA4 " + String(response.decision && response.decision.id || ""));
         const onExport = () => post("export", { capability: activeCap, params: {} }, (response) => "\u5DF2\u5BFC\u51FA " + String(response.exportId || "") + " \xB7 " + String(response.fileCount || 0) + " \u4E2A\u6587\u4EF6 \xB7 " + String(response.spriteExportId || ""));
-        const onDeliver = () => post("deliver", { note: "\u9762\u677F\u4EA4\u4ED8", exportId: lastExport && lastExport.id || "" }, (response) => "\u5DF2\u4EA4\u4ED8 " + String(response.id || "") + " \u2192 " + String(response.dir || ""));
+        const onDeliver = () => post("deliver", { note: "\u9762\u677F\u4EA4\u4ED8", exportId: selectedExport && selectedExport.id || "" }, (response) => "\u5DF2\u4EA4\u4ED8 " + String(response.id || "") + " \u2192 " + String(response.dir || ""));
+        const copyHandoff = async () => {
+          const lines = [
+            "[asset-studio] \u7CBE\u7075 \xB7 " + taskId + " \xB7 sprite v" + String(sprite.version || "?"),
+            "\u5DE5\u4F5C\u533A\uFF1A" + String(props.workspaceDir || "?"),
+            "\u4EFB\u52A1\uFF1A" + taskId,
+            "\u7CBE\u7075\uFF1A" + String(sprite.name || sprite.assetId || ""),
+            "\u89C4\u683C\uFF1A" + specText,
+            "\u5E27\uFF1A" + frames.length + " \u5E27 \xB7 \u5DF2\u770B " + seenCount + "/" + frames.length
+          ];
+          if (frame) lines.push("\u5F53\u524D\u5E27\uFF1A" + (safeAt + 1) + " / " + frames.length + " \xB7 index " + frame.index);
+          lines.push("\u9700\u6C42\uFF1A");
+          const ok = typeof props.copyText === "function" ? await props.copyText(lines.join("\n")) : false;
+          setTone(ok ? "ok" : "danger");
+          setMessage(ok ? "\u5DF2\u590D\u5236\u4EA4\u63A5\u6587\u672C\uFF1A\u53BB\u5BF9\u8BDD\u91CC\u7C98\u8D34\uFF0C\u5728\u300C\u9700\u6C42\uFF1A\u300D\u540E\u9762\u8865\u4E0A\u4F60\u7684\u8981\u6C42" : "\u590D\u5236\u5931\u8D25\uFF1A\u8BF7\u624B\u52A8\u590D\u5236\u4EA4\u63A5\u6587\u672C");
+        };
+        const openStage = (id) => {
+          setOpenSections((prev) => ({ ...prev, [id]: true }));
+          try {
+            const node = document.querySelector('[data-ls-stage="' + id + '"]');
+            if (node && node.scrollIntoView) node.scrollIntoView({ block: "start", behavior: "smooth" });
+          } catch (error) {
+          }
+        };
+        const nextAction = detail.progress && detail.progress.next ? detail.progress.next : null;
+        const headerNext = nextAction ? {
+          label: nextAction.label,
+          onClick: () => {
+            if (nextAction.id === "confirm") void onConfirm();
+            else if (nextAction.id === "export") void onExport();
+            else if (nextAction.id === "deliver") void onDeliver();
+            else openStage("input");
+          }
+        } : null;
         const onOpenFrameEditor = async () => {
           if (!frame) return;
           const index = Number(frame.index);
@@ -4668,6 +5080,17 @@ window.__ModuleLoader__.load({
             h("div", { key: "e", style: S.hint }, "\u8FD9\u4E2A\u7CBE\u7075\u6CA1\u6709\u5E27\u6570\u636E\uFF0C\u65E0\u6CD5\u786E\u8BA4\u6216\u5BFC\u51FA\u3002")
           ]);
         }
+        const progress = detail.progress || { total: 5, doneCount: 0, stateLabel: "", steps: [], next: null };
+        const stepOf = (id) => (progress.steps || []).find((step) => step.id === id) || { id, label: id, status: "pending", statusLabel: "" };
+        const stageSummaries = {
+          input: stepOf("input").statusLabel + (sprite.assetId ? " \xB7 " + sprite.assetId : ""),
+          layers: stepOf("layers").statusLabel + " \xB7 " + frames.length + " \u5E27 \xB7 \u5DF2\u770B " + seenCount + "/" + frames.length,
+          confirm: stepOf("confirm").statusLabel + (decision ? " \xB7 " + decision.id : ""),
+          export: stepOf("export").statusLabel + (exports.length ? " \xB7 " + exports.length + " \u4EFD" : ""),
+          deliver: stepOf("deliver").statusLabel + (selectedDeliver ? " \xB7 " + selectedDeliver.id : "")
+        };
+        const toggleStage = (id) => setOpenSections((prev) => ({ ...prev, [id]: !(prev[id] === true) }));
+        const stageProps = (id) => ({ key: "stage-" + id, S, id, label: stepOf(id).label, summary: stageSummaries[id], open: openSections[id] === true, onToggle: () => toggleStage(id), probe: "sprite-stage-" + id });
         const historyImage = historyActive ? frameImage(api, historyViewFrame, historyPickEntry.index) : "";
         const currentImage = frame ? frameImage(api, frame, safeAt) : "";
         const comparePane = (key, src, heading, probe) => h("div", { key, style: { display: "flex", flexDirection: "column", alignItems: "center", gap: 3, minWidth: 0, width: "100%" } }, [
@@ -4754,197 +5177,220 @@ window.__ModuleLoader__.load({
           ]);
         }));
         return h("div", { style: { ...S.detail, display: "flex", flexDirection: "column", gap: S.space12 }, "data-probe": "sprite-task-view" }, [
-          h("div", { key: "head", style: { display: "flex", alignItems: "baseline", gap: S.space8, flexWrap: "wrap" } }, [
-            h("span", { key: "title", style: { fontSize: S.fontTitle, fontWeight: S.weightMedium } }, "\u7CBE\u7075\u4EA4\u4ED8 \xB7 " + String(sprite.name || sprite.assetId || taskId)),
-            h("span", { key: "id", style: S.hint }, taskId + " \xB7 " + String(sprite.assetId || "") + " v" + String(sprite.version || "?")),
-            badge(confirmed ? "\u5DF2\u786E\u8BA4 " + (decision ? decision.id : "") : spriteDecisions.length ? "\u786E\u8BA4\u5DF2\u8FC7\u671F" : "\u672A\u786E\u8BA4", confirmed ? S.ok : spriteDecisions.length ? S.warn : S.muted)
-          ]),
-          h(
-            Tip,
-            { key: "spec-tip", S, text: "\u89C4\u683C\u5951\u7EA6\uFF1A\u753B\u5E03 / fps / \u5E27\u6570 / loop / \u951A\u70B9\u76F8\u540C\u624D\u7B97\u540C\u4E00\u53D8\u4F53\u7684\u65B0\u7248\u672C\uFF1B\u4FEE\u6539\u8FD9\u4E9B\u5B57\u6BB5\u5E94\u6D3E\u751F\u65B0\u53D8\u4F53\u548C\u65B0\u4EFB\u52A1\u3002" },
-            h("span", { "data-probe": "sprite-spec", style: { ...S.hint, cursor: "help", borderBottom: S.borderWidth + " dashed " + S.line3, alignSelf: "flex-start" } }, "\u89C4\u683C\uFF1A" + specText)
-          ),
-          h("div", { key: "meta", style: S.hint }, "\u5F53\u524D v" + String(sprite.version || "?") + " \xB7 \u5DF2\u770B " + seenCount + "/" + frames.length),
-          detail.progress && detail.progress.steps ? h("div", { key: "steps", style: { ...S.hint, display: "flex", gap: S.space12, flexWrap: "wrap" } }, detail.progress.steps.map((step) => h("span", { key: step.id, style: { color: step.status === "done" ? S.ok : step.status === "expired" ? S.warn : S.muted } }, step.label + " \xB7 " + step.statusLabel))) : null,
-          pendingEdits.length ? h("div", {
-            key: "pending-banner",
-            "data-probe": "sprite-pending-banner",
-            style: { display: "flex", alignItems: "center", gap: S.space8, flexWrap: "wrap", padding: "6px 8px", border: S.borderWidth + " solid " + (pendingModified.length ? S.warn : S.line2), borderRadius: S.radiusSm, background: S.card, color: pendingModified.length ? S.warn : S.muted, fontSize: S.fontSm }
-          }, [
-            h("span", { key: "txt", style: { flex: "1 1 auto" } }, pendingModified.length ? "\u5F85\u4FDD\u5B58\uFF1A" + pendingModified.map((item) => "\u7B2C " + (Number(item.frameIndex) + 1) + " \u5E27\uFF08index " + item.frameIndex + "\uFF09").join("\u3001") + " \u7684 workbench \u5DE5\u4F5C\u526F\u672C\u5DF2\u4FEE\u6539\uFF0C\u5C1A\u672A\u6210\u4E3A\u6B63\u5F0F\u65B0\u7248\u672C\uFF1B\u5F53\u524D\u4ECD\u4E3A v" + String(sprite.version || "?") + "\u3002" : pendingOpened.length ? "\u7F16\u8F91\u4E2D\uFF1A" + pendingOpened.map((item) => "\u7B2C " + (Number(item.frameIndex) + 1) + " \u5E27\uFF08index " + item.frameIndex + "\uFF09").join("\u3001") + " \u7684\u7F16\u8F91\u5668\u5DF2\u6253\u5F00\uFF0C\u5C1A\u65E0\u4FEE\u6539\u3002" : "\u5DE5\u4F5C\u526F\u672C\u4E22\u5931\uFF1A" + pendingMissing.map((item) => "\u7B2C " + (Number(item.frameIndex) + 1) + " \u5E27").join("\u3001")),
-            ...pendingEdits.map((item) => h(Btn, { key: "loc-" + item.frameIndex, variant: "mini", "data-probe": "sprite-pending-locate-" + item.frameIndex, onClick: () => {
-              setPlaying(false);
-              setHistoryPick(null);
-              setZoomIndex(-1);
-              setAt(Number(item.frameIndex));
-            } }, "\u5B9A\u4F4D #" + item.frameIndex))
-          ].filter(Boolean)) : null,
-          historyActive ? h("div", {
-            key: "history-banner",
-            "data-probe": "sprite-history-banner",
-            style: { display: "flex", alignItems: "center", gap: S.space8, flexWrap: "wrap", padding: "6px 8px", border: S.borderWidth + " solid " + S.accent, borderRadius: S.radiusSm, background: S.float, color: S.text, fontSize: S.fontSm }
-          }, [
-            h("span", { key: "txt", style: { flex: "1 1 auto" } }, "\u5386\u53F2\u56DE\u770B\uFF1A\u7B2C " + (Number(viewFrame.index) + 1) + " \u5E27 \xB7 R" + String(historyPickEntry.revision) + " \xB7 \u6765\u81EA sprite v" + String(historyPickEntry.introducedInSpriteVersion) + "\uFF08sha " + String(historyPickEntry.sha256).slice(0, 12) + "\u2026\uFF09\u3002\u5F53\u524D\u6B63\u5F0F\u7248\u672C\u4ECD\u662F v" + String(sprite.version || "?") + "\uFF1B\u6B64\u5904\u53EA\u8BFB\uFF0C\u53EF\u7528\u8FD9\u4E00\u7248\u751F\u6210\u65B0\u7248\u672C\u3002"),
-            h(Btn, { key: "restore", variant: "primary", disabled: busy !== "", "data-probe": "sprite-history-restore", onClick: () => {
-              void onRestoreHistory();
-            } }, busy === "historyrestore" ? "\u751F\u6210\u4E2D\u2026" : "\u7528\u8FD9\u4E00\u7248\u751F\u6210\u65B0\u7248\u672C"),
-            h(Btn, { key: "back", variant: "mini", "data-probe": "sprite-history-back", onClick: clearHistoryView }, "\u8FD4\u56DE\u5F53\u524D")
-          ]) : null,
-          historyActive ? h("div", { key: "compare-bar", "data-probe": "sprite-compare-bar", style: { display: "flex", alignItems: "center", gap: S.space8, flexWrap: "wrap" } }, [
-            h("span", { key: "label", style: S.hint }, "\u4E0E\u5F53\u524D\u5BF9\u6BD4"),
-            h("span", { key: "modes", "data-probe": "sprite-compare-modes" }, h(Segmented, {
-              S,
-              value: compareMode,
-              label: "\u5386\u53F2\u5E27\u5BF9\u6BD4\u65B9\u5F0F",
-              options: [{ value: "single", label: "\u4EC5\u5386\u53F2" }, { value: "side", label: "\u5E76\u6392" }, { value: "overlay", label: "\u53E0\u52A0" }, { value: "diff", label: "\u5DEE\u5F02" }],
-              onChange: (value) => setCompareMode(String(value))
-            })),
-            compareMode === "overlay" ? h("span", { key: "opacity", style: { display: "inline-flex", alignItems: "center", gap: 6 } }, [
-              h("span", { key: "ol", style: S.hint }, "\u5386\u53F2\u900F\u660E\u5EA6"),
-              h(Range, {
-                key: "range",
-                min: 0,
-                max: 100,
-                step: 5,
-                value: compareOverlayOpacity,
-                label: "\u5386\u53F2\u5E27\u53E0\u52A0\u900F\u660E\u5EA6",
-                "data-probe": "sprite-compare-opacity",
-                onChange: setCompareOverlayOpacity,
-                style: { width: 110, accentColor: S.accent }
-              }),
-              h("span", { key: "ov", style: { ...S.hint, minWidth: 34 } }, compareOverlayOpacity + "%")
-            ]) : null
-          ].filter(Boolean)) : null,
-          h("div", { key: "viewer", style: { display: "grid", gridTemplateColumns: "minmax(0, 1fr) 220px", gap: S.space12, alignItems: "start" } }, [
-            h("div", { key: "left", style: { display: "flex", flexDirection: "column", gap: S.space8, minWidth: 0 } }, [
-              stage,
-              h("div", { key: "controls", style: { ...S.actions, alignItems: "center" } }, [
-                h(Btn, { key: "play", variant: "mini", "data-probe": "sprite-play", onClick: () => {
-                  setHistoryPick(null);
-                  if (!playing && safeAt === frames.length - 1) setAt(0);
-                  setPlaying(!playing);
-                } }, playing ? "\u6682\u505C" : "\u64AD\u653E"),
-                h(Btn, { key: "prev", variant: "mini", "data-probe": "sprite-prev", onClick: () => {
-                  setPlaying(false);
-                  setHistoryPick(null);
-                  setAt((safeAt - 1 + frames.length) % frames.length);
-                } }, "\u4E0A\u4E00\u5E27"),
-                h(Btn, { key: "next", variant: "mini", "data-probe": "sprite-next", onClick: () => {
-                  setPlaying(false);
-                  setHistoryPick(null);
-                  setAt((safeAt + 1) % frames.length);
-                } }, "\u4E0B\u4E00\u5E27"),
-                h("span", { key: "preview-label", style: S.hint }, "\u9884\u89C8"),
-                h("span", { key: "preview-mode", "data-probe": "sprite-preview-mode" }, h(Select, {
-                  S,
-                  value: previewMode,
-                  options: [{ value: "contract", label: "\u6309\u8D44\u4EA7\u8BBE\u5B9A" }, { value: "loop", label: "\u5FAA\u73AF\u9884\u89C8" }, { value: "once", label: "\u5355\u6B21\u9884\u89C8" }],
-                  onChange: (value) => setPreviewMode(String(value || "contract")),
-                  style: { width: 100 }
-                })),
-                h("span", { key: "speed-label", style: S.hint }, "\u901F\u5EA6"),
-                h("span", { key: "preview-speed", "data-probe": "sprite-preview-speed" }, h(Select, {
-                  S,
-                  value: previewSpeed,
-                  options: [{ value: "0.25", label: "0.25\xD7" }, { value: "0.5", label: "0.5\xD7" }, { value: "1", label: "1\xD7" }, { value: "2", label: "2\xD7" }],
-                  onChange: (value) => setPreviewSpeed(String(value || "1")),
-                  style: { width: 70 }
-                })),
-                h(
-                  Tip,
-                  { key: "onion-tip", S, text: "\u6D0B\u8471\u76AE\uFF1A\u628A\u4E0A\u4E00\u5E27\u534A\u900F\u660E\u53E0\u5728\u5F53\u524D\u5E27\u4E0A\uFF0C\u65B9\u4FBF\u68C0\u67E5\u52A8\u4F5C\u548C\u4F4D\u7F6E\u6709\u6CA1\u6709\u8DF3\uFF1B\u53F3\u4FA7\u53EF\u8C03\u4E0D\u900F\u660E\u5EA6\u3002" },
-                  h(Btn, { key: "onion", variant: "mini", selected: onion, "data-probe": "sprite-onion", onClick: () => setOnion(!onion) }, "\u6D0B\u8471\u76AE")
-                ),
-                h("span", { key: "onion-label", style: S.hint }, "\u4E0A\u4E00\u5E27"),
-                h(Select, { key: "opacity", S, options: [{ value: "0.2", label: "20%" }, { value: "0.35", label: "35%" }, { value: "0.5", label: "50%" }, { value: "0.75", label: "75%" }], value: onionOpacity, onChange: (value) => setOnionOpacity(String(value || "0.35")), style: { width: 74 } }),
-                h("span", { key: "at", style: { ...S.hint, marginLeft: "auto" } }, "\u5E27 " + (safeAt + 1) + " / " + frames.length)
+          h(TaskHeader, {
+            S,
+            taskId,
+            title: "\u7CBE\u7075\u4EA4\u4ED8 \xB7 " + String(sprite.name || sprite.assetId || taskId),
+            progress,
+            next: headerNext,
+            archived: Boolean(detail.archivedAt),
+            running: false,
+            showCanvas: false,
+            onHandoff: () => {
+              void copyHandoff();
+            },
+            dotColor: (status, sx) => status === "done" ? sx.ok : status === "blocked" || status === "expired" ? sx.warn : sx.muted
+          }),
+          message ? h("div", { key: "msg", "data-probe": "sprite-message", style: { ...S.hint, color: tone === "ok" ? S.ok : tone === "danger" ? S.danger : S.muted } }, message) : null,
+          h(StageSection, stageProps("input"), h("div", { key: "input-body", style: { display: "flex", flexDirection: "column", gap: S.space8 } }, [
+            h(
+              Tip,
+              { key: "spec-tip", S, text: "\u89C4\u683C\u5951\u7EA6\uFF1A\u753B\u5E03 / fps / \u5E27\u6570 / loop / \u951A\u70B9\u76F8\u540C\u624D\u7B97\u540C\u4E00\u53D8\u4F53\u7684\u65B0\u7248\u672C\uFF1B\u4FEE\u6539\u8FD9\u4E9B\u5B57\u6BB5\u5E94\u6D3E\u751F\u65B0\u53D8\u4F53\u548C\u65B0\u4EFB\u52A1\u3002" },
+              h("span", { "data-probe": "sprite-spec", style: { ...S.hint, cursor: "help", borderBottom: S.borderWidth + " dashed " + S.line3, alignSelf: "flex-start" } }, "\u89C4\u683C\uFF1A" + specText)
+            ),
+            h("div", { key: "meta", style: S.hint }, "\u5F53\u524D v" + String(sprite.version || "?") + " \xB7 \u5DF2\u770B " + seenCount + "/" + frames.length + " \xB7 \u7CBE\u7075 " + String(sprite.assetId || ""))
+          ])),
+          h(StageSection, stageProps("layers"), h("div", { key: "layers-body", style: { display: "flex", flexDirection: "column", gap: S.space8 } }, [
+            pendingEdits.length ? h("div", {
+              key: "pending-banner",
+              "data-probe": "sprite-pending-banner",
+              style: { display: "flex", alignItems: "center", gap: S.space8, flexWrap: "wrap", padding: "6px 8px", border: S.borderWidth + " solid " + (pendingModified.length ? S.warn : S.line2), borderRadius: S.radiusSm, background: S.card, color: pendingModified.length ? S.warn : S.muted, fontSize: S.fontSm }
+            }, [
+              h("span", { key: "txt", style: { flex: "1 1 auto" } }, pendingModified.length ? "\u5F85\u4FDD\u5B58\uFF1A" + pendingModified.map((item) => "\u7B2C " + (Number(item.frameIndex) + 1) + " \u5E27\uFF08index " + item.frameIndex + "\uFF09").join("\u3001") + " \u7684 workbench \u5DE5\u4F5C\u526F\u672C\u5DF2\u4FEE\u6539\uFF0C\u5C1A\u672A\u6210\u4E3A\u6B63\u5F0F\u65B0\u7248\u672C\uFF1B\u5F53\u524D\u4ECD\u4E3A v" + String(sprite.version || "?") + "\u3002" : pendingOpened.length ? "\u7F16\u8F91\u4E2D\uFF1A" + pendingOpened.map((item) => "\u7B2C " + (Number(item.frameIndex) + 1) + " \u5E27\uFF08index " + item.frameIndex + "\uFF09").join("\u3001") + " \u7684\u7F16\u8F91\u5668\u5DF2\u6253\u5F00\uFF0C\u5C1A\u65E0\u4FEE\u6539\u3002" : "\u5DE5\u4F5C\u526F\u672C\u4E22\u5931\uFF1A" + pendingMissing.map((item) => "\u7B2C " + (Number(item.frameIndex) + 1) + " \u5E27").join("\u3001")),
+              ...pendingEdits.map((item) => h(Btn, { key: "loc-" + item.frameIndex, variant: "mini", "data-probe": "sprite-pending-locate-" + item.frameIndex, onClick: () => {
+                setPlaying(false);
+                setHistoryPick(null);
+                setZoomIndex(-1);
+                setAt(Number(item.frameIndex));
+              } }, "\u5B9A\u4F4D #" + item.frameIndex))
+            ].filter(Boolean)) : null,
+            historyActive ? h("div", {
+              key: "history-banner",
+              "data-probe": "sprite-history-banner",
+              style: { display: "flex", alignItems: "center", gap: S.space8, flexWrap: "wrap", padding: "6px 8px", border: S.borderWidth + " solid " + S.accent, borderRadius: S.radiusSm, background: S.float, color: S.text, fontSize: S.fontSm }
+            }, [
+              h("span", { key: "txt", style: { flex: "1 1 auto" } }, "\u5386\u53F2\u56DE\u770B\uFF1A\u7B2C " + (Number(viewFrame.index) + 1) + " \u5E27 \xB7 R" + String(historyPickEntry.revision) + " \xB7 \u6765\u81EA sprite v" + String(historyPickEntry.introducedInSpriteVersion) + "\uFF08sha " + String(historyPickEntry.sha256).slice(0, 12) + "\u2026\uFF09\u3002\u5F53\u524D\u6B63\u5F0F\u7248\u672C\u4ECD\u662F v" + String(sprite.version || "?") + "\uFF1B\u6B64\u5904\u53EA\u8BFB\uFF0C\u53EF\u7528\u8FD9\u4E00\u7248\u751F\u6210\u65B0\u7248\u672C\u3002"),
+              h(Btn, { key: "restore", variant: "primary", disabled: busy !== "", "data-probe": "sprite-history-restore", onClick: () => {
+                void onRestoreHistory();
+              } }, busy === "historyrestore" ? "\u751F\u6210\u4E2D\u2026" : "\u7528\u8FD9\u4E00\u7248\u751F\u6210\u65B0\u7248\u672C"),
+              h(Btn, { key: "back", variant: "mini", "data-probe": "sprite-history-back", onClick: clearHistoryView }, "\u8FD4\u56DE\u5F53\u524D")
+            ]) : null,
+            historyActive ? h("div", { key: "compare-bar", "data-probe": "sprite-compare-bar", style: { display: "flex", alignItems: "center", gap: S.space8, flexWrap: "wrap" } }, [
+              h("span", { key: "label", style: S.hint }, "\u4E0E\u5F53\u524D\u5BF9\u6BD4"),
+              h("span", { key: "modes", "data-probe": "sprite-compare-modes" }, h(Segmented, {
+                S,
+                value: compareMode,
+                label: "\u5386\u53F2\u5E27\u5BF9\u6BD4\u65B9\u5F0F",
+                options: [{ value: "single", label: "\u4EC5\u5386\u53F2" }, { value: "side", label: "\u5E76\u6392" }, { value: "overlay", label: "\u53E0\u52A0" }, { value: "diff", label: "\u5DEE\u5F02" }],
+                onChange: (value) => setCompareMode(String(value))
+              })),
+              compareMode === "overlay" ? h("span", { key: "opacity", style: { display: "inline-flex", alignItems: "center", gap: 6 } }, [
+                h("span", { key: "ol", style: S.hint }, "\u5386\u53F2\u900F\u660E\u5EA6"),
+                h(Range, {
+                  key: "range",
+                  min: 0,
+                  max: 100,
+                  step: 5,
+                  value: compareOverlayOpacity,
+                  label: "\u5386\u53F2\u5E27\u53E0\u52A0\u900F\u660E\u5EA6",
+                  "data-probe": "sprite-compare-opacity",
+                  onChange: setCompareOverlayOpacity,
+                  style: { width: 110, accentColor: S.accent }
+                }),
+                h("span", { key: "ov", style: { ...S.hint, minWidth: 34 } }, compareOverlayOpacity + "%")
+              ]) : null
+            ].filter(Boolean)) : null,
+            h("div", { key: "viewer", style: { display: "grid", gridTemplateColumns: "minmax(0, 1fr) 220px", gap: S.space12, alignItems: "start" } }, [
+              h("div", { key: "left", style: { display: "flex", flexDirection: "column", gap: S.space8, minWidth: 0 } }, [
+                stage,
+                h("div", { key: "controls", style: { ...S.actions, alignItems: "center" } }, [
+                  h(Btn, { key: "play", variant: "mini", "data-probe": "sprite-play", onClick: () => {
+                    setHistoryPick(null);
+                    if (!playing && safeAt === frames.length - 1) setAt(0);
+                    setPlaying(!playing);
+                  } }, playing ? "\u6682\u505C" : "\u64AD\u653E"),
+                  h(Btn, { key: "prev", variant: "mini", "data-probe": "sprite-prev", onClick: () => {
+                    setPlaying(false);
+                    setHistoryPick(null);
+                    setAt((safeAt - 1 + frames.length) % frames.length);
+                  } }, "\u4E0A\u4E00\u5E27"),
+                  h(Btn, { key: "next", variant: "mini", "data-probe": "sprite-next", onClick: () => {
+                    setPlaying(false);
+                    setHistoryPick(null);
+                    setAt((safeAt + 1) % frames.length);
+                  } }, "\u4E0B\u4E00\u5E27"),
+                  h("span", { key: "preview-label", style: S.hint }, "\u9884\u89C8"),
+                  h("span", { key: "preview-mode", "data-probe": "sprite-preview-mode" }, h(Select, {
+                    S,
+                    value: previewMode,
+                    options: [{ value: "contract", label: "\u6309\u8D44\u4EA7\u8BBE\u5B9A" }, { value: "loop", label: "\u5FAA\u73AF\u9884\u89C8" }, { value: "once", label: "\u5355\u6B21\u9884\u89C8" }],
+                    onChange: (value) => setPreviewMode(String(value || "contract")),
+                    style: { width: 100 }
+                  })),
+                  h("span", { key: "speed-label", style: S.hint }, "\u901F\u5EA6"),
+                  h("span", { key: "preview-speed", "data-probe": "sprite-preview-speed" }, h(Select, {
+                    S,
+                    value: previewSpeed,
+                    options: [{ value: "0.25", label: "0.25\xD7" }, { value: "0.5", label: "0.5\xD7" }, { value: "1", label: "1\xD7" }, { value: "2", label: "2\xD7" }],
+                    onChange: (value) => setPreviewSpeed(String(value || "1")),
+                    style: { width: 70 }
+                  })),
+                  h(
+                    Tip,
+                    { key: "onion-tip", S, text: "\u6D0B\u8471\u76AE\uFF1A\u628A\u4E0A\u4E00\u5E27\u534A\u900F\u660E\u53E0\u5728\u5F53\u524D\u5E27\u4E0A\uFF0C\u65B9\u4FBF\u68C0\u67E5\u52A8\u4F5C\u548C\u4F4D\u7F6E\u6709\u6CA1\u6709\u8DF3\uFF1B\u53F3\u4FA7\u53EF\u8C03\u4E0D\u900F\u660E\u5EA6\u3002" },
+                    h(Btn, { key: "onion", variant: "mini", selected: onion, "data-probe": "sprite-onion", onClick: () => setOnion(!onion) }, "\u6D0B\u8471\u76AE")
+                  ),
+                  h("span", { key: "onion-label", style: S.hint }, "\u4E0A\u4E00\u5E27"),
+                  h(Select, { key: "opacity", S, options: [{ value: "0.2", label: "20%" }, { value: "0.35", label: "35%" }, { value: "0.5", label: "50%" }, { value: "0.75", label: "75%" }], value: onionOpacity, onChange: (value) => setOnionOpacity(String(value || "0.35")), style: { width: 74 } }),
+                  h("span", { key: "at", style: { ...S.hint, marginLeft: "auto" } }, "\u5E27 " + (safeAt + 1) + " / " + frames.length)
+                ]),
+                previewDiffers || playbackSpeed !== 1 ? h("div", {
+                  key: "preview-note",
+                  "data-probe": "sprite-preview-note",
+                  style: { ...S.hint, color: S.warn, lineHeight: S.lhBody }
+                }, "\u9884\u89C8\uFF1A" + (loop ? "\u5FAA\u73AF" : "\u5355\u6B21") + (playbackSpeed !== 1 ? " \xB7 " + previewSpeed + "\xD7" : "") + "\uFF08\u4EC5\u89C2\u5BDF\uFF0C\u4E0D\u6539\u53D8\u8D44\u4EA7\u5951\u7EA6\uFF1B\u786E\u8BA4/\u5BFC\u51FA\u4ECD\u6309\u8D44\u4EA7\u8BBE\u5B9A " + (assetLoop ? "\u5FAA\u73AF" : "\u5355\u6B21") + " \xB7 " + fps + " fps\uFF09") : null,
+                h("div", { key: "frame-title", style: { fontSize: S.fontSm, fontWeight: S.weightMedium, color: S.text } }, "\u5E27\u6761 \xB7 \u70B9\u51FB\u4EFB\u610F\u5E27\u67E5\u770B"),
+                frameButtons
               ]),
-              previewDiffers || playbackSpeed !== 1 ? h("div", {
-                key: "preview-note",
-                "data-probe": "sprite-preview-note",
-                style: { ...S.hint, color: S.warn, lineHeight: S.lhBody }
-              }, "\u9884\u89C8\uFF1A" + (loop ? "\u5FAA\u73AF" : "\u5355\u6B21") + (playbackSpeed !== 1 ? " \xB7 " + previewSpeed + "\xD7" : "") + "\uFF08\u4EC5\u89C2\u5BDF\uFF0C\u4E0D\u6539\u53D8\u8D44\u4EA7\u5951\u7EA6\uFF1B\u786E\u8BA4/\u5BFC\u51FA\u4ECD\u6309\u8D44\u4EA7\u8BBE\u5B9A " + (assetLoop ? "\u5FAA\u73AF" : "\u5355\u6B21") + " \xB7 " + fps + " fps\uFF09") : null,
-              h("div", { key: "frame-title", style: { fontSize: S.fontSm, fontWeight: S.weightMedium, color: S.text } }, "\u5E27\u6761 \xB7 \u70B9\u51FB\u4EFB\u610F\u5E27\u67E5\u770B"),
-              frameButtons
-            ]),
-            h("div", { key: "right", style: { borderLeft: S.borderWidth + " solid " + S.line, paddingLeft: S.space12, minWidth: 0, display: "flex", flexDirection: "column", gap: 4 } }, [
-              h("div", { key: "ft", style: { fontSize: S.fontSm, fontWeight: S.weightMedium, color: S.text } }, (historyActive ? "\u5386\u53F2\u56DE\u770B " : "\u5F53\u524D\u5E27 ") + (safeAt + 1) + " / " + frames.length),
-              h("div", { key: "idx", style: S.hint }, "index " + String(viewFrame.index) + " \xB7 " + String(viewFrame.w || "?") + "\xD7" + String(viewFrame.h || "?")),
-              h("div", { key: "sha", style: { ...S.hint, fontFamily: S.fontCode, wordBreak: "break-all" } }, "sha256 " + String(viewFrame.sha256 || "\u2014")),
-              viewFrame.assetId ? h("div", { key: "ref", style: S.hint }, "\u5E27\u8D44\u4EA7 " + String(viewFrame.assetId) + " @v" + String(viewFrame.assetVersion)) : null,
-              viewFrame.exists === false || !viewFrame.abs ? h("div", { key: "miss", style: { ...S.hint, color: S.danger } }, "\u5E27\u6587\u4EF6\u4E0D\u5B58\u5728") : null,
-              viewFrame.dirty ? h("div", { key: "dirty", style: { ...S.hint, color: S.danger } }, "\u78C1\u76D8 sha \u4E0E\u7248\u672C\u8BB0\u5F55\u4E0D\u4E00\u81F4\uFF1A\u9700\u8981\u4FDD\u5B58\u4E3A\u65B0\u7248\u672C\u540E\u624D\u80FD\u91CD\u65B0\u786E\u8BA4") : null,
-              currentPending && !historyActive ? h(
-                "div",
-                { key: "pending-current", "data-probe": "sprite-pending-current", style: { ...S.hint, color: currentPending.state === "modified" ? S.warn : S.muted } },
-                currentPending.state === "modified" ? "\u5DE5\u4F5C\u526F\u672C\u5DF2\u4FEE\u6539 \xB7 \u5F85\u4FDD\u5B58\u4E3A\u65B0\u7248\u672C" : currentPending.state === "opened" ? "\u5DE5\u4F5C\u526F\u672C\u5DF2\u6253\u5F00 \xB7 \u5C1A\u65E0\u4FEE\u6539" : "\u5DE5\u4F5C\u526F\u672C\u4E22\u5931\uFF0C\u9700\u91CD\u65B0\u6253\u5F00"
-              ) : null,
-              h("div", { key: "ver", style: { ...S.hint, marginTop: 8 } }, "\u5F53\u524D\u786E\u8BA4\u7684\u7248\u672C digest\uFF1A"),
-              h("div", { key: "dg", style: { ...S.hint, fontFamily: S.fontCode, wordBreak: "break-all" } }, String(sprite.digest || "")),
-              h("div", { key: "ver-note", style: S.hint }, decision ? "\u786E\u8BA4\u4EBA " + String(decision.by || "") + " \xB7 " + (decision.at ? fmtTime(decision.at) : "") : "\u5F53\u524D\u7248\u672C\u5C1A\u672A\u786E\u8BA4"),
-              h("div", { key: "history-box", "data-probe": "sprite-frame-history", style: { marginTop: 10, paddingTop: 8, borderTop: S.borderWidth + " solid " + S.line, display: "flex", flexDirection: "column", gap: 4 } }, [
-                h("div", { key: "ht", style: { fontSize: S.fontSm, fontWeight: S.weightMedium, color: S.text } }, "\u8FD9\u4E00\u5E27\u7684\u7248\u672C\uFF08" + frameHistory.length + "\uFF09"),
-                ...frameHistory.slice().reverse().map((item) => {
-                  const viewing = historyActive && Number(historyPickEntry.revision) === Number(item.revision);
-                  const sameContent = item.repeatsRevision ? " \xB7 \u5185\u5BB9\u540C R" + String(item.repeatsRevision) : "";
-                  return h(Btn, {
-                    key: "hist-" + item.revision,
-                    variant: "mini",
-                    selected: viewing,
-                    "data-probe": "sprite-history-item-" + item.revision,
-                    title: "\u67E5\u770B\u7B2C " + String(frame.index) + " \u5E27\u5386\u53F2\u7248\u672C R" + String(item.revision) + (item.isCurrent ? "\uFF08\u5F53\u524D\uFF09" : "\uFF08\u53EA\u8BFB\uFF09"),
-                    style: { width: "100%", height: "auto", display: "flex", alignItems: "flex-start", justifyContent: "flex-start", gap: 6, padding: "4px 5px", whiteSpace: "normal", textAlign: "left", fontWeight: "normal" },
-                    onClick: () => onPickHistory(item)
-                  }, [
-                    h("span", { key: "thumb", style: { width: 30, height: 30, flex: "0 0 auto", display: "grid", placeItems: "center", background: S.checkerSmall, borderRadius: S.radiusSm } }, h("img", { src: frameImage(api, item, item.index), alt: "", draggable: false, style: { maxWidth: "100%", maxHeight: "100%", display: "block" } })),
-                    h("span", { key: "lines", style: { display: "flex", flexDirection: "column", gap: 1, minWidth: 0, flex: "1 1 auto" } }, [
-                      h("span", { key: "top", style: { fontSize: S.fontSm, color: S.text, fontWeight: S.weightMedium } }, "R" + String(item.revision) + (item.isCurrent ? " \xB7 \u5F53\u524D" : "") + " \xB7 sprite v" + String(item.introducedInSpriteVersion)),
-                      h("span", { key: "src", style: { ...S.hint, fontSize: S.fontXs } }, historySourceLabel(item) + (item.createdAt ? " \xB7 " + fmtTime(item.createdAt) : "") + sameContent),
-                      h("span", { key: "sha", style: { ...S.hint, fontFamily: S.fontCode, fontSize: S.fontXs, wordBreak: "break-all" } }, String(item.sha256).slice(0, 12) + "\u2026 \xB7 " + String(item.assetId) + "@v" + String(item.assetVersion))
-                    ])
-                  ]);
-                })
-              ]),
-              historyActive ? h("div", { key: "history-readonly", style: { ...S.hint, marginTop: 10, paddingTop: 8, borderTop: S.borderWidth + " solid " + S.line } }, "\u5386\u53F2\u56DE\u770B\u53EA\u8BFB\uFF1B\u8FD4\u56DE\u5F53\u524D\u540E\u624D\u80FD\u7EE7\u7EED\u7F16\u8F91\u3001\u786E\u8BA4\u6216\u5BFC\u51FA\u3002") : h("div", { key: "edit-box", style: { marginTop: 10, paddingTop: 8, borderTop: S.borderWidth + " solid " + S.line, display: "flex", flexDirection: "column", gap: 4 } }, [
-                h("div", { key: "et", style: { fontSize: S.fontSm, fontWeight: S.weightMedium, color: S.text } }, "\u5916\u90E8\u7F16\u8F91\u8FD9\u4E00\u5E27"),
-                h("div", { key: "eh", style: S.hint }, "\u53EA\u7F16\u8F91 workbench \u5DE5\u4F5C\u526F\u672C\uFF1B\u4FDD\u5B58\u4F1A\u751F\u6210\u65B0 sprite \u7248\u672C\u3002"),
-                h("div", { key: "ea", style: { ...S.actions, marginTop: 2 } }, [
-                  h(Btn, { key: "open", variant: "mini", disabled: busy !== "", "data-probe": "sprite-edit-open", onClick: () => {
-                    void onOpenFrameEditor();
-                  } }, busy === "editopen" ? "\u6253\u5F00\u4E2D\u2026" : "\u7528\u7F16\u8F91\u5668\u6253\u5F00"),
-                  h(Btn, { key: "save", variant: currentPending && currentPending.state === "modified" ? "default" : "mini", disabled: busy !== "" || !currentPending || currentPending.state !== "modified", "data-probe": "sprite-edit-save", onClick: () => {
-                    void onSaveFrameVersion();
-                  } }, busy === "editsave" ? "\u4FDD\u5B58\u4E2D\u2026" : "\u4FDD\u5B58\u4E3A\u65B0\u7248\u672C"),
-                  currentPending ? h(Btn, { key: "discard", variant: "mini", disabled: busy !== "", "data-probe": "sprite-edit-discard", onClick: () => {
-                    void onDiscardFrameEdit();
-                  } }, busy === "editdiscard" ? "\u4E22\u5F03\u4E2D\u2026" : "\u4E22\u5F03") : null
+              h("div", { key: "right", style: { borderLeft: S.borderWidth + " solid " + S.line, paddingLeft: S.space12, minWidth: 0, display: "flex", flexDirection: "column", gap: 4 } }, [
+                h("div", { key: "ft", style: { fontSize: S.fontSm, fontWeight: S.weightMedium, color: S.text } }, (historyActive ? "\u5386\u53F2\u56DE\u770B " : "\u5F53\u524D\u5E27 ") + (safeAt + 1) + " / " + frames.length),
+                h("div", { key: "idx", style: S.hint }, "index " + String(viewFrame.index) + " \xB7 " + String(viewFrame.w || "?") + "\xD7" + String(viewFrame.h || "?")),
+                h("div", { key: "sha", style: { ...S.hint, fontFamily: S.fontCode, wordBreak: "break-all" } }, "sha256 " + String(viewFrame.sha256 || "\u2014")),
+                viewFrame.assetId ? h("div", { key: "ref", style: S.hint }, "\u5E27\u8D44\u4EA7 " + String(viewFrame.assetId) + " @v" + String(viewFrame.assetVersion)) : null,
+                viewFrame.exists === false || !viewFrame.abs ? h("div", { key: "miss", style: { ...S.hint, color: S.danger } }, "\u5E27\u6587\u4EF6\u4E0D\u5B58\u5728") : null,
+                viewFrame.dirty ? h("div", { key: "dirty", style: { ...S.hint, color: S.danger } }, "\u78C1\u76D8 sha \u4E0E\u7248\u672C\u8BB0\u5F55\u4E0D\u4E00\u81F4\uFF1A\u9700\u8981\u4FDD\u5B58\u4E3A\u65B0\u7248\u672C\u540E\u624D\u80FD\u91CD\u65B0\u786E\u8BA4") : null,
+                currentPending && !historyActive ? h(
+                  "div",
+                  { key: "pending-current", "data-probe": "sprite-pending-current", style: { ...S.hint, color: currentPending.state === "modified" ? S.warn : S.muted } },
+                  currentPending.state === "modified" ? "\u5DE5\u4F5C\u526F\u672C\u5DF2\u4FEE\u6539 \xB7 \u5F85\u4FDD\u5B58\u4E3A\u65B0\u7248\u672C" : currentPending.state === "opened" ? "\u5DE5\u4F5C\u526F\u672C\u5DF2\u6253\u5F00 \xB7 \u5C1A\u65E0\u4FEE\u6539" : "\u5DE5\u4F5C\u526F\u672C\u4E22\u5931\uFF0C\u9700\u91CD\u65B0\u6253\u5F00"
+                ) : null,
+                h("div", { key: "ver", style: { ...S.hint, marginTop: 8 } }, "\u5F53\u524D\u786E\u8BA4\u7684\u7248\u672C digest\uFF1A"),
+                h("div", { key: "dg", style: { ...S.hint, fontFamily: S.fontCode, wordBreak: "break-all" } }, String(sprite.digest || "")),
+                h("div", { key: "ver-note", style: S.hint }, decision ? "\u786E\u8BA4\u4EBA " + String(decision.by || "") + " \xB7 " + (decision.at ? fmtTime(decision.at) : "") : "\u5F53\u524D\u7248\u672C\u5C1A\u672A\u786E\u8BA4"),
+                h("div", { key: "history-box", "data-probe": "sprite-frame-history", style: { marginTop: 10, paddingTop: 8, borderTop: S.borderWidth + " solid " + S.line, display: "flex", flexDirection: "column", gap: 4 } }, [
+                  h("div", { key: "ht", style: { fontSize: S.fontSm, fontWeight: S.weightMedium, color: S.text } }, "\u8FD9\u4E00\u5E27\u7684\u7248\u672C\uFF08" + frameHistory.length + "\uFF09"),
+                  ...frameHistory.slice().reverse().map((item) => {
+                    const viewing = historyActive && Number(historyPickEntry.revision) === Number(item.revision);
+                    const sameContent = item.repeatsRevision ? " \xB7 \u5185\u5BB9\u540C R" + String(item.repeatsRevision) : "";
+                    return h(Btn, {
+                      key: "hist-" + item.revision,
+                      variant: "mini",
+                      selected: viewing,
+                      "data-probe": "sprite-history-item-" + item.revision,
+                      title: "\u67E5\u770B\u7B2C " + String(frame.index) + " \u5E27\u5386\u53F2\u7248\u672C R" + String(item.revision) + (item.isCurrent ? "\uFF08\u5F53\u524D\uFF09" : "\uFF08\u53EA\u8BFB\uFF09"),
+                      style: { width: "100%", height: "auto", display: "flex", alignItems: "flex-start", justifyContent: "flex-start", gap: 6, padding: "4px 5px", whiteSpace: "normal", textAlign: "left", fontWeight: "normal" },
+                      onClick: () => onPickHistory(item)
+                    }, [
+                      h("span", { key: "thumb", style: { width: 30, height: 30, flex: "0 0 auto", display: "grid", placeItems: "center", background: S.checkerSmall, borderRadius: S.radiusSm } }, h("img", { src: frameImage(api, item, item.index), alt: "", draggable: false, style: { maxWidth: "100%", maxHeight: "100%", display: "block" } })),
+                      h("span", { key: "lines", style: { display: "flex", flexDirection: "column", gap: 1, minWidth: 0, flex: "1 1 auto" } }, [
+                        h("span", { key: "top", style: { fontSize: S.fontSm, color: S.text, fontWeight: S.weightMedium } }, "R" + String(item.revision) + (item.isCurrent ? " \xB7 \u5F53\u524D" : "") + " \xB7 sprite v" + String(item.introducedInSpriteVersion)),
+                        h("span", { key: "src", style: { ...S.hint, fontSize: S.fontXs } }, historySourceLabel(item) + (item.createdAt ? " \xB7 " + fmtTime(item.createdAt) : "") + sameContent),
+                        h("span", { key: "sha", style: { ...S.hint, fontFamily: S.fontCode, fontSize: S.fontXs, wordBreak: "break-all" } }, String(item.sha256).slice(0, 12) + "\u2026 \xB7 " + String(item.assetId) + "@v" + String(item.assetVersion))
+                      ])
+                    ]);
+                  })
+                ]),
+                historyActive ? h("div", { key: "history-readonly", style: { ...S.hint, marginTop: 10, paddingTop: 8, borderTop: S.borderWidth + " solid " + S.line } }, "\u5386\u53F2\u56DE\u770B\u53EA\u8BFB\uFF1B\u8FD4\u56DE\u5F53\u524D\u540E\u624D\u80FD\u7EE7\u7EED\u7F16\u8F91\u3001\u786E\u8BA4\u6216\u5BFC\u51FA\u3002") : h("div", { key: "edit-box", style: { marginTop: 10, paddingTop: 8, borderTop: S.borderWidth + " solid " + S.line, display: "flex", flexDirection: "column", gap: 4 } }, [
+                  h("div", { key: "et", style: { fontSize: S.fontSm, fontWeight: S.weightMedium, color: S.text } }, "\u5916\u90E8\u7F16\u8F91\u8FD9\u4E00\u5E27"),
+                  h("div", { key: "eh", style: S.hint }, "\u53EA\u7F16\u8F91 workbench \u5DE5\u4F5C\u526F\u672C\uFF1B\u4FDD\u5B58\u4F1A\u751F\u6210\u65B0 sprite \u7248\u672C\u3002"),
+                  h("div", { key: "ea", style: { ...S.actions, marginTop: 2 } }, [
+                    h(Btn, { key: "open", variant: "mini", disabled: busy !== "", "data-probe": "sprite-edit-open", onClick: () => {
+                      void onOpenFrameEditor();
+                    } }, busy === "editopen" ? "\u6253\u5F00\u4E2D\u2026" : "\u7528\u7F16\u8F91\u5668\u6253\u5F00"),
+                    h(Btn, { key: "save", variant: currentPending && currentPending.state === "modified" ? "default" : "mini", disabled: busy !== "" || !currentPending || currentPending.state !== "modified", "data-probe": "sprite-edit-save", onClick: () => {
+                      void onSaveFrameVersion();
+                    } }, busy === "editsave" ? "\u4FDD\u5B58\u4E2D\u2026" : "\u4FDD\u5B58\u4E3A\u65B0\u7248\u672C"),
+                    currentPending ? h(Btn, { key: "discard", variant: "mini", disabled: busy !== "", "data-probe": "sprite-edit-discard", onClick: () => {
+                      void onDiscardFrameEdit();
+                    } }, busy === "editdiscard" ? "\u4E22\u5F03\u4E2D\u2026" : "\u4E22\u5F03") : null
+                  ])
                 ])
               ])
             ])
-          ]),
-          h("div", { key: "action", style: { borderTop: S.borderWidth + " solid " + S.line, paddingTop: S.space8, display: "flex", flexDirection: "column", gap: S.space8 } }, [
-            h("div", { key: "row", style: { ...S.actions, alignItems: "center" } }, [
+          ])),
+          h(StageSection, stageProps("confirm"), h("div", { key: "confirm-body", style: { display: "flex", flexDirection: "column", gap: S.space8 } }, [
+            h(
+              "div",
+              { key: "state", style: { ...S.hint, color: confirmed ? S.ok : spriteDecisions.length ? S.warn : S.muted } },
+              confirmed ? "\u5DF2\u786E\u8BA4 " + (decision ? decision.id : "") + " \xB7 digest " + String(detail.confirm && detail.confirm.digest || "").slice(0, 20) + "\u2026" : spriteDecisions.length ? "\u786E\u8BA4\u5DF2\u8FC7\u671F\uFF1A\u8BF7\u91CD\u65B0\u786E\u8BA4\u8FD9\u7248" : "\u672A\u786E\u8BA4\uFF1A\u786E\u8BA4\u540E\u624D\u80FD\u5BFC\u51FA"
+            ),
+            decision ? h("div", { key: "meta", style: { ...S.hint, lineHeight: S.lhBody } }, [decision.by || "", decision.at ? fmtTime(decision.at) : "", decision.note ? "\u4F9D\u636E\uFF1A" + decision.note : ""].filter(Boolean).join(" \xB7 ")) : null,
+            h("div", { key: "row", style: S.actions }, [
               h(Btn, { key: "confirm", variant: confirmed ? "default" : "primary", disabled: historyActive || busy !== "" || confirmed, "data-probe": "sprite-task-confirm", onClick: () => {
                 void onConfirm();
-              } }, busy === "confirm" ? "\u786E\u8BA4\u4E2D\u2026" : confirmed ? "\u5DF2\u786E\u8BA4" : "\u786E\u8BA4\u8FD9\u7248"),
-              h("span", { key: "divider", style: S.hint }, "\u2192"),
+              } }, busy === "confirm" ? "\u786E\u8BA4\u4E2D\u2026" : confirmed ? "\u5DF2\u786E\u8BA4" : "\u786E\u8BA4\u8FD9\u7248")
+            ])
+          ])),
+          h(StageSection, stageProps("export"), h("div", { key: "export-body", style: { display: "flex", flexDirection: "column", gap: S.space8 } }, [
+            h("div", { key: "row", style: { ...S.actions, alignItems: "center" } }, [
               caps.length <= 1 ? h("span", { key: "cap-label", style: S.hint }, activeCap ? "\u5BFC\u51FA\u80FD\u529B\uFF1A" + activeCap : "\u672A\u6CE8\u518C sprite-export \u80FD\u529B") : h(Select, { key: "cap", S, options: caps.map((entry) => ({ value: entry.name, label: entry.label || entry.name })), value: activeCap, onChange: (value) => setCapability(String(value || "")), style: { width: 150 } }),
               h(Btn, { key: "export", variant: "default", disabled: historyActive || busy !== "" || !confirmed || !activeCap, "data-probe": "sprite-task-export", onClick: () => {
                 void onExport();
-              } }, busy === "export" ? "\u5BFC\u51FA\u4E2D\u2026" : "\u5BFC\u51FA\u2026"),
-              h("span", { key: "divider2", style: S.hint }, "\u2192"),
+              } }, busy === "export" ? "\u5BFC\u51FA\u4E2D\u2026" : "\u5BFC\u51FA\u2026")
+            ]),
+            h("div", { key: "facts", style: S.hint }, "\u5BFC\u51FA\uFF1A" + (selectedExport ? selectedExport.id + (exportCurrent ? " \xB7 \u5F53\u524D\u6709\u6548" : " \xB7 \u5DF2\u8FC7\u671F") : "\u2014") + (selectedExport && selectedExport.fileCount != null ? " \xB7 \u6587\u4EF6 " + String(selectedExport.fileCount) : "")),
+            h(ExportHistoryPanel, { key: "export-history-panel", S, api, workspaceDir: props.workspaceDir, exports, selectedExportId, onSelect: setSelectedExportId, confirmed, confirmDigest: detail.confirm && detail.confirm.digest, delivers })
+          ])),
+          h(StageSection, stageProps("deliver"), h("div", { key: "deliver-body", style: { display: "flex", flexDirection: "column", gap: S.space8 } }, [
+            h("div", { key: "row", style: { ...S.actions, alignItems: "center" } }, [
               h(Btn, { key: "deliver", variant: "default", disabled: historyActive || busy !== "" || !exportCurrent || deliveredCurrent, "data-probe": "sprite-task-deliver", onClick: () => {
                 void onDeliver();
-              } }, busy === "deliver" ? "\u4EA4\u4ED8\u4E2D\u2026" : deliveredCurrent ? "\u5DF2\u4EA4\u4ED8" : "\u4EA4\u4ED8")
+              } }, busy === "deliver" ? "\u4EA4\u4ED8\u4E2D\u2026" : deliveredCurrent ? "\u5DF2\u4EA4\u4ED8" : "\u4EA4\u4ED8"),
+              h(ExportDirControl, { key: "exportdir-control", S, api, session, taskId, workspaceDir: props.workspaceDir, exportId: selectedExport ? selectedExport.id : "", exportCurrent, onDone: reload })
             ]),
-            h("div", { key: "facts", style: S.hint }, [
-              "\u5BFC\u51FA\uFF1A" + (lastExport ? lastExport.id + (exportCurrent ? " \xB7 \u5F53\u524D\u6709\u6548" : " \xB7 \u5DF2\u8FC7\u671F") : "\u2014"),
-              "\u4EA4\u4ED8\uFF1A" + (lastDeliver ? lastDeliver.id : "\u2014"),
-              lastExport && lastExport.fileCount != null ? "\u6587\u4EF6 " + String(lastExport.fileCount) : "",
-              lastDeliver && lastDeliver.dir ? String(lastDeliver.dir) : ""
-            ].filter(Boolean).join(" \xB7 ")),
-            message ? h("div", { key: "msg", style: { ...S.hint, color: tone === "ok" ? S.ok : tone === "danger" ? S.danger : S.muted } }, message) : null
-          ]),
+            h("div", { key: "facts", style: S.hint }, "\u4EA4\u4ED8\uFF1A" + (selectedDeliver ? selectedDeliver.id : "\u2014") + (selectedDeliver && selectedDeliver.dir ? " \xB7 " + String(selectedDeliver.dir) : "") + (deliveredCurrent ? " \xB7 \u5F53\u524D\u4EA4\u4ED8\u6709\u6548" : "")),
+            h(ExportDirHistory, { key: "export-dir-history", S, api, records: detail.fileExports || [] })
+          ])),
           zoomFrame ? h(Lightbox, {
             key: "frame-lightbox",
             S,
@@ -5128,14 +5574,23 @@ window.__ModuleLoader__.load({
         }
       }
 
-      // client/src/views/SceneTaskView.js
+      // lib/domain/scene-time.js
+      function assertFps(fps, label = "fps") {
+        const n = Number(fps);
+        if (!Number.isInteger(n) || n < 1 || n > 120) throw new Error(label + " \u5FC5\u987B\u662F 1\u2013120 \u7684\u6574\u6570\uFF1A" + String(fps));
+        return n;
+      }
+      function frameToSeconds(frame, fps) {
+        return Number(frame) / assertFps(fps);
+      }
+      function formatSeconds(seconds, digits = 3) {
+        const n = Number(seconds);
+        return Number.isFinite(n) ? n.toFixed(digits) : "\u2014";
+      }
+
+      // client/src/views/SceneClipInspector.js
       function clipLabel(clip) {
         return String(clip.asset && (clip.asset.alias || clip.asset.name) || clip.assetId || clip.clipId);
-      }
-      function statusBadge(S, label, color) {
-        return h("span", {
-          style: { display: "inline-flex", alignItems: "center", padding: "2px 7px", border: S.borderWidth + " solid " + color, borderRadius: 999, color, fontSize: S.fontXs, lineHeight: S.lhTight, whiteSpace: "nowrap" }
-        }, label);
       }
       function DraftField(props) {
         const S = props.S;
@@ -5162,6 +5617,9 @@ window.__ModuleLoader__.load({
           setDraft(JSON.parse(baseline));
         }, [baseline]);
         const audio = clip.kind === "audio";
+        const inspectorFps = Math.max(1, Number(props.fps) || 24);
+        const draftStartSec = frameToSeconds(draft.startFrame, inspectorFps);
+        const draftDurationSec = frameToSeconds(draft.durationFrames, inspectorFps);
         const set = (key, value) => setDraft((previous) => ({ ...previous, [key]: value }));
         const fail = (message) => {
           if (props.onMessage) props.onMessage(message);
@@ -5231,6 +5689,11 @@ window.__ModuleLoader__.load({
             h(DraftField, { S, key: "if", label: clip.asset && clip.asset.assetType === "video" ? "sourceInMs" : "inFrame", tip: clip.asset && clip.asset.assetType === "video" ? CLIP_TIPS.sourceInMs : CLIP_TIPS.inFrame, value: draft.inFrame, onChange: (value) => set("inFrame", clip.asset && clip.asset.assetType === "video" ? value.replace(/[^0-9.-]/g, "") : value.replace(/[^0-9-]/g, "")) }),
             ...audio ? [h(DraftField, { S, key: "gain", label: "gainDb", tip: CLIP_TIPS.gainDb, value: draft.gainDb, onChange: (value) => set("gainDb", value.replace(/[^0-9.-]/g, "")) })] : [h(DraftField, { S, key: "speed", label: "speed", tip: CLIP_TIPS.speed, value: draft.speed, onChange: (value) => set("speed", value.replace(/[^0-9.-]/g, "")) })]
           ]),
+          h(
+            "div",
+            { key: "time-sec", "data-probe": "scene-time-sec", style: S.hint },
+            "\u6309\u79D2\uFF1A" + formatSeconds(draftStartSec) + "s \u2192 " + formatSeconds(draftStartSec + draftDurationSec) + "s\uFF08" + formatSeconds(draftDurationSec) + "s\uFF0C" + inspectorFps + "fps\uFF09"
+          ),
           audio ? h("div", { key: "audio-controls", style: { display: "flex", flexDirection: "column", gap: 4 } }, [
             h("span", { key: "ll", style: { ...S.hint, display: "inline-flex", alignItems: "center", gap: 4 } }, ["loop", h(TipMark, { key: "tip", S, text: CLIP_TIPS.loopAudio, label: "loop" })]),
             h(Checkbox, { key: "lp", S, checked: draft.loop === true, onChange: () => set("loop", !draft.loop) }, "\u5FAA\u73AF\u64AD\u653E"),
@@ -5272,6 +5735,142 @@ window.__ModuleLoader__.load({
           ])
         ]);
       }
+
+      // client/src/views/SceneSettingsForm.js
+      function parseIntIn(value, min, max) {
+        const n = Number(value);
+        return Number.isInteger(n) && n >= min && n <= max ? n : 0;
+      }
+      function parseBackground(value) {
+        const text = String(value || "").trim();
+        if (text === "transparent" || /^#[0-9a-f]{6}$/i.test(text)) return text.toLowerCase();
+        return "";
+      }
+      function SceneSettingsForm(props) {
+        const S = props.S;
+        const api = props.api;
+        const canvas = props.canvas || { w: 512, h: 512 };
+        const [w, setW] = React.useState(String(canvas.w || ""));
+        const [heightValue, setHeightValue] = React.useState(String(canvas.h || ""));
+        const [fpsValue, setFpsValue] = React.useState(String(props.fps || ""));
+        const [durationValue, setDurationValue] = React.useState(String(props.durationFrames || ""));
+        const [backgroundValue, setBackgroundValue] = React.useState(String(props.background || "transparent"));
+        const [busy, setBusy] = React.useState(false);
+        const [msg, setMsg] = React.useState("");
+        const [err, setErr] = React.useState("");
+        React.useEffect(() => {
+          setW(String(canvas.w || ""));
+          setHeightValue(String(canvas.h || ""));
+          setFpsValue(String(props.fps || ""));
+          setDurationValue(String(props.durationFrames || ""));
+          setBackgroundValue(String(props.background || "transparent"));
+        }, [canvas.w, canvas.h, props.fps, props.durationFrames, props.background]);
+        const nextW = parseIntIn(w, 16, 8192);
+        const nextH = parseIntIn(heightValue, 16, 8192);
+        const nextFps = parseIntIn(fpsValue, 1, 120);
+        const nextDuration = parseIntIn(durationValue, 1, 1e5);
+        const nextBackground = parseBackground(backgroundValue);
+        const valid = nextW > 0 && nextH > 0 && nextFps > 0 && nextDuration > 0 && Boolean(nextBackground);
+        const canvasChanged = valid && (nextW !== Number(canvas.w) || nextH !== Number(canvas.h));
+        const scenePatch = valid ? {
+          ...nextFps !== Number(props.fps) ? { fps: nextFps } : {},
+          ...nextDuration !== Number(props.durationFrames) ? { durationFrames: nextDuration } : {},
+          ...nextBackground !== String(props.background || "") ? { background: nextBackground } : {}
+        } : {};
+        const sceneChanged = Object.keys(scenePatch).length > 0;
+        const changed = canvasChanged || sceneChanged;
+        const reset = () => {
+          setW(String(canvas.w || ""));
+          setHeightValue(String(canvas.h || ""));
+          setFpsValue(String(props.fps || ""));
+          setDurationValue(String(props.durationFrames || ""));
+          setBackgroundValue(String(props.background || "transparent"));
+          setMsg("");
+          setErr("");
+        };
+        const apply = async () => {
+          if (!valid || !changed || busy || props.disabled) return;
+          setBusy(true);
+          setMsg("");
+          setErr("");
+          if (props.onBusyChange) props.onBusyChange(true);
+          try {
+            if (canvasChanged) {
+              const response = await api.post("canvas", { session: props.session, taskId: props.taskId, canvas: { w: nextW, h: nextH } });
+              if (response && response.error) throw new Error(response.error);
+            }
+            if (sceneChanged) {
+              const response = await api.post("scene", {
+                session: props.session,
+                taskId: props.taskId,
+                ops: [{ op: "set_scene", ...scenePatch }],
+                expectedSceneRevision: props.sceneRevision
+              });
+              if (response && response.error) throw new Error(response.error);
+            }
+            if (props.onReload) await props.onReload();
+            setMsg("\u5DF2\u66F4\u65B0\u573A\u666F\u8BBE\u7F6E\uFF1B\u65E7\u786E\u8BA4/\u5BFC\u51FA\u4F1A\u6309\u65B0\u5185\u5BB9\u8FC7\u671F\uFF0C\u8BF7\u91CD\u65B0\u786E\u8BA4\u540E\u518D\u5BFC\u51FA\u3002");
+          } catch (failure) {
+            setErr(String(failure && failure.message || failure));
+            if (props.onReload) await props.onReload();
+          } finally {
+            setBusy(false);
+            if (props.onBusyChange) props.onBusyChange(false);
+          }
+        };
+        const field = (key, label, value, onChange, attrs) => h("div", { key, style: { display: "flex", flexDirection: "column", gap: 3, minWidth: 0 } }, [
+          h("span", { key: "l", style: S.hint }, label),
+          h(Field, { S, value, onChange: (event) => {
+            onChange(event.target.value);
+            setMsg("");
+            setErr("");
+          }, ...attrs })
+        ]);
+        return h("div", {
+          "data-probe": "scene-settings",
+          style: { borderTop: S.borderWidth + " solid " + S.line, paddingTop: S.space8, display: "flex", flexDirection: "column", gap: S.space8 }
+        }, [
+          h("div", { key: "title-row", style: { display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" } }, [
+            h("span", { key: "title", style: { fontSize: S.fontSm, fontWeight: S.weightMedium, color: S.text } }, "\u573A\u666F\u8BBE\u7F6E"),
+            h("span", { key: "hint", style: S.hint }, "\u753B\u5E03 / \u5E27\u7387 / \u65F6\u957F / \u80CC\u666F"),
+            h("span", { key: "sp", style: { flex: "1 1 auto" } }),
+            h(Btn, { key: "reset", variant: "mini", disabled: busy || props.disabled || !changed, onClick: reset }, "\u6062\u590D"),
+            h(Btn, { key: "apply", variant: "default", disabled: busy || props.disabled || !valid || !changed, "data-probe": "scene-settings-apply", onClick: () => {
+              void apply();
+            } }, busy ? "\u5E94\u7528\u4E2D\u2026" : "\u5E94\u7528\u8BBE\u7F6E")
+          ]),
+          h("div", { key: "grid", style: { display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: S.space8 } }, [
+            field("w", "\u753B\u5E03\u5BBD\uFF0816\u20138192\uFF09", w, setW, { type: "number", min: 16, max: 8192, "data-probe": "scene-setting-width", placeholder: "1920" }),
+            field("h", "\u753B\u5E03\u9AD8\uFF0816\u20138192\uFF09", heightValue, setHeightValue, { type: "number", min: 16, max: 8192, "data-probe": "scene-setting-height", placeholder: "1080" }),
+            field("fps", "\u5E27\u7387 fps\uFF081\u2013120\uFF09", fpsValue, setFpsValue, { type: "number", min: 1, max: 120, "data-probe": "scene-setting-fps", placeholder: "24" }),
+            field("dur", "\u603B\u5E27\u6570\uFF081\u2013100000\uFF09", durationValue, setDurationValue, { type: "number", min: 1, max: 1e5, "data-probe": "scene-setting-duration", placeholder: "120" })
+          ]),
+          h("div", { key: "bgrow", style: { display: "flex", flexDirection: "column", gap: 3 } }, [
+            h("span", { key: "l", style: S.hint }, "\u80CC\u666F\uFF08transparent \u6216 #rrggbb\uFF09"),
+            h("div", { key: "bg-line", style: { display: "flex", alignItems: "center", gap: 6 } }, [
+              h(Field, {
+                S,
+                value: backgroundValue,
+                "data-probe": "scene-setting-background",
+                placeholder: "transparent \u6216 #000000",
+                onChange: (event) => {
+                  setBackgroundValue(event.target.value);
+                  setMsg("");
+                  setErr("");
+                },
+                style: { flex: "1 1 auto", minWidth: 0 }
+              }),
+              h("span", { key: "swatch", title: "\u80CC\u666F\u8272\u9884\u89C8", style: { width: 24, height: 24, flex: "0 0 auto", borderRadius: S.radiusSm, border: S.borderWidth + " solid " + S.line2, background: nextBackground === "transparent" ? S.checkerSmall : nextBackground || "transparent" } })
+            ])
+          ]),
+          h("div", { key: "note", style: { ...S.hint, lineHeight: S.lhBody, color: S.warn } }, "\u6539\u52A8\u753B\u5E03\u6216\u573A\u666F\u89C4\u683C\u540E\uFF0C\u65E7\u786E\u8BA4/\u5BFC\u51FA/\u4EA4\u4ED8\u4F1A\u8FC7\u671F\uFF1B\u753B\u5E03\u4E0D\u7F29\u653E\u5DF2\u6709 clip\uFF0C\u8D85\u51FA\u90E8\u5206\u4F1A\u88AB\u88C1\u526A\u3002"),
+          !valid ? h("div", { key: "invalid", style: { ...S.hint, color: S.danger } }, "\u753B\u5E03 16\u20138192 \u6574\u6570\uFF1Bfps 1\u2013120 \u6574\u6570\uFF1B\u603B\u5E27\u6570 1\u2013100000 \u6574\u6570\uFF1B\u80CC\u666F\u4EC5 transparent \u6216 #rrggbb\u3002") : null,
+          err ? h("div", { key: "err", style: { ...S.hint, color: S.danger, lineHeight: S.lhBody } }, err) : null,
+          msg ? h("div", { key: "msg", style: { ...S.hint, color: S.ok, lineHeight: S.lhBody } }, msg) : null
+        ].filter(Boolean));
+      }
+
+      // client/src/views/SceneTaskView.js
       function drawSceneCodeOps(ctx, ops) {
         if (!Array.isArray(ops)) return;
         for (const op of ops) {
@@ -5386,6 +5985,7 @@ window.__ModuleLoader__.load({
         const codeCache = React.useRef(/* @__PURE__ */ new Map());
         const [imageTick, setImageTick] = React.useState(0);
         const [dragPreview, setDragPreview] = React.useState(null);
+        const [openSections, setOpenSections] = React.useState({ layers: true });
         const dragRef = React.useRef(null);
         const allClips = clips.concat(audioClips);
         const selected = allClips.find((clip) => clip.clipId === selectedId) || null;
@@ -5396,10 +5996,7 @@ window.__ModuleLoader__.load({
         const stageOf = (id) => (detail.stages || []).find((stage2) => stage2.id === id) || { results: [] };
         const exports = stageOf("export").results || [];
         const delivers = stageOf("deliver").results || [];
-        const lastExport = exports.length ? exports[exports.length - 1] : null;
-        const lastDeliver = delivers.length ? delivers[delivers.length - 1] : null;
-        const exportCurrent = Boolean(lastExport && confirmed && String(lastExport.deliverableDigest || lastExport.keepsDigest || "") === String(detail.confirm && detail.confirm.digest || ""));
-        const deliveredCurrent = Boolean(exportCurrent && lastDeliver && String(lastDeliver.exportId || "") === String(lastExport.id || ""));
+        const { selectedExport, selectedExportId, setSelectedExportId, exportCurrent, deliveredCurrent, selectedDeliver } = useExportSelection(exports, confirmed, detail.confirm && detail.confirm.digest, delivers);
         const sceneRevision = Number(scene.revision || 0);
         React.useEffect(() => {
           if (!playing) return void 0;
@@ -5425,6 +6022,7 @@ window.__ModuleLoader__.load({
           setSelectedId("");
           setAssetToAdd("");
           setDragPreview(null);
+          setOpenSections({ layers: true });
           dragRef.current = null;
         }, [taskId]);
         React.useEffect(() => {
@@ -5515,7 +6113,7 @@ window.__ModuleLoader__.load({
         };
         const onConfirm = () => post("confirm", { note: "\u9762\u677F\u786E\u8BA4\uFF1A\u573A\u666F " + clips.length + " \u89C6\u89C9 clip + " + audioClips.length + " \u97F3\u9891 clip" + (codeLayers.length ? " + " + codeLayers.length + " \u4EE3\u7801\u5C42" : "") + (actorClips.length ? " + " + actorClips.length + " actor clip" : "") }, (response) => "\u5DF2\u786E\u8BA4 " + String(response.decision && response.decision.id || ""));
         const onExport = () => post("export", {}, (response) => "\u5DF2\u5BFC\u51FA " + String(response.exportId || "") + " \xB7 " + String(response.fileCount || 0) + " \u4E2A\u6587\u4EF6");
-        const onDeliver = () => post("deliver", { note: "\u9762\u677F\u4EA4\u4ED8", exportId: lastExport && lastExport.id || "" }, (response) => "\u5DF2\u4EA4\u4ED8 " + String(response.id || "") + " \u2192 " + String(response.dir || ""));
+        const onDeliver = () => post("deliver", { note: "\u9762\u677F\u4EA4\u4ED8", exportId: selectedExport && selectedExport.id || "" }, (response) => "\u5DF2\u4EA4\u4ED8 " + String(response.id || "") + " \u2192 " + String(response.dir || ""));
         const copyHandoff = async () => {
           const lines = [
             "[asset-studio] \u5BFC\u6F14\u53F0 \xB7 " + taskId + " \xB7 revision " + sceneRevision,
@@ -5528,6 +6126,24 @@ window.__ModuleLoader__.load({
           const ok = typeof props.copyText === "function" ? await props.copyText(lines.join("\n")) : false;
           showMessage(ok ? "\u5DF2\u590D\u5236\u4EA4\u63A5\u6587\u672C\uFF1A\u53BB\u5BF9\u8BDD\u91CC\u7C98\u8D34\uFF0C\u5728\u300C\u9700\u6C42\uFF1A\u300D\u540E\u9762\u8865\u4E0A\u4F60\u7684\u8981\u6C42" : "\u590D\u5236\u5931\u8D25\uFF1A\u8BF7\u624B\u52A8\u590D\u5236\u4EA4\u63A5\u6587\u672C", ok ? "ok" : "danger");
         };
+        const openStage = (id) => {
+          setOpenSections((prev) => ({ ...prev, [id]: true }));
+          try {
+            const node = document.querySelector('[data-ls-stage="' + id + '"]');
+            if (node && node.scrollIntoView) node.scrollIntoView({ block: "start", behavior: "smooth" });
+          } catch (error) {
+          }
+        };
+        const nextAction = detail.progress && detail.progress.next ? detail.progress.next : null;
+        const headerNext = nextAction ? {
+          label: nextAction.label,
+          onClick: () => {
+            if (nextAction.id === "confirm") void onConfirm();
+            else if (nextAction.id === "export") void onExport();
+            else if (nextAction.id === "deliver") void onDeliver();
+            else openStage(nextAction.label === "\u6DFB\u52A0 clip" ? "input" : "layers");
+          }
+        } : null;
         const patchClip = (clipId, patch) => applyOps([{ op: "update_clip", clipId, patch }], "\u5DF2\u5E94\u7528 clip \u6539\u52A8\uFF08\u65E7\u786E\u8BA4\u82E5\u5DF2\u8FC7\u671F\u4F1A\u91CD\u65B0\u663E\u793A\u4E3A\u5F85\u786E\u8BA4\uFF09");
         const removeClip = (clipId) => {
           setPlaying(false);
@@ -5956,6 +6572,7 @@ window.__ModuleLoader__.load({
           clip: selected,
           busy: busy !== "",
           frame: safeFrame,
+          fps,
           onPatch: patchClip,
           onRemove: removeClip,
           onMessage: (text) => showMessage(text, "danger"),
@@ -5963,89 +6580,128 @@ window.__ModuleLoader__.load({
           canMoveDown: selected.kind !== "audio" && clips.findIndex((clip) => clip.clipId === selected.clipId) > 0,
           onMove: moveClip
         }) : h("div", { key: "no-selection", "data-probe": "scene-no-selection", style: { borderLeft: S.borderWidth + " solid " + S.line, paddingLeft: S.space12, minWidth: 0, color: S.muted, fontSize: S.fontSm, lineHeight: S.lhBody } }, "\u70B9\u65F6\u95F4\u8F74\u91CC\u7684 clip \u9009\u4E2D\u5B83\u3002\u53F3\u4FA7\u53EA\u663E\u793A\u9009\u4E2D clip \u7684\u53C2\u6570\uFF1B\u6CA1\u9009\u4E2D\u65F6\u4E0D\u5806\u79EF\u5B57\u6BB5\u3002");
-        const actionRow = h("div", { key: "actions", style: { borderTop: S.borderWidth + " solid " + S.line, paddingTop: S.space8, display: "flex", flexDirection: "column", gap: S.space8 } }, [
-          h("div", { key: "row", style: { ...S.actions, alignItems: "center" } }, [
-            h(Btn, { key: "confirm", variant: confirmed ? "default" : "primary", disabled: busy !== "" || confirmed, "data-probe": "scene-task-confirm", onClick: () => {
-              void onConfirm();
-            } }, busy === "confirm" ? "\u786E\u8BA4\u4E2D\u2026" : confirmed ? "\u5DF2\u786E\u8BA4" : "\u786E\u8BA4\u8FD9\u7248"),
-            h("span", { key: "arrow1", style: S.hint }, "\u2192"),
-            h(Btn, { key: "export", variant: "default", disabled: busy !== "" || !confirmed, "data-probe": "scene-task-export", onClick: () => {
-              void onExport();
-            } }, busy === "export" ? "\u6E32\u67D3\u4E2D\u2026" : "\u5BFC\u51FA MP4 + WAV"),
-            h("span", { key: "arrow2", style: S.hint }, "\u2192"),
-            h(Btn, { key: "deliver", variant: "default", disabled: busy !== "" || !exportCurrent || deliveredCurrent, "data-probe": "scene-task-deliver", onClick: () => {
-              void onDeliver();
-            } }, busy === "deliver" ? "\u4EA4\u4ED8\u4E2D\u2026" : deliveredCurrent ? "\u5DF2\u4EA4\u4ED8" : "\u4EA4\u4ED8")
-          ]),
-          h("div", { key: "facts", style: S.hint }, "\u5BFC\u51FA\uFF1A" + (lastExport ? lastExport.id + (exportCurrent ? " \xB7 \u5F53\u524D\u6709\u6548" : " \xB7 \u5DF2\u8FC7\u671F") + (lastExport.video ? " \xB7 " + lastExport.video.width + "\xD7" + lastExport.video.height + " " + lastExport.video.codec + "/" + lastExport.video.audioCodec : "") : "\u2014") + " \xB7 \u4EA4\u4ED8\uFF1A" + (lastDeliver ? lastDeliver.id : "\u2014") + (lastExport && lastExport.fileCount != null ? " \xB7 \u6587\u4EF6 " + lastExport.fileCount : "")),
-          message ? h("div", { key: "msg", "data-probe": "scene-message", style: { ...S.hint, color: tone === "ok" ? S.ok : tone === "danger" ? S.danger : S.muted } }, message) : null
-        ]);
         const problems = Array.isArray(scene.problems) ? scene.problems : [];
+        const progress = detail.progress || { total: 5, doneCount: 0, stateLabel: "", steps: [], next: null };
+        const stepOf = (id) => (progress.steps || []).find((step) => step.id === id) || { id, label: id, status: "pending", statusLabel: "" };
+        const stageSummaries = {
+          input: [stepOf("input").statusLabel, cw + "\xD7" + ch, fps + "fps", duration + " \u5E27"].join(" \xB7 "),
+          layers: [stepOf("layers").statusLabel, clips.length + " \u89C6\u89C9", audioClips.length + " \u97F3\u9891", codeLayers.length + " \u4EE3\u7801\u5C42", actorClips.length + " actor"].join(" \xB7 "),
+          confirm: stepOf("confirm").statusLabel + (decision ? " \xB7 " + decision.id : ""),
+          export: stepOf("export").statusLabel + (exports.length ? " \xB7 " + exports.length + " \u4EFD" : ""),
+          deliver: stepOf("deliver").statusLabel + (selectedDeliver ? " \xB7 " + selectedDeliver.id : "")
+        };
+        const toggleStage = (id) => setOpenSections((prev) => ({ ...prev, [id]: !(prev[id] === true) }));
+        const stageProps = (id) => ({ key: "stage-" + id, S, id, label: stepOf(id).label, summary: stageSummaries[id], open: openSections[id] === true, onToggle: () => toggleStage(id), probe: "scene-stage-" + id });
         return h("div", { style: { ...S.detail, display: "flex", flexDirection: "column", gap: S.space12 }, "data-probe": "scene-task-view" }, [
-          h("div", { key: "head", style: { display: "flex", alignItems: "baseline", gap: S.space8, flexWrap: "wrap" } }, [
-            h("span", { key: "title", style: { fontSize: S.fontTitle, fontWeight: S.weightMedium } }, "\u5BFC\u6F14\u53F0 \xB7 " + String(detail.title || taskId)),
-            h("span", { key: "id", style: S.hint }, taskId + " \xB7 revision " + sceneRevision),
-            statusBadge(S, confirmed ? "\u5DF2\u786E\u8BA4 " + (decision ? decision.id : "") : decisions.length ? "\u786E\u8BA4\u5DF2\u8FC7\u671F" : "\u672A\u786E\u8BA4", confirmed ? S.ok : decisions.length ? S.warn : S.muted),
-            h("span", { key: "handoff", style: { marginLeft: "auto" } }, h(Btn, { key: "copy", variant: "mini", type: "button", "data-probe": "scene-handoff-copy", onClick: () => {
+          h(TaskHeader, {
+            S,
+            taskId,
+            title: "\u5BFC\u6F14\u53F0 \xB7 " + String(detail.title || ""),
+            progress,
+            next: headerNext,
+            archived: Boolean(detail.archivedAt),
+            running: false,
+            showCanvas: false,
+            onHandoff: () => {
               void copyHandoff();
-            } }, "\u4EA4\u7ED9\u667A\u80FD\u4F53"))
-          ]),
-          h("div", { key: "meta", style: S.hint }, "\u573A\u666F " + cw + "\xD7" + ch + " \xB7 " + fps + " fps \xB7 " + duration + " \u5E27\uFF08" + (duration / fps).toFixed(2) + "s\uFF09 \xB7 \u80CC\u666F " + String(scene.background || "transparent") + " \xB7 " + clips.length + " \u89C6\u89C9 clip + " + audioClips.length + " \u97F3\u9891 clip" + (codeLayers.length ? " + " + codeLayers.length + " \u4EE3\u7801\u5C42" : "") + (actorClips.length ? " + " + actorClips.length + " actor clip" : "") + (lipTracks.length ? " + " + lipTracks.length + " \u53E3\u578B\u8F68" : "") + (motionCount ? " + " + motionCount + " \u52A8\u4F5C\u811A\u672C" : "")),
-          detail.progress && detail.progress.steps ? h("div", { key: "steps", style: { ...S.hint, display: "flex", gap: S.space12, flexWrap: "wrap" } }, detail.progress.steps.map((step) => h("span", { key: step.id, style: { color: step.status === "done" ? S.ok : step.status === "blocked" || step.status === "expired" ? S.warn : S.muted } }, step.label + " \xB7 " + step.statusLabel))) : null,
+            },
+            dotColor: (status, sx) => status === "done" ? sx.ok : status === "blocked" || status === "expired" ? sx.warn : sx.muted
+          }),
+          message ? h("div", { key: "msg", "data-probe": "scene-message", style: { ...S.hint, color: tone === "ok" ? S.ok : tone === "danger" ? S.danger : S.muted } }, message) : null,
           problems.length ? h("div", { key: "problems", "data-probe": "scene-problems", style: { ...S.error, marginTop: 0 } }, "\u5F15\u7528\u95EE\u9898\uFF1A" + problems.map((item) => item.clipId + "\uFF1A" + item.message).join("\uFF1B")) : null,
           actorProblems.length ? h("div", { key: "actor-problems", "data-probe": "scene-actor-problems", style: { ...S.error, marginTop: 0 } }, "Actor \u72B6\u6001\u673A\u95EE\u9898\uFF1A" + actorProblems.map((item) => item.actorClipId + "\uFF1A" + item.message).join("\uFF1B")) : null,
           codeError ? h("div", { key: "code-error", "data-probe": "scene-code-error", style: { ...S.error, marginTop: 0 } }, codeError) : null,
-          codeLayers.length ? h(
-            "div",
-            { key: "code-layers", "data-probe": "scene-code-layers", style: { ...S.hint, lineHeight: S.lhBody } },
-            "\u4EE3\u7801\u5C42\uFF1A" + codeLayers.map((layer) => layer.layerId + " \xB7 " + layer.startFrame + "\u2013" + (layer.startFrame + layer.durationFrames - 1) + " \xB7 " + String(layer.file || "").split(/[\\/]/).pop() + " \xB7 sha " + String(layer.sha256 || "").slice(0, 8) + ((layer.problems || []).length ? " \u26A0 " + layer.problems.join("\uFF1B") : "")).join("\uFF1B")
-          ) : null,
-          h("div", { key: "viewer", style: { display: "grid", gridTemplateColumns: "minmax(0, 1fr) 250px", gap: S.space12, alignItems: "start" } }, [
-            h("div", { key: "left", style: { display: "flex", flexDirection: "column", gap: S.space8, minWidth: 0 } }, [
-              stage,
-              h("div", { key: "controls", style: { ...S.actions, alignItems: "center" } }, [
-                h(Btn, { key: "play", variant: "mini", "data-probe": "scene-play", onClick: () => {
-                  if (!playing && safeFrame >= duration - 1) setFrame(0);
-                  setPlaying(!playing);
-                } }, playing ? "\u6682\u505C" : "\u64AD\u653E"),
-                h(Btn, { key: "prev", variant: "mini", "data-probe": "scene-prev", onClick: () => {
-                  setPlaying(false);
-                  setFrame(Math.max(0, safeFrame - 1));
-                } }, "\u4E0A\u4E00\u5E27"),
-                h(Btn, { key: "next", variant: "mini", "data-probe": "scene-next", onClick: () => {
-                  setPlaying(false);
-                  setFrame(Math.min(duration - 1, safeFrame + 1));
-                } }, "\u4E0B\u4E00\u5E27"),
-                h("span", { key: "time", "data-probe": "scene-frame-readout", style: { ...S.hint, marginLeft: "auto", whiteSpace: "nowrap" } }, "\u5E27 " + safeFrame + " / " + (duration - 1) + " \xB7 " + (safeFrame / fps).toFixed(2) + "s")
-              ]),
-              h(Range, { key: "scrub", min: 0, max: duration - 1, step: 1, value: safeFrame, label: "\u5BFC\u6F14\u53F0\u64AD\u653E\u5934", "data-probe": "scene-scrub", onChange: (value) => {
-                setPlaying(false);
-                setFrame(Math.min(duration - 1, Math.max(0, Number(value) || 0)));
-              }, style: { width: "100%", accentColor: S.accent } }),
-              ...audioClips.map((clip) => h("audio", {
-                key: "audio-el-" + clip.clipId,
-                preload: "auto",
-                loop: clip.loop === true,
-                src: clip.fileAbs ? api.image(clip.fileAbs, clip.version && clip.version.sha256 || "") : void 0,
-                ref: (element) => {
-                  if (element) audioRefs.current.set(clip.clipId, element);
-                  else audioRefs.current.delete(clip.clipId);
-                },
-                style: { display: "none" }
-              })),
-              timeline,
-              actorSection,
-              h("div", { key: "add", "data-probe": "scene-add", style: { display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap", borderTop: S.borderWidth + " solid " + S.line, paddingTop: S.space8 } }, [
-                h("span", { key: "l", style: S.hint }, "\u6DFB\u52A0 clip @ \u5F53\u524D\u5E27"),
-                h("div", { key: "s", style: { flex: "1 1 210px", minWidth: 160 } }, h(Select, { S, options: assetOptions, value: assetToAdd, onChange: (value) => setAssetToAdd(String(value || "")) })),
-                h(Btn, { key: "add", variant: "mini", disabled: busy !== "" || !assetToAdd, "data-probe": "scene-add-clip", onClick: () => {
-                  void addClip();
-                } }, "\u52A0\u8FDB\u573A\u666F")
-              ])
+          h(StageSection, stageProps("input"), h("div", { key: "input-body", style: { display: "flex", flexDirection: "column", gap: S.space8 } }, [
+            h("div", { key: "meta", style: S.hint }, "\u573A\u666F " + cw + "\xD7" + ch + " \xB7 " + fps + " fps \xB7 " + duration + " \u5E27\uFF08" + (duration / fps).toFixed(2) + "s\uFF09 \xB7 \u80CC\u666F " + String(scene.background || "transparent") + " \xB7 " + clips.length + " \u89C6\u89C9 clip + " + audioClips.length + " \u97F3\u9891 clip" + (codeLayers.length ? " + " + codeLayers.length + " \u4EE3\u7801\u5C42" : "") + (actorClips.length ? " + " + actorClips.length + " actor clip" : "") + (lipTracks.length ? " + " + lipTracks.length + " \u53E3\u578B\u8F68" : "") + (motionCount ? " + " + motionCount + " \u52A8\u4F5C\u811A\u672C" : "")),
+            h(SceneSettingsForm, { key: "scene-settings", S, api, session, taskId, canvas: { w: cw, h: ch }, fps, durationFrames: duration, background: String(scene.background || "transparent"), sceneRevision, disabled: busy !== "", onBusyChange: (on) => setBusy(on ? "settings" : ""), onReload: reload }),
+            h("div", { key: "add", "data-probe": "scene-add", style: { display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap", borderTop: S.borderWidth + " solid " + S.line, paddingTop: S.space8 } }, [
+              h("span", { key: "l", style: S.hint }, "\u6DFB\u52A0 clip @ \u5F53\u524D\u5E27"),
+              h("div", { key: "s", style: { flex: "1 1 210px", minWidth: 160 } }, h(Select, { S, options: assetOptions, value: assetToAdd, onChange: (value) => setAssetToAdd(String(value || "")) })),
+              h(Btn, { key: "add", variant: "mini", disabled: busy !== "" || !assetToAdd, "data-probe": "scene-add-clip", onClick: () => {
+                void addClip();
+              } }, "\u52A0\u8FDB\u573A\u666F")
             ]),
-            right
-          ]),
-          actionRow
+            available.length ? null : h("div", { key: "empty-assets", style: S.hint }, "\u8D44\u4EA7\u6C60\u8FD8\u6CA1\u6709\u53EF\u7528\u7D20\u6750\uFF1B\u5148\u53BB\u8D44\u4EA7\u5E93\u5BFC\u5165\u56FE\u7247/\u97F3\u9891/\u89C6\u9891\uFF0C\u518D\u56DE\u6765\u6DFB\u52A0 clip\u3002")
+          ])),
+          h(StageSection, stageProps("layers"), h("div", { key: "layers-body", style: { display: "flex", flexDirection: "column", gap: S.space8 } }, [
+            codeLayers.length ? h(
+              "div",
+              { key: "code-layers", "data-probe": "scene-code-layers", style: { ...S.hint, lineHeight: S.lhBody } },
+              "\u4EE3\u7801\u5C42\uFF1A" + codeLayers.map((layer) => layer.layerId + " \xB7 " + layer.startFrame + "\u2013" + (layer.startFrame + layer.durationFrames - 1) + " \xB7 " + String(layer.file || "").split(/[\\/]/).pop() + " \xB7 sha " + String(layer.sha256 || "").slice(0, 8) + ((layer.problems || []).length ? " \u26A0 " + layer.problems.join("\uFF1B") : "")).join("\uFF1B")
+            ) : null,
+            h("div", { key: "viewer", style: { display: "grid", gridTemplateColumns: "minmax(0, 1fr) 250px", gap: S.space12, alignItems: "start" } }, [
+              h("div", { key: "left", style: { display: "flex", flexDirection: "column", gap: S.space8, minWidth: 0 } }, [
+                stage,
+                h("div", { key: "controls", style: { ...S.actions, alignItems: "center" } }, [
+                  h(Btn, { key: "play", variant: "mini", "data-probe": "scene-play", onClick: () => {
+                    if (!playing && safeFrame >= duration - 1) setFrame(0);
+                    setPlaying(!playing);
+                  } }, playing ? "\u6682\u505C" : "\u64AD\u653E"),
+                  h(Btn, { key: "prev", variant: "mini", "data-probe": "scene-prev", onClick: () => {
+                    setPlaying(false);
+                    setFrame(Math.max(0, safeFrame - 1));
+                  } }, "\u4E0A\u4E00\u5E27"),
+                  h(Btn, { key: "next", variant: "mini", "data-probe": "scene-next", onClick: () => {
+                    setPlaying(false);
+                    setFrame(Math.min(duration - 1, safeFrame + 1));
+                  } }, "\u4E0B\u4E00\u5E27"),
+                  h("span", { key: "time", "data-probe": "scene-frame-readout", style: { ...S.hint, marginLeft: "auto", whiteSpace: "nowrap" } }, "\u5E27 " + safeFrame + " / " + (duration - 1) + " \xB7 " + (safeFrame / fps).toFixed(2) + "s")
+                ]),
+                h(Range, { key: "scrub", min: 0, max: duration - 1, step: 1, value: safeFrame, label: "\u5BFC\u6F14\u53F0\u64AD\u653E\u5934", "data-probe": "scene-scrub", onChange: (value) => {
+                  setPlaying(false);
+                  setFrame(Math.min(duration - 1, Math.max(0, Number(value) || 0)));
+                }, style: { width: "100%", accentColor: S.accent } }),
+                ...audioClips.map((clip) => h("audio", {
+                  key: "audio-el-" + clip.clipId,
+                  preload: "auto",
+                  loop: clip.loop === true,
+                  src: clip.fileAbs ? api.image(clip.fileAbs, clip.version && clip.version.sha256 || "") : void 0,
+                  ref: (element) => {
+                    if (element) audioRefs.current.set(clip.clipId, element);
+                    else audioRefs.current.delete(clip.clipId);
+                  },
+                  style: { display: "none" }
+                })),
+                timeline,
+                actorSection
+              ]),
+              right
+            ])
+          ])),
+          h(StageSection, stageProps("confirm"), h("div", { key: "confirm-body", style: { display: "flex", flexDirection: "column", gap: S.space8 } }, [
+            h(
+              "div",
+              { key: "state", style: { ...S.hint, color: confirmed ? S.ok : decisions.length ? S.warn : S.muted } },
+              confirmed ? "\u5DF2\u786E\u8BA4 " + (decision ? decision.id : "") + " \xB7 digest " + String(detail.confirm && detail.confirm.digest || "").slice(0, 20) + "\u2026" : decisions.length ? "\u786E\u8BA4\u5DF2\u8FC7\u671F\uFF1A\u5185\u5BB9\u53D8\u8FC7\uFF0C\u9700\u91CD\u65B0\u786E\u8BA4\u540E\u518D\u5BFC\u51FA" : "\u672A\u786E\u8BA4\uFF1A\u786E\u8BA4\u8FD9\u7248\u540E\u624D\u4F1A\u9501\u5B9A\u5BFC\u51FA\u4F9D\u636E"
+            ),
+            decision ? h("div", { key: "meta", style: { ...S.hint, lineHeight: S.lhBody } }, [decision.by || "", decision.at ? fmtTime(decision.at) : "", decision.note ? "\u4F9D\u636E\uFF1A" + decision.note : ""].filter(Boolean).join(" \xB7 ")) : null,
+            h("div", { key: "row", style: S.actions }, [
+              h(Btn, { key: "confirm", variant: confirmed ? "default" : "primary", disabled: busy !== "" || confirmed, "data-probe": "scene-task-confirm", onClick: () => {
+                void onConfirm();
+              } }, busy === "confirm" ? "\u786E\u8BA4\u4E2D\u2026" : confirmed ? "\u5DF2\u786E\u8BA4" : "\u786E\u8BA4\u8FD9\u7248"),
+              decisions.length ? h("span", { key: "h", style: S.hint }, "\u5386\u53F2\u786E\u8BA4 " + decisions.length + " \u6B21 \xB7 \u6539\u52A8\u540E\u65E7\u786E\u8BA4\u81EA\u52A8\u8FC7\u671F") : null
+            ])
+          ])),
+          h(StageSection, stageProps("export"), h("div", { key: "export-body", style: { display: "flex", flexDirection: "column", gap: S.space8 } }, [
+            h("div", { key: "row", style: { ...S.actions, alignItems: "center" } }, [
+              h(Btn, { key: "export", variant: "default", disabled: busy !== "" || !confirmed, "data-probe": "scene-task-export", onClick: () => {
+                void onExport();
+              } }, busy === "export" ? "\u6E32\u67D3\u4E2D\u2026" : "\u5BFC\u51FA MP4 + WAV"),
+              h("span", { key: "h", style: S.hint }, confirmed ? exportCurrent ? "\u5F53\u524D\u9009\u4E2D\u5BFC\u51FA\uFF1A" + (selectedExport ? selectedExport.id : "\u2014") : "\u9009\u4E2D\u5BFC\u51FA\u5DF2\u8FC7\u671F\uFF1A\u53EF\u4E0B\u62C9\u6362\u6709\u6548\u7248\u672C\uFF0C\u6216\u91CD\u65B0\u5BFC\u51FA" : "\u5148\u786E\u8BA4\u8FD9\u7248\u540E\u624D\u80FD\u5BFC\u51FA")
+            ]),
+            h("div", { key: "facts", style: S.hint }, "\u5BFC\u51FA\uFF1A" + (selectedExport ? selectedExport.id + (exportCurrent ? " \xB7 \u5F53\u524D\u6709\u6548" : " \xB7 \u5DF2\u8FC7\u671F") + (selectedExport.video ? " \xB7 " + selectedExport.video.width + "\xD7" + selectedExport.video.height + " " + selectedExport.video.codec + "/" + selectedExport.video.audioCodec : "") : "\u2014") + (selectedExport && selectedExport.fileCount != null ? " \xB7 \u6587\u4EF6 " + selectedExport.fileCount : "")),
+            h(ExportHistoryPanel, { key: "export-history-panel", S, api, workspaceDir: props.workspaceDir, exports, selectedExportId, onSelect: setSelectedExportId, confirmed, confirmDigest: detail.confirm && detail.confirm.digest, delivers })
+          ])),
+          h(StageSection, stageProps("deliver"), h("div", { key: "deliver-body", style: { display: "flex", flexDirection: "column", gap: S.space8 } }, [
+            h("div", { key: "row", style: { ...S.actions, alignItems: "center" } }, [
+              h(Btn, { key: "deliver", variant: "default", disabled: busy !== "" || !exportCurrent || deliveredCurrent, "data-probe": "scene-task-deliver", onClick: () => {
+                void onDeliver();
+              } }, busy === "deliver" ? "\u4EA4\u4ED8\u4E2D\u2026" : deliveredCurrent ? "\u5DF2\u4EA4\u4ED8" : "\u4EA4\u4ED8"),
+              h(ExportDirControl, { key: "exportdir-control", S, api, session, taskId, workspaceDir: props.workspaceDir, exportId: selectedExport ? selectedExport.id : "", exportCurrent, onDone: reload })
+            ]),
+            h("div", { key: "facts", style: S.hint }, "\u4EA4\u4ED8\uFF1A" + (selectedDeliver ? selectedDeliver.id + (selectedDeliver.dir ? " \xB7 " + selectedDeliver.dir : "") : "\u2014") + (deliveredCurrent ? " \xB7 \u5F53\u524D\u4EA4\u4ED8\u6709\u6548" : "")),
+            h(ExportDirHistory, { key: "export-dir-history", S, api, records: detail.fileExports || [] })
+          ]))
         ]);
       }
 
@@ -6917,7 +7573,7 @@ window.__ModuleLoader__.load({
           S,
           open: props.open === true,
           size: "standard",
-          title: "\u5BFC\u51FA\u5230\u76EE\u5F55",
+          title: "\u5BFC\u51FA zip \u5230\u76EE\u5F55",
           onClose: props.onClose,
           footer: [
             h(
@@ -6961,6 +7617,197 @@ window.__ModuleLoader__.load({
               }, "\u590D\u5236\u53D1\u5E03\u8BF4\u660E")
             ])
           ]) : null
+        ]);
+      }
+
+      // client/src/views/InputAssetPicker.js
+      function assetVersions(asset) {
+        const seen = /* @__PURE__ */ new Set();
+        for (const row of asset.versionShas || []) {
+          const n = Number(row.version);
+          if (Number.isInteger(n) && n > 0) seen.add(n);
+        }
+        const current = Number(asset.currentVersion);
+        if (Number.isInteger(current) && current > 0) seen.add(current);
+        return Array.from(seen).sort((a, b) => a - b);
+      }
+      function versionKey(assetId, version) {
+        return assetId + "@v" + Number(version);
+      }
+      function InputAssetPicker(props) {
+        const S = props.S;
+        const api = props.api;
+        const Thumb = props.Thumb;
+        const open = props.open === true;
+        const [assets, setAssets] = React.useState([]);
+        const [busy, setBusy] = React.useState(false);
+        const [error, setError] = React.useState("");
+        const [query, setQuery] = React.useState("");
+        const [picked, setPicked] = React.useState({});
+        const activeInputs = (props.inputs || []).filter((item) => !item.removedAt);
+        const existing = new Set(activeInputs.filter((item) => item.assetId && item.assetVersion != null).map((item) => versionKey(item.assetId, item.assetVersion)));
+        React.useEffect(() => {
+          if (!open) return void 0;
+          setPicked({});
+          setQuery("");
+          setError("");
+          let live = true;
+          setBusy(true);
+          void (async () => {
+            try {
+              const body = await api.post("assets", { session: props.session, assetType: "image" });
+              if (body && body.error) throw new Error(body.error);
+              if (live) setAssets(Array.isArray(body.assets) ? body.assets : []);
+            } catch (failure) {
+              if (live) setError(String(failure && failure.message || failure));
+            } finally {
+              if (live) setBusy(false);
+            }
+          })();
+          return () => {
+            live = false;
+          };
+        }, [open]);
+        if (!open) return null;
+        const versionsOf = (asset) => assetVersions(asset);
+        const availableVersionsOf = (asset) => versionsOf(asset).filter((version) => !existing.has(versionKey(asset.id, version)));
+        const toggle = (asset) => {
+          setError("");
+          setPicked((previous) => {
+            if (previous[asset.id] !== void 0) {
+              const next = { ...previous };
+              delete next[asset.id];
+              return next;
+            }
+            const available = availableVersionsOf(asset);
+            if (!available.length) return previous;
+            const current = Number(asset.currentVersion);
+            return { ...previous, [asset.id]: available.includes(current) ? current : available[available.length - 1] };
+          });
+        };
+        const setVersion = (assetId, version) => setPicked((previous) => ({ ...previous, [assetId]: Number(version) }));
+        const needle = query.trim().toLowerCase();
+        const visible = assets.filter((asset) => {
+          if (needle === "") return true;
+          return [asset.id, asset.alias, asset.name, asset.role, ...asset.tags || []].join(" ").toLowerCase().includes(needle);
+        }).slice().sort((a, b) => String(b.lastUsedAt || "").localeCompare(String(a.lastUsedAt || "")) || String(b.updatedAt || "").localeCompare(String(a.updatedAt || "")));
+        const pickedIds = Object.keys(picked);
+        const pickedAssets = pickedIds.map((id) => assets.find((asset) => asset.id === id)).filter(Boolean);
+        const pickedText = pickedAssets.map((asset) => asset.id + "@v" + picked[asset.id]).join(" \u2192 ");
+        const submit = async () => {
+          if (busy || pickedAssets.length === 0) return;
+          setBusy(true);
+          setError("");
+          try {
+            const added = [];
+            for (const asset of pickedAssets) {
+              const version = picked[asset.id];
+              const body = await api.post("input", {
+                session: props.session,
+                taskId: props.taskId,
+                action: "add",
+                assetId: asset.id,
+                version,
+                role: asset.role || "ref",
+                name: asset.alias || asset.name || ""
+              });
+              if (body && body.error) throw new Error(body.error);
+              added.push({ asset, version, body });
+            }
+            if (props.onReload) await props.onReload();
+            const names = added.map((item) => item.asset.id + "@v" + item.version).join("\u3001");
+            const reused = added.filter((item) => item.body && item.body.created === false).length;
+            if (props.onResult) props.onResult("\u5DF2\u52A0\u5165\u8F93\u5165\u6C60\uFF1A" + names + (reused ? "\uFF08\u590D\u7528\u5DF2\u6709 " + reused + " \u6761\uFF09" : ""));
+            if (props.onClose) props.onClose();
+          } catch (failure) {
+            setError(String(failure && failure.message || failure));
+          } finally {
+            setBusy(false);
+          }
+        };
+        return h(Modal, {
+          S,
+          open: true,
+          size: "wide",
+          title: "\u4ECE\u8D44\u4EA7\u6C60\u9009\u62E9\u8F93\u5165\uFF08\u56FE\u7247\uFF09",
+          onClose: () => {
+            if (!busy && props.onClose) props.onClose();
+          }
+        }, [
+          h("div", { key: "top", style: { display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", marginBottom: S.space8 } }, [
+            h("div", { key: "q", style: { flex: "1 1 200px", minWidth: 160 } }, h(Field, {
+              S,
+              value: query,
+              placeholder: "\u641C\u7D22 id / alias / \u6807\u7B7E / role",
+              "data-probe": "input-asset-search",
+              onChange: (event) => setQuery(event.target.value),
+              style: { width: "100%" }
+            })),
+            h("span", { key: "n", style: S.hint }, visible.length + " / " + assets.length + " \u4E2A\u56FE\u7247\u8D44\u4EA7"),
+            h(Btn, { key: "files", variant: "mini", disabled: busy, "data-probe": "input-asset-open-files", onClick: () => {
+              if (props.onOpenFiles) props.onOpenFiles();
+            } }, "\u4ECE\u6587\u4EF6\u5BFC\u5165\u2026")
+          ]),
+          h("div", { key: "hint", style: { ...S.hint, marginBottom: S.space8, lineHeight: S.lhBody } }, "\u6309\u52FE\u9009\u987A\u5E8F\u52A0\u5165\uFF1B\u6700\u540E\u4E00\u5F20\u4F1A\u4F5C\u4E3A\u9ED8\u8BA4\u62C6\u56FE\u5C42\u3002\u65B0\u7248\u672C\u9ED8\u8BA4\u7528 currentVersion\uFF1B\u9009\u65E7\u7248\u672C\u4F1A\u5728\u8F93\u5165\u6C60\u4E2D\u6309 assetId@version \u56FA\u5B9A\u3002"),
+          error ? h("div", { key: "error", style: { ...S.hint, color: S.danger, marginBottom: S.space8 } }, error) : null,
+          h("div", { key: "list", style: { maxHeight: 420, overflow: "auto", marginTop: S.space4 } }, busy && assets.length === 0 ? h("div", { key: "loading", style: { ...S.hint, padding: "16px 0" } }, "\u8BFB\u53D6\u8D44\u4EA7\u6C60\u4E2D\u2026") : visible.length === 0 ? h("div", { key: "empty", style: { ...S.hint, padding: "16px 0" } }, "\u6CA1\u6709\u5339\u914D\u7684\u56FE\u7247\u8D44\u4EA7\uFF1B\u53EF\u70B9\u53F3\u4E0A\u89D2\u300C\u4ECE\u6587\u4EF6\u5BFC\u5165\u2026\u300D\u5148\u5BFC\u5165\u8D44\u4EA7\u6C60\u3002") : visible.map((asset) => {
+            const versions = versionsOf(asset);
+            const available = availableVersionsOf(asset);
+            const existingVersions = versions.filter((version) => existing.has(versionKey(asset.id, version)));
+            const deprecated = asset.status === "deprecated";
+            const disabled = busy || deprecated || available.length === 0;
+            const chosen = picked[asset.id];
+            return h("div", {
+              key: asset.id,
+              "data-probe": "input-asset-row-" + asset.id,
+              style: { display: "flex", gap: S.space8, alignItems: "center", padding: "8px 0", borderTop: S.borderWidth + " solid " + S.line, opacity: deprecated ? 0.55 : 1 }
+            }, [
+              h(Checkbox, {
+                key: "cb",
+                S,
+                checked: chosen !== void 0,
+                disabled,
+                "data-probe": "input-asset-check-" + asset.id,
+                onChange: () => toggle(asset)
+              }, h("span", { key: "row", style: { display: "flex", alignItems: "center", gap: S.space8, minWidth: 0 } }, [
+                Thumb ? h(Thumb, { key: "t", abs: asset.abs, S, version: asset.sha256 || String(asset.currentVersion || ""), style: { width: 44, height: 44, flex: "0 0 44px", objectFit: "contain", borderRadius: S.radiusXs, background: S.checkerSmall } }) : null,
+                h("span", { key: "m", style: { display: "flex", flexDirection: "column", gap: 2, minWidth: 0, textAlign: "left" } }, [
+                  h("span", { key: "n", style: { display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" } }, [
+                    h("span", { key: "id", style: { fontFamily: S.fontCode, fontWeight: S.weightMedium, color: S.text } }, asset.id),
+                    h(StatusBadge, { key: "st", S, status: asset.status }),
+                    h("span", { key: "al", style: { color: S.text, overflow: "hidden", textOverflow: "ellipsis", maxWidth: 190, whiteSpace: "nowrap" } }, asset.alias || asset.name || "\uFF08\u672A\u547D\u540D\uFF09")
+                  ]),
+                  h("span", { key: "d", style: S.hint }, [
+                    String(asset.w || "?") + "\xD7" + String(asset.h || "?"),
+                    "v" + String(asset.currentVersion || "?") + (versions.length > 1 ? "\uFF08" + versions.length + " \u7248\uFF09" : ""),
+                    "role " + String(asset.role || "ref"),
+                    "\u88AB " + String(asset.usedByCount || 0) + " \u4E2A\u8F93\u5165\u6C60\u5F15\u7528",
+                    asset.lastUsedAt ? "\u6700\u8FD1\u7528\u4E8E\u8F93\u5165 " + fmtTime(asset.lastUsedAt) : "",
+                    ...(asset.tags || []).slice(0, 4)
+                  ].filter(Boolean).join(" \xB7 ")),
+                  existingVersions.length ? h("span", { key: "ex", style: { ...S.hint, color: S.warn, fontSize: S.fontXs } }, "\u5DF2\u5728\u8F93\u5165\u6C60\uFF1A" + existingVersions.map((version) => "v" + version).join("\u3001")) : null
+                ])
+              ])),
+              chosen !== void 0 && available.length > 1 ? h("div", { key: "ver", style: { width: 104, flex: "0 0 104px" } }, h(Select, {
+                S,
+                options: available.map((version) => ({ value: String(version), label: "\u5F15\u7528 v" + version })),
+                value: String(chosen),
+                onChange: (value) => setVersion(asset.id, value),
+                "data-probe": "input-asset-version-" + asset.id
+              })) : chosen !== void 0 ? h("span", { key: "ver", style: { ...S.hint, width: 104, flex: "0 0 104px" } }, "\u5F15\u7528 v" + String(chosen)) : null,
+              disabled && !busy && !deprecated && available.length === 0 ? h("span", { key: "all", style: { ...S.hint, color: S.muted, flex: "0 0 auto" } }, "\u5168\u90E8\u7248\u672C\u5DF2\u5728\u8F93\u5165\u6C60") : null
+            ].filter(Boolean));
+          })),
+          h("div", { key: "foot", style: { display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", marginTop: S.space8, paddingTop: S.space8, borderTop: S.borderWidth + " solid " + S.line } }, [
+            h("span", { key: "picked", "data-probe": "input-asset-picked", style: S.hint }, pickedText ? "\u5DF2\u9009 " + pickedAssets.length + "\uFF1A" + pickedText : "\u5C1A\u672A\u52FE\u9009\uFF1B\u6700\u540E\u52FE\u9009\u7684\u4E00\u5F20\u4F1A\u6210\u4E3A\u9ED8\u8BA4\u62C6\u56FE\u5C42"),
+            h("span", { key: "sp", style: { flex: "1 1 auto" } }),
+            h(Btn, { key: "cancel", variant: "mini", disabled: busy, onClick: () => {
+              if (props.onClose) props.onClose();
+            } }, "\u53D6\u6D88"),
+            h(Btn, { key: "add", variant: "primary", disabled: busy || pickedAssets.length === 0, "data-probe": "input-asset-add", onClick: () => {
+              void submit();
+            } }, busy ? "\u52A0\u5165\u4E2D\u2026" : "\u52A0\u5165\u8F93\u5165\u6C60\uFF08" + pickedAssets.length + "\uFF09")
+          ])
         ]);
       }
 
@@ -7646,6 +8493,7 @@ window.__ModuleLoader__.load({
           const imgBust = gitSig + "|" + layerSig + "|" + imageTick;
           const [zoom, setZoom] = React.useState(null);
           const [pickerOpen, setPickerOpen] = React.useState(false);
+          const [assetPickerOpen, setAssetPickerOpen] = React.useState(false);
           const gitSigRef = React.useRef("");
           React.useEffect(() => {
             if (gitSig === "") return;
@@ -7670,7 +8518,7 @@ window.__ModuleLoader__.load({
             return h("div", { style: S.detail }, h("div", { style: S.empty }, t("loading")));
           }
           if (detail.deliverableKind === "sprite") {
-            return h(SpriteTaskView, { key: "sprite-task", S, api, session, taskId, detail, reload: load, onChanged: props.onChanged });
+            return h(SpriteTaskView, { key: "sprite-task", S, api, session, taskId, detail, reload: load, onChanged: props.onChanged, workspaceDir: detailWs, copyText });
           }
           if (detail.deliverableKind === "scene") {
             return h(SceneTaskView, { key: "scene-task", S, api, session, taskId, detail, reload: load, onChanged: props.onChanged, workspaceDir: detailWs, copyText });
@@ -7781,7 +8629,7 @@ window.__ModuleLoader__.load({
             importCenter,
             message: refMsg,
             onToggleImportCenter: () => setImportCenter(!importCenter),
-            onAdd: () => setPickerOpen(true),
+            onAdd: () => setAssetPickerOpen(true),
             onCopy: (text) => {
               try {
                 if (navigator.clipboard && navigator.clipboard.writeText) void navigator.clipboard.writeText(text);
@@ -8229,30 +9077,15 @@ window.__ModuleLoader__.load({
             const at = SECTION_ORDER.indexOf(id);
             return at < 0 ? 99 : at;
           };
-          const collapsibleStage = (id, label, summary, body) => {
-            const open = openSections[id] === true;
-            const toggle = () => setOpenSections((prev) => ({ ...prev, [id]: !(prev[id] === true) }));
-            return h("div", { key: id, style: S.row, "data-ls-stage": id }, [
-              h("div", {
-                key: "n",
-                title: open ? "\u6536\u8D77" : "\u5C55\u5F00",
-                style: { ...S.stageName, cursor: "pointer", display: "flex", alignItems: "center", gap: 4 },
-                onClick: toggle
-              }, [h("span", { key: "t" }, label), h(Icon, { key: "i", S, name: open ? "down" : "right", size: 14, strokeWidth: 1.8, color: S.muted })]),
-              h("div", { key: "b", style: S.stageBody }, [
-                h("div", { key: "row", style: { display: "flex", alignItems: "center", gap: 8 } }, [
-                  h("span", { key: "s", style: { ...S.hint, flex: "1 1 auto", wordBreak: "break-all" } }, summary || ""),
-                  h(Btn, {
-                    key: "tg",
-                    variant: "mini",
-                    "data-probe": "section-" + id,
-                    onClick: toggle
-                  }, open ? "\u6536\u8D77" : "\u5C55\u5F00")
-                ]),
-                open ? h("div", { key: "body", style: { marginTop: 8 } }, [body]) : null
-              ].filter(Boolean))
-            ]);
-          };
+          const collapsibleStage = (id, label, summary, body) => h(StageSection, {
+            key: id,
+            S,
+            id,
+            label,
+            summary,
+            open: openSections[id] === true,
+            onToggle: () => setOpenSections((prev) => ({ ...prev, [id]: !(prev[id] === true) }))
+          }, body);
           const confirmDecision = confirmInfo.decision || null;
           const confirmSummary = confirmedNow ? "\u5DF2\u786E\u8BA4 " + (confirmDecision ? confirmDecision.id : "") + "\uFF08\u53EF\u5BFC\u51FA\uFF09" : keeps.length ? "\u5F85\u786E\u8BA4\uFF1A\u786E\u8BA4\u540E\u5BFC\u51FA\u624D\u8BA4\u8FD9\u4E00\u7248" : "\u5F85\u786E\u8BA4\uFF1A\u5148\u4FDD\u7559\u81F3\u5C11\u4E00\u5C42";
           const confirmBody = h("div", null, [
@@ -8277,7 +9110,7 @@ window.__ModuleLoader__.load({
           const nextAction = progress.next || null;
           let taskNext = null;
           if (nextAction) {
-            if (nextAction.id === "input") taskNext = { label: nextAction.label, onClick: () => setPickerOpen(true) };
+            if (nextAction.id === "input") taskNext = { label: nextAction.label, onClick: () => setAssetPickerOpen(true) };
             else if (nextAction.id === "layers") taskNext = { label: nextAction.label, onClick: () => goStage("layers") };
             else if (nextAction.id === "confirm") taskNext = { label: nextAction.label, onClick: () => {
               void submitConfirm();
@@ -8302,13 +9135,17 @@ window.__ModuleLoader__.load({
             if (id === "deliver") {
               const deliveredStage = stageOf("deliver");
               const delivered = (deliveredStage.results || []).slice(-1)[0] || null;
-              const body = h(DeliverSection, {
+              const exportList = exported.results || [];
+              const chosenExportId = deliverExportId || (exportList.length ? exportList[exportList.length - 1].id : "");
+              const chosenExport = exportList.find((item) => item.id === chosenExportId) || null;
+              const chosenExportCurrent = Boolean(chosenExport && detail.confirm && detail.confirm.confirmed && String(chosenExport.deliverableDigest || chosenExport.keepsDigest || "") === String(detail.confirm.digest || ""));
+              const body = h("div", null, [h(DeliverSection, {
                 S,
                 t,
                 taskId,
                 delivered,
                 primaryAction: false,
-                exportResults: exported.results || [],
+                exportResults: exportList,
                 deliverExportId,
                 publishes: detail.publishes || [],
                 onChooseExport: setDeliverExportId,
@@ -8330,8 +9167,9 @@ window.__ModuleLoader__.load({
                 },
                 onOpenPublishFolder: (item) => {
                   void api.post("osopen", { path: item.zip, mode: "folder" });
-                }
-              });
+                },
+                fileExportAction: h(ExportDirControl, { key: "file-export", S, api, session, taskId, workspaceDir: detailWs, exportId: chosenExportId, exportCurrent: chosenExportCurrent, onDone: load })
+              }), h(ExportDirHistory, { key: "export-dir-history", S, api, records: detail.fileExports || [] })]);
               return collapsibleStage(id, t("stageDeliver"), delivered ? "\u5DF2\u4EA4\u4ED8 " + delivered.id : "\u672A\u4EA4\u4ED8", withCopy(body, "deliver"));
             }
             const kind = stage.kind || id;
@@ -8501,6 +9339,26 @@ window.__ModuleLoader__.load({
             title: zoom && zoom.title ? zoom.title : "",
             onClose: () => setZoom(null)
           }));
+          rows.push(h(InputAssetPicker, {
+            key: "input-asset-picker",
+            S,
+            api,
+            session,
+            taskId,
+            Thumb,
+            open: assetPickerOpen,
+            inputs: detail.inputs || [],
+            onClose: () => setAssetPickerOpen(false),
+            onOpenFiles: () => {
+              setAssetPickerOpen(false);
+              setPickerOpen(true);
+            },
+            onReload: async () => {
+              await load();
+              if (props.onChanged) props.onChanged();
+            },
+            onResult: (text) => setRefMsg(text)
+          }));
           rows.push(h(ResourcePicker, {
             key: "picker",
             open: pickerOpen,
@@ -8509,8 +9367,8 @@ window.__ModuleLoader__.load({
             taskId,
             importCenter,
             api,
-            title: "\u6DFB\u52A0\u8F93\u5165\u7D20\u6750",
-            hint: "\u591A\u9009\u4F1A\u5168\u90E8\u52A0\u5165\u8F93\u5165\u6C60\uFF1B\u9ED8\u8BA4\u62C6\u6700\u540E\u6DFB\u52A0\u7684\u4E00\u5F20",
+            title: "\u4ECE\u6587\u4EF6\u5BFC\u5165\u8F93\u5165\u7D20\u6750",
+            hint: "\u6587\u4EF6\u4F1A\u5148\u8FDB\u5165\u8D44\u4EA7\u6C60\u518D\u52A0\u5165\u8F93\u5165\u6C60\uFF1B\u6309\u987A\u5E8F\u6DFB\u52A0\uFF0C\u6700\u540E\u4E00\u5F20\u4E3A\u9ED8\u8BA4\u62C6\u56FE",
             onClose: () => setPickerOpen(false),
             onPick: (abs) => {
               setPickerOpen(false);
@@ -8518,7 +9376,9 @@ window.__ModuleLoader__.load({
             },
             onAdd: (paths) => {
               setPickerOpen(false);
-              for (const abs of paths) void postInput("add", "", { path: abs, role: "ref", name: "" });
+              void (async () => {
+                for (const abs of paths) await postInput("add", "", { path: abs, role: "ref", name: "" });
+              })();
             }
           }));
           const caps = detail.capabilities || [];
@@ -10149,7 +11009,7 @@ window.__ModuleLoader__.load({
           });
           return h(Panel, props);
         }
-        const __internals = { Btn, Boundary, EnvModal, Field, FlowModal, flowDetailRows, flowNodes, Icon, Lightbox, Modal, Panel, PaneBody, ResourcePicker, ReviewView, EyeIcon, Select, TaskDetail, Thumb, makeStyles, TOKENS };
+        const __internals = { Btn, Boundary, EnvModal, Field, FlowModal, flowDetailRows, flowNodes, Icon, Lightbox, Modal, Panel, PaneBody, ResourcePicker, ReviewView, EyeIcon, Select, TaskDetail, Thumb, ExportDirControl, ExportDirHistory, ExportHistoryPanel, StageSection, SpriteTaskView, SceneSettingsForm, InputAssetPicker, makeStyles, TOKENS };
         return {
           __internals,
           inject: ["slots", "sidebarRightTabs"],

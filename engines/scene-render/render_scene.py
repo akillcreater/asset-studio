@@ -13,7 +13,10 @@ import os
 import shutil
 import subprocess
 import sys
+import time
 import wave
+from concurrent.futures import ProcessPoolExecutor
+from multiprocessing import shared_memory
 from pathlib import Path
 
 import numpy as np
@@ -90,12 +93,45 @@ def font_for(op):
     return font
 
 
-def _draw_paint(base, paint, painter):
-    """Draw with source-over alpha like Canvas globalAlpha; Pillow's direct RGBA draw replaces pixels."""
+def _draw_paint(base, paint, painter, state=None, bounds=None):
+    """Draw with source-over alpha like Canvas globalAlpha; Pillow's direct RGBA draw replaces pixels.
+
+    Alpha ops reuse one transparent layer per draw_code_ops() call and only composite/clear the
+    touched bbox.  The old path allocated a fresh full-canvas RGBA layer per op (1920x1080
+    digital rain = hundreds of 8.3MB allocations per frame, ~2.7s/frame).
+    """
     if paint is None or paint[3] <= 0:
         return
     if paint[3] >= 255:
-        painter(ImageDraw.Draw(base), paint)
+        draw = state.get("base_draw") if state is not None else None
+        if draw is None:
+            draw = ImageDraw.Draw(base)
+            if state is not None:
+                state["base_draw"] = draw
+        painter(draw, paint)
+        return
+    if state is not None:
+        layer = state.get("layer")
+        if layer is None:
+            layer = Image.new("RGBA", base.size, (0, 0, 0, 0))
+            state["layer"] = layer
+            state["draw"] = ImageDraw.Draw(layer)
+        painter(state["draw"], paint)
+        # Code ops know their shape bounds; avoid a full-canvas getbbox() scan per op
+        # (it was ~70% of the remaining per-frame cost on 1920x1080 digital rain).
+        if bounds is None:
+            box = layer.getbbox()
+        else:
+            width, height = base.size
+            box = (
+                max(0, min(width, int(bounds[0]))), max(0, min(height, int(bounds[1]))),
+                max(0, min(width, int(bounds[2]))), max(0, min(height, int(bounds[3]))),
+            )
+            if box[2] <= box[0] or box[3] <= box[1]:
+                box = None
+        if box:
+            base.alpha_composite(layer, dest=(box[0], box[1]), source=box)
+            layer.paste((0, 0, 0, 0), box)
         return
     layer = Image.new("RGBA", base.size, (0, 0, 0, 0))
     painter(ImageDraw.Draw(layer), paint)
@@ -105,6 +141,28 @@ def _draw_paint(base, paint, painter):
 def draw_code_ops(base, ops):
     if not ops:
         return
+    # One reusable alpha layer / ImageDraw for the whole frame (see _draw_paint).
+    state = {}
+    def paint(paint_value, painter, bounds=None):
+        _draw_paint(base, paint_value, painter, state, bounds)
+    measure_draw = None
+    def bounds_of(x0, y0, x1, y1, pad):
+        return (math.floor(min(x0, x1) - pad), math.floor(min(y0, y1) - pad),
+                math.ceil(max(x0, x1) + pad) + 1, math.ceil(max(y0, y1) + pad) + 1)
+    def text_bounds(lines, x, y, size, font, anchor):
+        nonlocal measure_draw
+        if measure_draw is None:
+            measure_draw = ImageDraw.Draw(Image.new("L", (1, 1)))
+        try:
+            box = None
+            for index, line in enumerate(lines):
+                part = measure_draw.textbbox((x, y + index * size * 1.2), line, font=font, anchor=anchor)
+                box = part if box is None else (min(box[0], part[0]), min(box[1], part[1]), max(box[2], part[2]), max(box[3], part[3]))
+            if box is None:
+                return None
+            return (box[0] - 4, box[1] - 4, box[2] + 5, box[3] + 5)
+        except Exception:
+            return None
     for op in ops:
         kind = op.get("type")
         alpha = float(op.get("alpha", 1) if op.get("alpha") is not None else 1)
@@ -113,25 +171,31 @@ def draw_code_ops(base, ops):
         width = max(1, int(round(float(op.get("strokeWidth", 1) or 1))))
         if kind == "rect":
             box = [float(op["x"]), float(op["y"]), float(op["x"]) + float(op["w"]), float(op["y"]) + float(op["h"])]
-            _draw_paint(base, fill, lambda d, p, box=box: d.rectangle(box, fill=p))
-            _draw_paint(base, stroke, lambda d, p, box=box, width=width: d.rectangle(box, outline=p, width=width))
+            bounds = bounds_of(box[0], box[1], box[2], box[3], width + 4)
+            paint(fill, lambda d, p, box=box: d.rectangle(box, fill=p), bounds)
+            paint(stroke, lambda d, p, box=box, width=width: d.rectangle(box, outline=p, width=width), bounds)
         elif kind == "circle":
             cx, cy, r = float(op["cx"]), float(op["cy"]), float(op["r"])
             box = [cx - r, cy - r, cx + r, cy + r]
-            _draw_paint(base, fill, lambda d, p, box=box: d.ellipse(box, fill=p))
-            _draw_paint(base, stroke, lambda d, p, box=box, width=width: d.ellipse(box, outline=p, width=width))
+            bounds = bounds_of(box[0], box[1], box[2], box[3], width + 4)
+            paint(fill, lambda d, p, box=box: d.ellipse(box, fill=p), bounds)
+            paint(stroke, lambda d, p, box=box, width=width: d.ellipse(box, outline=p, width=width), bounds)
         elif kind == "line":
             pts = [(float(op["x1"]), float(op["y1"])), (float(op["x2"]), float(op["y2"]))]
-            _draw_paint(base, stroke, lambda d, p, pts=pts, width=width: d.line(pts, fill=p, width=width))
+            xs = [p[0] for p in pts]; ys = [p[1] for p in pts]
+            paint(stroke, lambda d, p, pts=pts, width=width: d.line(pts, fill=p, width=width), bounds_of(min(xs), min(ys), max(xs), max(ys), width + 4))
         elif kind == "polygon":
             points = [(float(p[0]), float(p[1])) for p in op.get("points") or []]
-            _draw_paint(base, fill, lambda d, p, points=points: d.polygon(points, fill=p))
+            xs = [p[0] for p in points]; ys = [p[1] for p in points]
+            bounds = bounds_of(min(xs), min(ys), max(xs), max(ys), width + 4) if points else None
+            paint(fill, lambda d, p, points=points: d.polygon(points, fill=p), bounds)
             if points:
-                _draw_paint(base, stroke, lambda d, p, points=points, width=width: d.line(points + [points[0]], fill=p, width=width, joint="curve"))
+                paint(stroke, lambda d, p, points=points, width=width: d.line(points + [points[0]], fill=p, width=width, joint="curve"), bounds)
         elif kind == "polyline":
             points = [(float(p[0]), float(p[1])) for p in op.get("points") or []]
             if points:
-                _draw_paint(base, stroke, lambda d, p, points=points, width=width: d.line(points, fill=p, width=width, joint="curve"))
+                xs = [p[0] for p in points]; ys = [p[1] for p in points]
+                paint(stroke, lambda d, p, points=points, width=width: d.line(points, fill=p, width=width, joint="curve"), bounds_of(min(xs), min(ys), max(xs), max(ys), width + 4))
         elif kind == "text":
             font = font_for(op)
             color = paint_color(op.get("color") or "#ffffff", alpha)
@@ -140,7 +204,7 @@ def draw_code_ops(base, ops):
             def _text(draw, paint, x=float(op["x"]), y=float(op["y"]), size=float(op["size"]), font=font, anchor=anchor, lines=lines):
                 for index, line in enumerate(lines):
                     draw.text((x, y + index * size * 1.2), line, font=font, fill=paint, anchor=anchor)
-            _draw_paint(base, color, _text)
+            paint(color, _text, text_bounds(lines, float(op["x"]), float(op["y"]), float(op["size"]), font, anchor))
 
 
 def pick_ffmpeg():
@@ -397,10 +461,96 @@ def parse_fraction(text):
     return float(text or 0)
 
 
+_SCENE_WORKER_PLAN = None
+_SCENE_WORKER_CACHE = None
+_SCENE_WORKER_FRAMES = None
+_SCENE_WORKER_SHM = None
+
+
+def _scene_worker_init(plan_path, shm_name, shape):
+    global _SCENE_WORKER_PLAN, _SCENE_WORKER_CACHE, _SCENE_WORKER_FRAMES, _SCENE_WORKER_SHM
+    with open(plan_path, encoding="utf-8") as handle:
+        _SCENE_WORKER_PLAN = json.load(handle)
+    _SCENE_WORKER_CACHE = {}
+    _SCENE_WORKER_SHM = shared_memory.SharedMemory(name=shm_name)
+    _SCENE_WORKER_FRAMES = np.ndarray(shape, dtype=np.uint8, buffer=_SCENE_WORKER_SHM.buf)
+
+
+def _scene_worker_render(frame):
+    started = time.perf_counter()
+    image = draw_visual_frame(_SCENE_WORKER_PLAN, frame, _SCENE_WORKER_CACHE)
+    elapsed_ms = round((time.perf_counter() - started) * 1000, 2)
+    _SCENE_WORKER_FRAMES[frame % _SCENE_WORKER_FRAMES.shape[0]] = np.asarray(image, dtype=np.uint8)
+    return frame, elapsed_ms
+
+
+def _scene_worker_count(requested, width, height, duration_frames):
+    """0 = auto; also honors ASSET_STUDIO_SCENE_WORKERS for a quick override."""
+    try:
+        count = int(requested or 0)
+    except Exception:
+        count = 0
+    env = os.environ.get("ASSET_STUDIO_SCENE_WORKERS", "").strip()
+    if count <= 0 and env.isdigit():
+        count = int(env)
+    if count <= 0:
+        # Tiny exports are faster serial; only auto-parallel when there is enough work to amortize spawn.
+        if duration_frames < 16 or width * height < 200000:
+            return 1
+        count = min(8, os.cpu_count() or 1)
+    return max(1, min(count, duration_frames))
+
+
+def _scene_render_parallel(plan_path, stdin, duration_frames, width, height, workers, timing):
+    """Render independent frames in processes into a bounded shared-memory batch, keep display order."""
+    frame_bytes = width * height * 3
+    if frame_bytes <= 0:
+        return False
+    # Cap the shared batch at ~512MB (1080p = 64 frames) so long scenes don't allocate the full
+    # frame sequence at once. Workers keep their image cache across batches.
+    batch = max(2, min(64, (512 * 1024 * 1024) // frame_bytes, duration_frames))
+    workers = min(workers, batch)
+    if workers <= 1:
+        return False
+    shape = (batch, height, width, 3)
+    shm = None
+    try:
+        shm = shared_memory.SharedMemory(create=True, size=batch * frame_bytes)
+        frames = np.ndarray(shape, dtype=np.uint8, buffer=shm.buf)
+        timing["mode"] = "parallel"
+        timing["workers"] = workers
+        timing["batchFrames"] = batch
+        frame_ms = timing.setdefault("frameMs", [0.0] * duration_frames)
+        with ProcessPoolExecutor(
+            max_workers=workers,
+            initializer=_scene_worker_init,
+            initargs=(str(plan_path), shm.name, shape),
+        ) as pool:
+            for start in range(0, duration_frames, batch):
+                end = min(duration_frames, start + batch)
+                for frame, elapsed_ms in pool.map(_scene_worker_render, range(start, end), chunksize=1):
+                    frame_ms[frame] = elapsed_ms
+                for frame in range(start, end):
+                    stdin.write(frames[frame - start].tobytes())
+        return True
+    finally:
+        if shm is not None:
+            try:
+                shm.close()
+            finally:
+                try:
+                    shm.unlink()
+                except FileNotFoundError:
+                    pass
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--plan", required=True)
+    parser.add_argument("--workers", type=int, default=0, help="parallel frame workers; 0=auto")
     args = parser.parse_args()
+    started_at = time.perf_counter()
+    timing = {}
     plan_path = Path(args.plan).resolve()
     plan = json.loads(plan_path.read_text(encoding="utf-8"))
     out_dir = plan_path.parent
@@ -416,7 +566,9 @@ def main():
     ffprobe = pick_ffprobe(ffmpeg)
     wav_path = out_dir / "audio.wav"
     mp4_path = out_dir / "final.mp4"
+    mix_started = time.perf_counter()
     total_samples = mix_audio(plan, wav_path, ffmpeg)
+    timing["audioMs"] = int(round((time.perf_counter() - mix_started) * 1000))
 
     command = [
         ffmpeg, "-y", "-v", "error",
@@ -428,13 +580,26 @@ def main():
     ]
     proc = subprocess.Popen(command, stdin=subprocess.PIPE, stderr=subprocess.PIPE)
     cache = {}
+    workers = _scene_worker_count(args.workers, width, height, duration_frames)
+    timing["workers"] = 1
+    timing["mode"] = "serial"
+    render_started = time.perf_counter()
     try:
-        for frame in range(duration_frames):
-            image = draw_visual_frame(plan, frame, cache)
-            proc.stdin.write(image.tobytes())
+        if workers > 1 and _scene_render_parallel(plan_path, proc.stdin, duration_frames, width, height, workers, timing):
+            pass
+        else:
+            frame_ms = timing.setdefault("frameMs", [0.0] * duration_frames)
+            for frame in range(duration_frames):
+                frame_started = time.perf_counter()
+                image = draw_visual_frame(plan, frame, cache)
+                frame_ms[frame] = round((time.perf_counter() - frame_started) * 1000, 2)
+                proc.stdin.write(image.tobytes())
+        timing["renderMs"] = int(round((time.perf_counter() - render_started) * 1000))
+        encode_wait_started = time.perf_counter()
         proc.stdin.close()
         stderr = proc.stderr.read().decode("utf-8", "replace")
         code = proc.wait()
+        timing["ffmpegWaitMs"] = int(round((time.perf_counter() - encode_wait_started) * 1000))
         if code != 0:
             raise RuntimeError("ffmpeg 编码失败：\n" + stderr[-1600:])
     except Exception:
@@ -471,6 +636,7 @@ def main():
         "video": video_info, "audio": audio_info,
         "ffmpeg": {"video": str(v.get("codec_name") or ""), "audio": str(a.get("codec_name") or "")},
         "backgroundFlattened": "transparent" if plan.get("background") == "transparent" else plan.get("background"),
+        "timings": {**timing, "totalMs": int(round((time.perf_counter() - started_at) * 1000))},
     }
     emit(output)
 

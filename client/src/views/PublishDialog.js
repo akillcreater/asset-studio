@@ -52,7 +52,7 @@ export function PublishDialog(props) {
     S,
     open: props.open === true,
     size: 'standard',
-    title: '导出到目录',
+    title: '导出 zip 到目录',
     onClose: props.onClose,
     footer: [
       h('span', { key: 's', style: { ...S.hint, flex: '1 1 auto', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } },

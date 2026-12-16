@@ -59,8 +59,11 @@ export function useTaskData(options) {
 
   const openJobSig = (detail && Array.isArray(detail.jobs) ? detail.jobs : []).map((job) => [job.id, job.status, job.phase].join(':')).join('|')
   React.useEffect(() => {
-    if (openJobSig === '') return undefined
-    const timer = setInterval(() => { void load() }, 3000)
+    // 外部智能体工具（task_import 等）不会发 refreshBus；详情打开时可见期轻量轮询，避免轮次/阶段停在旧快照。
+    const timer = setInterval(() => {
+      try { if (document.visibilityState !== 'visible') return } catch (error) { /* ignore */ }
+      void load()
+    }, openJobSig === '' ? 5000 : 3000)
     return () => clearInterval(timer)
   }, [openJobSig, load])
 

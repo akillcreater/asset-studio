@@ -14,6 +14,8 @@
 - `set_scene {fps?, durationFrames?, background?}`
 - `add_clip {assetId, assetVersion?, startFrame?, durationFrames?, ...}`：image/sprite/video→视觉轨，audio→音频轨。视觉：`inFrame/speed/loop/transform{x,y,scale,rotation}/opacity/visible/locked`；video：`sourceInMs`(ms)+speed+loop once|loop；不自动加原声
 - `update_clip {clipId,patch}` / `remove_clip` / `reorder_clip {clipId,toIndex}`（视觉数组自底向上）
+- 时间可用秒糖：`add_clip` / `update_clip.patch` 支持 `startSec / durationSec / endSec / inSec`（秒数或 `mm:ss.mmm` / `hh:mm:ss.mmm`）；Host 统一四舍五入到最近帧，区间半开 `[startFrame, endFrameExclusive)`；同给帧与秒必须一致，超场景时长会拒；video 的 `inSec`→`sourceInMs`
+- 先预览时间→帧：`scene_time({taskId, times?, ranges?, expand?})` 或直接 `fps/times/ranges`（只读）；不要自己心算 `秒 × fps`
 - `add_code_layer {code,startFrame?,durationFrames?,params?}` / `update_code_layer` / `remove_code_layer`
 - `set_clip_motion {clipId,code,params?}` / `remove_clip_motion`
 - `set_group {groupId,name?,parentId?,members?,goal?,status?,acceptance?}` / `remove_group`：shot/group 树，不改渲染顺序；members 是现有 item id 且唯一归属、无环；goal≤500；status=planned/in_progress/review/done/blocked；acceptance≤24 条 {id?,text,state:pending|pass|fail,note?}。有验收/blocked 时 task_status 加 group gate，未过 nextAction=`review-groups`。**goal/status/acceptance 是过程元数据，不计入内容 digest**，改它们不使旧 confirm/export 过期
@@ -32,6 +34,7 @@
 - `set_clip_motion` code 收 `args`，**用 `args.localFrame`，不是裸 `localFrame`**
 - 返回部分 `{x?,y?,scale?,rotation?,opacity?,z?,rotationX?,rotationY?,perspective?}`，未给沿用 `args.base`；scale0–20、opacity0–1
 - 2.5D：z −10000–10000、perspective 200–20000 且 >z+1；z只投影，不改叠放顺序；无共享相机
+- 返回的数值会按 lossless JSON 规范化：`-0` 统一为 `0`（例如 `-8 * 0`），避免 task_confirm 回执被 DSH 判 invalid output
 - 写完先 `scene_motion_probe({taskId,clipId,...})`；是几何/可见性断言，不判审美
 
 ## 评审证据
@@ -45,6 +48,8 @@
 
 - 大改前 `scene_checkpoint({taskId,action:"create",name,note})`；`action:"list"`；`scene_restore({taskId,checkpointId})` append-only 新 revision，先自动 pre-restore 安全点。checkpoint 存 scene 定义+motion/code 源文本，不存 frames/资产版本文件
 - `task_confirm({taskId,note})` 写依据 → `task_export`（final.mp4 + audio.wav + scene.json + manifest.json）→ `task_deliver`
+- 交付段「导出到目录…」会新建 `<task>-<exportId>` 子目录并散写文件（含 `deliver.json`，历史在 `detail.fileExports`）；智能体管线用无状态 `task_export_to_dir({workspaceDir,taskId,exportId,dir})` 精确写到指定目录（不 zip，不改 task 状态）
+- 交付段有「历史导出」列表（`export.results` 全部版本）；多于一份时用「交付哪一份导出」下拉切换（与图层一致；默认最新；按 digest 判当前有效），交付/导出到目录都用选中的 exportId；过期导出仍可打开文件夹但相关动作禁用
 - 内容变（clip/transform/motion/code/audio/cue/actor…）→ 旧 confirm/export 过期；只有 group 验收/备注变不过期
 - export 与 deliver 都可能是 `sr-` 编号：看字段角色（exportId）不要凭前缀
 - 透明背景写 MP4 时按黑底压平

@@ -10,7 +10,7 @@ import { getDirectoryPicker } from '../dir-picker.js'
 
 export const NEED = ['Thumb', 'api']
 
-const STATUSES = [['', '全部'], ['draft', '草稿'], ['approved', '已确认'], ['deprecated', '已弃用']]
+const STATUSES = [['', '全部'], ['draft', '草稿'], ['approved', '已确认']]
 
 export function AssetLibrary(props) {
   const S = props.S
@@ -25,6 +25,7 @@ export function AssetLibrary(props) {
   const [unused, setUnused] = React.useState(false)
   const [unnamed, setUnnamed] = React.useState(false)
   const [assets, setAssets] = React.useState([])
+  const [counts, setCounts] = React.useState({ all: 0, draft: 0, approved: 0, deprecated: 0 })
   const [facets, setFacets] = React.useState({ tags: [], sources: [] })
   const [busy, setBusy] = React.useState(false)
   const [msg, setMsg] = React.useState('')
@@ -33,24 +34,46 @@ export function AssetLibrary(props) {
   const [pickOpen, setPickOpen] = React.useState(false)
   const [audioPickOpen, setAudioPickOpen] = React.useState(false)
 
-  const load = async () => {
+  const load = async (silent = false) => {
     if (!api || !props.session) return
-    setBusy(true)
+    if (!silent) setBusy(true)
     try {
       const body = await api.post('assets', {
         session: props.session, status, assetType, query, tag, source, unused, unnamed,
       })
       if (body && body.error) throw new Error(body.error)
       setAssets(Array.isArray(body.assets) ? body.assets : [])
+      setCounts(body && body.counts ? body.counts : { all: 0, draft: 0, approved: 0, deprecated: 0 })
       setFacets(body && body.facets ? body.facets : { tags: [], sources: [] })
     } catch (failure) {
-      setMsg(String((failure && failure.message) || failure))
-    } finally { setBusy(false) }
+      if (!silent) setMsg(String((failure && failure.message) || failure))
+    } finally { if (!silent) setBusy(false) }
   }
 
   React.useEffect(() => {
     if (open) void load()
   }, [open, status, assetType, query, tag, source, unused, unnamed])
+
+  // 外部工具（asset_import_many 等）不会发 refreshBus；资产库打开时静默轮询，避免已打开的弹窗永远看旧列表。
+  React.useEffect(() => {
+    if (!open) return undefined
+    const timer = setInterval(() => {
+      try { if (document.visibilityState !== 'visible') return } catch (error) { /* ignore */ }
+      void load(true)
+    }, 3000)
+    return () => clearInterval(timer)
+  }, [open, status, assetType, query, tag, source, unused, unnamed, props.session])
+
+  const openLibrary = () => {
+    setMsg('')
+    if (status === 'deprecated') setStatus('')
+    setOpen(true)
+  }
+  const closeLibrary = () => {
+    setOpen(false)
+    setMsg('')
+    if (status === 'deprecated') setStatus('')
+  }
 
   const pickStatus = (next) => {
     setStatus(next)
@@ -64,6 +87,19 @@ export function AssetLibrary(props) {
       const body = await api.post('input', { session: props.session, taskId: props.taskId, action: 'add', assetId: asset.id, version: asset.currentVersion, role: asset.role || 'ref', name: asset.alias || asset.name || '' })
       if (body && body.error) throw new Error(body.error)
       setMsg(body.created ? '已加入输入池：' + asset.id + '@v' + asset.currentVersion : '输入池已有同文件，复用 ' + body.input.id)
+    } catch (failure) {
+      setMsg(String((failure && failure.message) || failure))
+    } finally { setBusy(false) }
+  }
+
+  const restoreFromTrash = async (asset) => {
+    setBusy(true)
+    setMsg('')
+    try {
+      const body = await api.post('asset', { session: props.session, action: 'update', assetId: asset.id, status: 'draft' })
+      if (body && body.error) throw new Error(body.error)
+      setMsg('已恢复为草稿：' + asset.id + '（可在资产库重新确认）')
+      await load()
     } catch (failure) {
       setMsg(String((failure && failure.message) || failure))
     } finally { setBusy(false) }
@@ -105,28 +141,41 @@ export function AssetLibrary(props) {
     } finally { setBusy(false) }
   }
 
+  const trashActive = status === 'deprecated'
+  const statusCount = (id) => id === '' ? counts.all : (id === 'draft' ? counts.draft : counts.approved)
   const statusButtons = STATUSES.map(([id, label]) => h(Btn, {
     key: id || 'all', variant: 'mini', selected: status === id,
+    'data-probe': 'asset-status-' + (id || 'all'),
     onClick: () => pickStatus(id),
-  }, label))
+  }, label + ' (' + String(statusCount(id) || 0) + ')'))
 
   const tagOptions = [{ value: '', label: '全部标签' }].concat((facets.tags || []).map((item) => ({ value: item, label: item })))
   const sourceOptions = [{ value: '', label: '全部来源任务' }].concat((facets.sources || []).map((item) => ({ value: item, label: item })))
 
   return h('span', { key: 'asset-library' }, [
-    h(Btn, { key: 'open', variant: 'mini', 'data-probe': 'asset-library', onClick: () => { setMsg(''); setOpen(true) } }, '资产库'),
+    h(Btn, { key: 'open', variant: 'mini', 'data-probe': 'asset-library', onClick: openLibrary }, '资产库'),
     h(Modal, {
-      key: 'library', S, open, size: 'wide', title: '资产库 · 工作区',
-      onClose: () => setOpen(false),
+      key: 'library', S, open, size: 'wide', title: trashActive ? '资产库 · 回收站' : '资产库 · 工作区',
+      onClose: closeLibrary,
     }, [
-      h('div', { key: 'status', style: { display: 'flex', alignItems: 'center', gap: 6, marginBottom: S.space8, flexWrap: 'wrap' } }, [
-        ...statusButtons,
-        h('span', { key: 'sp', style: { flex: '1 1 auto' } }),
-        h('span', { key: 'n', style: S.hint }, String(assets.length) + ' 个资产'),
-        h(Btn, { key: 'import', variant: 'mini', 'data-probe': 'asset-import', disabled: busy, onClick: () => { setMsg(''); setPickOpen(true) } }, '导入资产'),
-        h(Btn, { key: 'import-audio', variant: 'mini', 'data-probe': 'asset-import-audio', disabled: busy, onClick: () => { setMsg(''); setAudioPickOpen(true) } }, '导入音频'),
-        h(Btn, { key: 'import-sprite', variant: 'mini', disabled: busy, onClick: () => { void importSprite() } }, '导入精灵'),
-      ]),
+      trashActive
+        ? h('div', { key: 'trash-head', 'data-probe': 'asset-trash-head', style: { display: 'flex', alignItems: 'center', gap: 6, marginBottom: S.space8, flexWrap: 'wrap' } }, [
+          h('span', { key: 't', style: { ...S.hint, color: S.text, fontWeight: S.weightMedium } }, '回收站 · 已弃用资产'),
+          h('span', { key: 'n', style: S.hint }, String(assets.length) + ' 个'),
+          h('span', { key: 'sp', style: { flex: '1 1 auto' } }),
+          h(Btn, { key: 'refresh', variant: 'mini', disabled: busy, 'data-probe': 'asset-library-refresh', onClick: () => { setMsg(''); void load() } }, busy ? '刷新中…' : '刷新'),
+          h(Btn, { key: 'back', variant: 'mini', 'data-probe': 'asset-trash-back', onClick: () => { setStatus(''); setMsg('') } }, '← 返回资产库'),
+        ])
+        : h('div', { key: 'status', style: { display: 'flex', alignItems: 'center', gap: 6, marginBottom: S.space8, flexWrap: 'wrap' } }, [
+          ...statusButtons,
+          h('span', { key: 'sp', style: { flex: '1 1 auto' } }),
+          h('span', { key: 'n', style: S.hint }, String(assets.length) + ' 个资产'),
+          h(Btn, { key: 'refresh', variant: 'mini', disabled: busy, 'data-probe': 'asset-library-refresh', onClick: () => { setMsg(''); void load() } }, busy ? '刷新中…' : '刷新'),
+          h(Btn, { key: 'trash', variant: 'mini', 'data-probe': 'asset-trash', onClick: () => { setStatus('deprecated'); setMsg('') } }, '回收站 (' + String(counts.deprecated || 0) + ')'),
+          h(Btn, { key: 'import', variant: 'mini', 'data-probe': 'asset-import', disabled: busy, onClick: () => { setMsg(''); setPickOpen(true) } }, '导入资产'),
+          h(Btn, { key: 'import-audio', variant: 'mini', 'data-probe': 'asset-import-audio', disabled: busy, onClick: () => { setMsg(''); setAudioPickOpen(true) } }, '导入音频'),
+          h(Btn, { key: 'import-sprite', variant: 'mini', disabled: busy, onClick: () => { void importSprite() } }, '导入精灵'),
+        ]),
       h('div', { key: 'filters', style: { display: 'flex', alignItems: 'center', gap: 6, marginBottom: S.space8, flexWrap: 'wrap' } }, [
         h(Btn, { key: 'type-all', variant: 'mini', selected: assetType === '', onClick: () => setAssetType('') }, '全部类型'),
         h(Btn, { key: 'type-image', variant: 'mini', selected: assetType === 'image', onClick: () => setAssetType('image') }, '图片'),
@@ -146,7 +195,7 @@ export function AssetLibrary(props) {
         h(Btn, { key: 'unnamed', variant: 'mini', selected: unnamed, onClick: () => setUnnamed(!unnamed) }, '未命名'),
       ]),
       h('div', { key: 'list', style: { maxHeight: 430, overflow: 'auto', marginTop: S.space4 } }, assets.length === 0
-        ? h('div', { style: { ...S.hint, padding: '16px 0' } }, busy ? '读取中…' : '没有匹配的资产')
+        ? h('div', { style: { ...S.hint, padding: '16px 0' } }, busy ? '读取中…' : (trashActive ? '回收站是空的' : '没有匹配的资产'))
         : assets.map((asset) => h('div', {
           key: asset.id,
           style: { display: 'flex', gap: S.space12, alignItems: 'center', padding: '10px 0', borderTop: S.borderWidth + ' solid ' + S.line },
@@ -168,11 +217,13 @@ export function AssetLibrary(props) {
             h('div', { key: 't', style: S.hint }, (asset.tags && asset.tags.length) ? asset.tags.join(' · ') : ((asset.alias || asset.name) ? '无标签' : '未命名 · 无标签')),
           ]),
           h(Btn, { key: 'detail', variant: 'mini', 'data-probe': 'asset-detail', onClick: () => setSelectedAssetId(asset.id) }, '查看'),
-          props.taskId && asset.status !== 'deprecated' && asset.assetType !== 'audio' && asset.assetType !== 'video'
-            ? h(Btn, { key: 'add', variant: 'mini', disabled: busy, onClick: () => { void addToInput(asset) } }, '加入输入池')
-            : null,
+          trashActive
+            ? h(Btn, { key: 'restore', variant: 'mini', disabled: busy, 'data-probe': 'asset-trash-restore', onClick: () => { void restoreFromTrash(asset) } }, '恢复为草稿')
+            : props.taskId && asset.status !== 'deprecated' && asset.assetType !== 'audio' && asset.assetType !== 'video'
+              ? h(Btn, { key: 'add', variant: 'mini', disabled: busy, onClick: () => { void addToInput(asset) } }, '加入输入池')
+              : null,
         ]))),
-      !props.taskId ? h('div', { key: 'hint', style: { ...S.hint, marginTop: S.space8 } }, '打开任务后，可从层栈或资产库把资产加入该任务输入池。') : null,
+      !props.taskId && !trashActive ? h('div', { key: 'hint', style: { ...S.hint, marginTop: S.space8 } }, '打开任务后，可从层栈或资产库把资产加入该任务输入池。') : null,
       msg !== '' ? h('div', { key: 'msg', style: { ...S.warnLine, marginTop: S.space8 } }, msg) : null,
     ]),
     selectedAssetId ? h(AssetDetail, {

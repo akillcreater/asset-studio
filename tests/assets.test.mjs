@@ -65,6 +65,14 @@ test('资产池：导入去重、层登记、版本、更新、列表、使用�
     assert.equal(info.versions.length, 2)
 
     assert.equal(archiveAsset(dir, 'as-0002').status, 'deprecated')
+    // 弃用资产默认从「全部」消失，只在回收站（显式 status deprecated / includeDeprecated）能看见
+    assert.equal(listAssets(dir).length, 1)
+    assert.equal(listAssets(dir, { status: 'deprecated' }).length, 1)
+    assert.equal(listAssets(dir, { includeDeprecated: true }).length, 2)
+    // 生命周期：回收站只能先回草稿；草稿可直接弃用，不要求先 approved
+    assert.throws(() => updateAsset(dir, 'as-0002', { status: 'approved' }), /资产状态不能/)
+    assert.equal(updateAsset(dir, 'as-0002', { status: 'draft' }).status, 'draft')
+    assert.equal(updateAsset(dir, 'as-0002', { status: 'deprecated' }).status, 'deprecated')
   } finally {
     fs.rmSync(dir, { recursive: true, force: true })
   }

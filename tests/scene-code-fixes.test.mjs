@@ -36,6 +36,37 @@ test('scene code: stroke-only circle 合法；无 fill/stroke 拒绝；透明色
   assert.deepEqual(out.center, [255, 255, 255, 255])
 })
 
+test('scene code 性能：半透明 op 复用一张透明层并按 bbox 合成，不再每个 op 分配全画布层，且多 op 结果不变', () => {
+  const script = [
+    'import sys, json',
+    'sys.path.insert(0, r"' + RANGE.replace(/\\/g, '\\\\') + '")',
+    'from PIL import Image',
+    'import render_scene as r',
+    'ops=[',
+    '  {"type":"rect","x":4,"y":4,"w":20,"h":10,"fill":"#ff000080"},',
+    '  {"type":"rect","x":8,"y":8,"w":20,"h":10,"fill":"#00ff0080"},',
+    '  {"type":"circle","cx":30,"cy":30,"r":8,"fill":"#00ff0080","stroke":"#0000ff80","strokeWidth":2},',
+    '  {"type":"rect","x":0,"y":0,"w":64,"h":64,"fill":"#ffffff20"},',
+    '  {"type":"text","x":5,"y":35,"text":"12","size":16,"color":"#ffffff80","font":"monospace"},',
+    '  {"type":"polygon","points":[[3,50],[20,58],[5,62]],"fill":"#ff00ff80"},',
+    ']',
+    'base=Image.new("RGBA",(64,64),(0,0,0,0))',
+    'calls=[0]; orig=r.Image.new',
+    'def counting(*a,**k):',
+    '  if a and a[0] == "RGBA": calls[0]+=1',
+    '  return orig(*a,**k)',
+    'r.Image.new=counting',
+    'r.draw_code_ops(base,ops)',
+    'r.Image.new=orig',
+    'again=Image.new("RGBA",(64,64),(0,0,0,0))',
+    'for op in ops: r.draw_code_ops(again,[op])',
+    'print(json.dumps({"allocs":calls[0],"same":base.tobytes()==again.tobytes()}))',
+  ].join('\n')
+  const out = JSON.parse(execFileSync(PYTHON, ['-c', script], { encoding: 'utf8', timeout: 30000 }).trim().split(/\r?\n/).pop())
+  assert.equal(out.allocs, 1, '一帧只应分配一张 alpha 临时层')
+  assert.equal(out.same, true, '多 op 一次性绘制与逐 op 绘制结果应一致（引用层无残留）')
+})
+
 test('scene_apply: 代码层在写入前逐帧校验；无效 update 不推进 revision、不覆盖旧代码', async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ls-scene-code-validate-'))
   try {

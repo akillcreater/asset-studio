@@ -132,3 +132,67 @@ test('clip 动作脚本：逐帧求值 transform/opacity、renderPlan 共用、�
     fs.rmSync(dir, { recursive: true, force: true })
   }
 })
+
+function lossyPath(value, where = 'value', ancestors = new Set()) {
+  if (value === null || typeof value === 'string' || typeof value === 'boolean') return ''
+  if (typeof value === 'number') return Number.isFinite(value) && !Object.is(value, -0) ? '' : where + ' = ' + String(value)
+  if (typeof value !== 'object') return where + ' = ' + typeof value
+  if (ancestors.has(value)) return where + ' = circular'
+  const proto = Object.getPrototypeOf(value)
+  if (!(proto === Object.prototype || proto === null || (Array.isArray(value) && proto === Array.prototype))) return where + ' non-plain prototype'
+  ancestors.add(value)
+  if (Array.isArray(value)) {
+    for (let index = 0; index < value.length; index += 1) {
+      if (!Object.hasOwn(value, index)) return where + '[' + index + '] missing'
+      const issue = lossyPath(value[index], where + '[' + index + ']', ancestors)
+      if (issue) { ancestors.delete(value); return issue }
+    }
+  } else {
+    for (const key of Reflect.ownKeys(value)) {
+      if (typeof key !== 'string') { ancestors.delete(value); return where + ' non-string key' }
+      if (Object.getOwnPropertyDescriptor(value, key)?.enumerable !== true) { ancestors.delete(value); return where + '.' + key + ' non-enumerable' }
+      const issue = lossyPath(value[key], where + '.' + key, ancestors)
+      if (issue) { ancestors.delete(value); return issue }
+    }
+  }
+  ancestors.delete(value)
+  return ''
+}
+
+test('动作脚本结果 -0 归一：task_confirm 回执可被 lossless JSON 校验（不因 -0 报 invalid output）', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ls-motion-negative-zero-'))
+  try {
+    fs.mkdirSync(path.join(dir, '.assetstudio'), { recursive: true })
+    fs.writeFileSync(path.join(dir, '.assetstudio', 'workspace.json'), JSON.stringify({
+      schemaVersion: 9, revision: 1, workspaceId: 'ws-motion-negzero', name: 'motion-negzero-test', git: { enabled: false }, tasks: [],
+    }))
+    const imagePath = path.join(dir, 'negzero.png')
+    fs.writeFileSync(imagePath, makePng(4, 4, [40, 160, 220, 255]))
+    const image = importAsset(dir, imagePath, { alias: 'negzero-image' })
+    const task = createTask(dir, {
+      title: '动作脚本 -0', createdBy: 'test', canvas: { w: 64, h: 36 }, deliverableKind: 'scene',
+      scene: initialScene({ fps: 24, durationFrames: 12 }),
+    }).task
+    let taskNow = getTask(dir, task.id)
+    await applySceneOps({
+      workspaceDir: dir, task: taskNow, expectedSceneRevision: 0,
+      ops: [{ op: 'add_clip', assetId: image.asset.id, startFrame: 0, durationFrames: 12 }],
+    })
+    taskNow = getTask(dir, task.id)
+    const clipId = sceneTaskView(taskNow, dir).clips[0].clipId
+    // 真实 t-014 的 clip-1 写法：e=0 时 -8*e / -4*e 得到 -0；旧版回执在这里被 DSH 拒绝。
+    await applySceneOps({
+      workspaceDir: dir, task: taskNow, expectedSceneRevision: 1,
+      ops: [{ op: 'set_clip_motion', clipId, code: 'const e = 0; return { x: -8 * e, y: -4 * e, scale: 1 };' }],
+    })
+    taskNow = getTask(dir, task.id)
+    const view = sceneTaskView(taskNow, dir)
+    assert.equal(Object.is(view.clips[0].motion.frames[0].x, 0), true)
+    assert.equal(Object.is(view.clips[0].motion.frames[0].y, 0), true)
+    const outcome = await confirmSceneDeliverable({ workspaceDir: dir, task: taskNow, note: '负零回归', by: 'test' })
+    const toolOutput = { taskId: task.id, decision: outcome.decision, commit: outcome.commit, assets: outcome.assets || [], warnings: outcome.warnings || [] }
+    assert.equal(lossyPath(toolOutput), '', 'task_confirm 输出必须是 lossless JSON')
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true })
+  }
+})

@@ -321,6 +321,16 @@
       "note": "展示组件（只收 props）"
     },
     {
+      "path": "client/src/views/ExportDirControl.js",
+      "layer": "views",
+      "note": "交付→导出到目录（files）：父目录+新建子目录、回执与历史"
+    },
+    {
+      "path": "client/src/views/ExportHistoryPanel.js",
+      "layer": "views",
+      "note": "精灵/导演台导出历史版本列表与选择：导出→交付/导出到目录"
+    },
+    {
       "path": "client/src/views/ExportSection.js",
       "layer": "views",
       "note": "展示组件（只收 props）"
@@ -344,6 +354,11 @@
       "path": "client/src/views/InputPool.js",
       "layer": "views",
       "note": "展示组件（只收 props）"
+    },
+    {
+      "path": "client/src/views/InputAssetPicker.js",
+      "layer": "views",
+      "note": "输入池资产选择弹窗：资产池优先、多选、版本选择、已在输入池标记；文件导入次入口"
     },
     {
       "path": "client/src/views/JobQueue.js",
@@ -413,7 +428,22 @@
     {
       "path": "client/src/views/SceneTaskView.js",
       "layer": "views",
-      "note": "导演台场景视图（v0）：舞台预览/时间轴/clip 检查器/确认导出交付"
+      "note": "导演台场景视图：TaskHeader + 五阶段折叠（素材/编排/确认/导出/交付），舞台/时间轴/检查器常驻编排区"
+    },
+    {
+      "path": "client/src/views/SceneClipInspector.js",
+      "layer": "views",
+      "note": "导演台 clip 检查器（从 SceneTaskView 抽出）：时间/变换/循环/删除"
+    },
+    {
+      "path": "client/src/views/SceneSettingsForm.js",
+      "layer": "views",
+      "note": "导演台素材阶段场景设置：画布宽高 + fps/时长/背景 + 失效提示"
+    },
+    {
+      "path": "client/src/views/StageSection.js",
+      "layer": "views",
+      "note": "任务阶段折叠行：图层/导演台共用阶段名/摘要/展开"
     },
     {
       "path": "client/src/views/scene-view-helpers.js",

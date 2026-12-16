@@ -86,6 +86,7 @@ export function AssetDetail(props) {
   const [msgTone, setMsgTone] = React.useState('info')
   const [loading, setLoading] = React.useState(true)
   const [picking, setPicking] = React.useState(false)
+  const [deprecateOpen, setDeprecateOpen] = React.useState(false)
 
   const refresh = async () => {
     setLoading(true)
@@ -104,6 +105,7 @@ export function AssetDetail(props) {
   React.useEffect(() => {
     setDetail(null)
     setMsg('')
+    setDeprecateOpen(false)
     void refresh()
   }, [assetId])
 
@@ -203,16 +205,20 @@ export function AssetDetail(props) {
     }
   }
 
-  const statusAction = !asset ? null
+  const openDeprecate = () => { if (!busy) setDeprecateOpen(true) }
+  const statusActions = !asset ? []
     : asset.status === 'draft'
-      ? h(Btn, { key: 'approve', variant: 'default', disabled: busy, onClick: () => changeStatus('approved') }, '确认资产')
+      ? [
+        h(Btn, { key: 'approve', variant: 'default', disabled: busy, onClick: () => changeStatus('approved') }, '确认资产'),
+        h(Btn, { key: 'deprecate', variant: 'default', disabled: busy, 'data-probe': 'asset-deprecate-open', onClick: openDeprecate }, '弃用资产'),
+      ]
       : asset.status === 'approved'
-        ? h(Btn, { key: 'deprecate', variant: 'default', disabled: busy, onClick: () => changeStatus('deprecated') }, '弃用资产')
-        : h(Btn, { key: 'restore', variant: 'default', disabled: busy, onClick: () => changeStatus('draft') }, '恢复为草稿')
+        ? [h(Btn, { key: 'deprecate', variant: 'default', disabled: busy, 'data-probe': 'asset-deprecate-open', onClick: openDeprecate }, '弃用资产')]
+        : [h(Btn, { key: 'restore', variant: 'default', disabled: busy, 'data-probe': 'asset-restore-draft', onClick: () => changeStatus('draft') }, '恢复为草稿')]
 
   const footer = h('div', { key: 'f', style: { display: 'flex', alignItems: 'center', gap: S.space8, width: '100%' } }, [
     h(Btn, { key: 'copy', variant: 'default', disabled: busy, onClick: copyRef }, '复制引用'),
-    statusAction,
+    ...statusActions,
     h('span', { key: 'sp', style: { flex: '1 1 auto' } }),
     h(Btn, { key: 'save', variant: 'primary', disabled: busy || !dirty, onClick: saveMeta }, busy ? '保存中…' : '保存'),
   ])
@@ -335,6 +341,17 @@ export function AssetDetail(props) {
     ]) : null,
     msg !== '' ? h('div', { key: 'msg', style: { marginTop: S.space8, fontSize: S.fontSm, color: msgTone === 'ok' ? S.ok : msgTone === 'danger' ? S.danger : S.muted } }, msg) : null,
     ]),
+    deprecateOpen && asset ? h(Modal, {
+      key: 'deprecate-confirm', S, open: true, size: 'standard', title: '弃用资产 · 移入回收站',
+      onClose: () => { if (!busy) setDeprecateOpen(false) },
+      footer: [
+        h(Btn, { key: 'cancel', variant: 'mini', disabled: busy, onClick: () => setDeprecateOpen(false) }, '取消'),
+        h(Btn, { key: 'confirm', variant: 'primary', disabled: busy, 'data-probe': 'asset-deprecate-confirm', onClick: () => { setDeprecateOpen(false); void mutate({ status: 'deprecated' }, '已移入回收站（可在资产库 → 回收站恢复为草稿）') } }, busy ? '处理中…' : '确认弃用'),
+      ],
+    }, [
+      h('div', { key: 'title', style: { ...S.hint, color: S.text, lineHeight: S.lhBody } }, '确认把 ' + asset.id + (asset.alias ? ' · ' + asset.alias : '') + ' 移入回收站？'),
+      h('div', { key: 'impact', style: { ...S.hint, lineHeight: S.lhBody, marginTop: S.space8 } }, '文件、历史版本和已有 ' + String((detail.usedBy || []).length) + ' 个输入池引用都会保留；之后不能新增输入池引用，可在「资产库 → 回收站」恢复为草稿。'),
+    ]) : null,
     picking ? h(ResourcePicker, { key: 'version-picker', S, api, session: props.session, open: true, kind: isAudio ? 'audio' : 'image', title: '追加资产版本 · ' + assetId, hint: isAudio ? '选择新版本音频；旧版本和已有输入引用保留。' : '选择新版本图片；旧版本和已有输入引用保留。', confirmLabel: '用这个', onPick: (abs) => { void addVersion(abs) }, onClose: () => setPicking(false) }) : null,
   ]
 }

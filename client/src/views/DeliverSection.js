@@ -3,7 +3,8 @@
  * 受控：动作与副作用（复制、打开目录、弹窗）由外层传入。
  */
 import { h } from '../react.js'
-import { Btn, Select, fmtTime } from '../controls.js'
+import { Btn, fmtTime } from '../controls.js'
+import { ExportPicker } from './ExportHistoryPanel.js'
 
 export function DeliverSection(props) {
   const S = props.S
@@ -30,19 +31,12 @@ export function DeliverSection(props) {
     label: item.id + ' · ' + ((item.files || []).length) + ' 文件 · ' + (item.formats === 'png' ? '仅图层' : item.formats === 'atlas' ? '仅图集' : '图层+图集'),
   }))
   const chosenExport = deliverExportId || (exportList.length ? exportList[exportList.length - 1].id : '')
-  const exportPicker = exportOptions.length > 1
-    ? h('div', { key: 'pick', style: { display: 'flex', flexDirection: 'column', gap: 4, marginBottom: 6 } }, [
-      h('div', { key: 'row', style: { display: 'flex', alignItems: 'center', gap: 8 } }, [
-        h('span', { key: 'l', style: { ...S.hint, flex: '0 0 auto' } }, '交付哪一份导出'),
-        h(Select, {
-          S, options: exportOptions, value: chosenExport,
-          onChange: (value) => { if (props.onChooseExport) props.onChooseExport(value) },
-          style: { flex: '1 1 auto', minWidth: 0, maxWidth: 260 },
-        }),
-      ]),
-      h('span', { key: 'n', style: { ...S.hint, marginLeft: 2 } }, '共 ' + exportOptions.length + ' 份，默认最新'),
-    ])
-    : null
+  const exportPicker = h(ExportPicker, {
+    key: 'export-picker',
+    S, options: exportOptions, value: chosenExport,
+    onChange: (value) => { if (props.onChooseExport) props.onChooseExport(value) },
+    note: '共 ' + exportOptions.length + ' 份，默认最新',
+  })
 
   const actions = h('div', { key: 'a', style: S.actions }, [
     h(Btn, {
@@ -51,11 +45,12 @@ export function DeliverSection(props) {
       title: canDeliver ? '生成交付单并标记完成' : '先导出',
       onClick: () => { if (props.onDeliver) props.onDeliver() },
     }, delivered ? '重新交付' : '交付'),
+    props.fileExportAction || null,
     h(Btn, {
       key: 'pub', variant: 'mini', 'data-probe': 'publish-open',
       title: '把选中的导出打成 zip 写到指定目录（交付物一个文件）',
       onClick: () => { if (props.onOpenPublish) props.onOpenPublish() },
-    }, '导出到目录…'),
+    }, '导出 zip 到目录…'),
     delivered
       ? h(Btn, {
         key: 'cp', variant: 'mini',

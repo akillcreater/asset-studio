@@ -37,7 +37,7 @@ test('5.40.50：低频工具收进 assetstudio_admin + assetstudio_help，主入
     ...createWorkspaceToolDefs({}), ...createTaskToolDefs({}), ...createSceneToolDefs({}), ...createOpsToolDefs({}), ...createAssetToolDefs({}),
   ], text)
   const names = real.map((def) => def.name)
-  assert.equal(names.length, 43)
+  assert.equal(names.length, 46)
   assert.ok(names.includes('task_status'))
   assert.ok(names.includes('sprite_get'))
   assert.ok(names.includes('sprite_review'))
@@ -48,6 +48,9 @@ test('5.40.50：低频工具收进 assetstudio_admin + assetstudio_help，主入
   assert.ok(names.includes('scene_review'))
   assert.ok(names.includes('scene_checkpoint'))
   assert.ok(names.includes('scene_restore'))
+  assert.ok(names.includes('scene_time'))
+  assert.ok(names.includes('asset_import_many'))
+  assert.ok(names.includes('task_export_to_dir'))
   assert.equal(ADMIN_TOOL_NAMES.length, 18)
   for (const hidden of ADMIN_TOOL_NAMES) assert.equal(names.includes(hidden), false, hidden + ' 不应单列')
   for (const retired of ['task_split', 'capability_route', 'capability_run']) assert.equal(names.includes(retired), false)

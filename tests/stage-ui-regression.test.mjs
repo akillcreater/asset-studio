@@ -42,3 +42,29 @@ test('精灵预览：固定 canvas + 帧预加载，切帧不重建 img、不塌
   assert.match(player, /maxHeight: 320/)
   assert.match(player, /loadedKey === framesKey/)
 })
+
+test('五阶段同构：SceneTaskView / SpriteTaskView 共用 TaskHeader + StageSection', () => {
+  for (const rel of ['views/SceneTaskView.js', 'views/SpriteTaskView.js']) {
+    const src = read(rel)
+    assert.match(src, /import \{ TaskHeader \} from '\.\/TaskHeader\.js'/, rel + ' 应用 TaskHeader')
+    assert.match(src, /import \{ StageSection \} from '\.\/StageSection\.js'/, rel + ' 应用 StageSection')
+    assert.match(src, /h\(TaskHeader,/, rel + ' 渲染 TaskHeader')
+    const pos = ['input', 'layers', 'confirm', 'export', 'deliver'].map((id) => src.indexOf("stageProps('" + id + "')"))
+    assert.ok(pos.every((at) => at > 0), rel + ' 五个阶段都渲染')
+    assert.deepEqual(pos, pos.slice().sort((a, b) => a - b), rel + ' 阶段顺序 输入→资产→确认→导出→交付')
+  }
+})
+
+test('素材阶段可编辑画布/fps/时长/背景：由 SceneSettingsForm 写给既有 canvas/scene 路由', () => {
+  const scene = read('views/SceneTaskView.js')
+  const form = read('views/SceneSettingsForm.js')
+  assert.match(scene, /h\(SceneSettingsForm,/, 'SceneTaskView 在素材阶段挂设置表单')
+  assert.match(form, /api\.post\('canvas'/, '画布走 canvas 路由')
+  assert.match(form, /api\.post\('scene'/, 'fps/时长/背景走 scene set_scene')
+  assert.match(form, /op: 'set_scene'/)
+  assert.match(form, /expectedSceneRevision: props\.sceneRevision/)
+  assert.match(form, /parseIntIn\(w, 16, 8192\)/)
+  assert.match(form, /parseIntIn\(fpsValue, 1, 120\)/)
+  assert.match(form, /transparent/)
+  assert.match(form, /旧确认\/导出\/交付会过期/)
+})
