@@ -51,7 +51,7 @@ export function useTaskJobs(options) {
     try {
       const body = await api.post('job', { session, action, jobId })
       if (body && body.error) throw new Error(body.error)
-      setMessage((action === 'cancel' ? '已提交取消请求：' : '已创建重试 job：') + String((body && body.job && body.job.id) || jobId))
+    setMessage((action === 'cancel' ? '已提交取消请求：' : '已创建重试作业：') + String((body && body.job && body.job.id) || jobId))
       await load()
       if (refreshBus && typeof refreshBus.emit === 'function') refreshBus.emit()
     } catch (failure) {

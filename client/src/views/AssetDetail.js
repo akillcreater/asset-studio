@@ -3,9 +3,10 @@
  * 摘要 → 基本信息 → 版本与引用 → 底部动作。
  */
 import { React, h } from '../react.js'
-import { Btn, Field, Modal, fmtTime } from '../controls.js'
+import { Btn, EntryLink, Field, Modal, fmtTime } from '../controls.js'
 import { ResourcePicker } from './ResourcePicker.js'
 import { SpritePlayer } from './SpritePlayer.js'
+import { FontGlyphPreview } from './FontGlyphPreview.js'
 
 export const NEED = ['Thumb', 'api']
 
@@ -43,6 +44,12 @@ export function audioFactsText(version) {
   return bits.join(' · ')
 }
 
+export function fontFactsText(version) {
+  const v = version || {}
+  const ext = String(v.file || '').toLowerCase().endsWith('.otf') ? 'OTF' : 'TTF'
+  return ext + ' · sha ' + String(v.sha256 || '').slice(0, 8)
+}
+
 export function StatusBadge(props) {
   const S = props.S
   const status = props.status
@@ -51,7 +58,7 @@ export function StatusBadge(props) {
     style: {
       display: 'inline-flex', alignItems: 'center', padding: '2px 7px',
       border: S.borderWidth + ' solid ' + color, borderRadius: 999,
-      color, fontSize: S.fontXs, lineHeight: S.lhTight, whiteSpace: 'nowrap',
+      ...S.type.label, color, whiteSpace: 'nowrap',
     },
   }, STATUS_LABEL[status] || status)
 }
@@ -112,6 +119,7 @@ export function AssetDetail(props) {
   const asset = detail && detail.asset ? detail.asset : null
   const isSprite = Boolean(asset) && asset.assetType === 'sprite'
   const isAudio = Boolean(asset) && asset.assetType === 'audio'
+  const isFont = Boolean(asset) && asset.assetType === 'font'
   const current = asset ? ((detail.versions || []).find((row) => Number(row.version) === Number(asset.currentVersion)) || (detail.versions || [])[(detail.versions || []).length - 1] || {}) : {}
   const dirty = Boolean(asset) && (
     String(form.alias || '').trim() !== String(asset.alias || '') ||
@@ -209,22 +217,22 @@ export function AssetDetail(props) {
   const statusActions = !asset ? []
     : asset.status === 'draft'
       ? [
-        h(Btn, { key: 'approve', variant: 'default', disabled: busy, onClick: () => changeStatus('approved') }, '确认资产'),
-        h(Btn, { key: 'deprecate', variant: 'default', disabled: busy, 'data-probe': 'asset-deprecate-open', onClick: openDeprecate }, '弃用资产'),
+        h(Btn, { key: 'approve', tone: 'quiet', size: 'md', disabled: busy, onClick: () => changeStatus('approved') }, '确认资产'),
+        h(Btn, { key: 'deprecate', tone: 'quiet', size: 'md', disabled: busy, 'data-probe': 'asset-deprecate-open', onClick: openDeprecate }, '弃用资产'),
       ]
       : asset.status === 'approved'
-        ? [h(Btn, { key: 'deprecate', variant: 'default', disabled: busy, 'data-probe': 'asset-deprecate-open', onClick: openDeprecate }, '弃用资产')]
-        : [h(Btn, { key: 'restore', variant: 'default', disabled: busy, 'data-probe': 'asset-restore-draft', onClick: () => changeStatus('draft') }, '恢复为草稿')]
+        ? [h(Btn, { key: 'deprecate', tone: 'quiet', size: 'md', disabled: busy, 'data-probe': 'asset-deprecate-open', onClick: openDeprecate }, '弃用资产')]
+        : [h(Btn, { key: 'restore', tone: 'quiet', size: 'md', disabled: busy, 'data-probe': 'asset-restore-draft', onClick: () => changeStatus('draft') }, '恢复为草稿')]
 
   const footer = h('div', { key: 'f', style: { display: 'flex', alignItems: 'center', gap: S.space8, width: '100%' } }, [
-    h(Btn, { key: 'copy', variant: 'default', disabled: busy, onClick: copyRef }, '复制引用'),
+    h(Btn, { key: 'copy', tone: 'quiet', size: 'md', disabled: busy, onClick: copyRef }, '复制引用'),
     ...statusActions,
     h('span', { key: 'sp', style: { flex: '1 1 auto' } }),
-    h(Btn, { key: 'save', variant: 'primary', disabled: busy || !dirty, onClick: saveMeta }, busy ? '保存中…' : '保存'),
+    h(Btn, { key: 'save', tone: 'primary', size: 'md', disabled: busy || !dirty, onClick: saveMeta }, busy ? '保存中…' : '保存'),
   ])
 
   const fieldLabel = (label, control) => h('label', { style: { display: 'block', minWidth: 0 } }, [
-    h('div', { key: 'l', style: { ...S.hint, marginBottom: 4 } }, label),
+    h('div', { key: 'l', style: { ...S.type.label, marginBottom: 4 } }, label),
     control,
   ])
   const exportCaps = isSprite && detail && Array.isArray(detail.exportCapabilities) ? detail.exportCapabilities : []
@@ -235,65 +243,74 @@ export function AssetDetail(props) {
       key: 'asset-detail', S, open: true, size: 'detail', title: '资产详情',
     onClose: props.onClose, footer,
   }, [
-    loading && !asset ? h('div', { key: 'loading', style: S.hint }, '读取中…') : null,
+    loading && !asset ? h('div', { key: 'loading', style: S.type.hint }, '读取中…') : null,
     asset ? h('div', { key: 'content', style: { display: 'flex', flexDirection: 'column', gap: S.space16 } }, [
       h('div', { key: 'summary', style: { display: 'flex', gap: S.space12, alignItems: 'flex-start' } }, [
-        isAudio
-          ? h('div', { key: 't', style: { width: 96, height: 96, flex: '0 0 96px', display: 'grid', placeItems: 'center', borderRadius: S.radiusSm, background: S.card, border: S.borderWidth + ' solid ' + S.line2, fontSize: 36, color: S.accent } }, '♪')
-          : h(Thumb, { key: 't', abs: detail.abs || '', S, style: { width: 96, height: 96, flex: '0 0 96px', objectFit: 'contain', borderRadius: S.radiusSm, background: S.checkerSmall }, onZoom: (url, abs) => { if (props.onZoom) props.onZoom(url, abs) } }),
+        isFont
+          ? h(FontGlyphPreview, { key: 't', S, api, fontId: asset.id, version: current.version, fileAbs: detail.abs || '', sha256: current.sha256 || '', sample: 'Aa', style: { width: 96, height: 96, flex: '0 0 96px', borderRadius: S.radiusSm, background: S.card, border: S.borderWidth + ' solid ' + S.line2, color: S.accent, ...S.type.pageTitle } })
+          : isAudio
+            ? h('div', { key: 't', style: { width: 96, height: 96, flex: '0 0 96px', display: 'grid', placeItems: 'center', borderRadius: S.radiusSm, background: S.card, border: S.borderWidth + ' solid ' + S.line2, fontSize: 36, color: S.accent } }, '♪')
+            : h(Thumb, { key: 't', abs: detail.abs || '', S, style: { width: 96, height: 96, flex: '0 0 96px', objectFit: 'contain', borderRadius: S.radiusSm, background: S.checkerSmall }, onZoom: (url, abs) => { if (props.onZoom) props.onZoom(url, abs) } }),
         h('div', { key: 'meta', style: { flex: '1 1 auto', minWidth: 0 } }, [
           h('div', { key: 'id-row', style: { display: 'flex', alignItems: 'center', gap: S.space8, flexWrap: 'wrap' } }, [
-            h('span', { key: 'id', style: { fontFamily: S.fontCode, fontSize: S.fontTitle, fontWeight: S.weightMedium } }, asset.id),
+          h('span', { key: 'id', style: { ...S.type.pageTitle, fontFamily: S.fontCode } }, asset.id),
             h(StatusBadge, { key: 'status', S, status: asset.status }),
-            asset.alias ? h('span', { key: 'alias', style: { ...S.hint, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, asset.alias) : null,
+            asset.alias ? h('span', { key: 'alias', style: { ...S.type.body, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, asset.alias) : null,
           ]),
-          h('div', { key: 'source', style: { ...S.hint, marginTop: S.space4 } }, sourceText(asset)),
-          h('div', { key: 'usage', style: S.hint }, '被 ' + String((detail.usedBy || []).length) + ' 个输入池引用' + ((detail.usedBy || []).length ? ' · ' + detail.usedBy.map((row) => row.taskId + ' / ' + row.inputId + ' @v' + row.version).join('、') : '')),
-          h('div', { key: 'version', style: S.hint }, isSprite
+          h('div', { key: 'source', style: { ...S.type.hint, marginTop: S.space4 } }, sourceText(asset)),
+          h('div', { key: 'usage', style: S.type.hint }, '被 ' + String((detail.usedBy || []).length) + ' 个输入池引用' + ((detail.usedBy || []).length ? ' · ' + detail.usedBy.map((row) => row.taskId + ' / ' + row.inputId + ' @v' + row.version).join('、') : '')),
+          h('div', { key: 'version', style: S.type.hint }, isSprite
             ? '当前 v' + asset.currentVersion + ' · ' + String((current.frames || []).length) + ' 帧 · ' + String(current.fps || '?') + ' fps · ' + (current.loop ? '循环' : '单次') + ' · ' + String((current.canvas && current.canvas.w) || current.w || '?') + '×' + String((current.canvas && current.canvas.h) || current.h || '?')
             : isAudio
               ? '当前 v' + asset.currentVersion + ' · ' + audioFactsText(current) + ' · sha ' + String(current.sha256 || '').slice(0, 8)
-              : '当前 v' + asset.currentVersion + ' · ' + String(current.w || '?') + '×' + String(current.h || '?') + ' · sha ' + String(current.sha256 || '').slice(0, 8)),
+              : isFont
+                ? '当前 v' + asset.currentVersion + ' · 字体 · ' + fontFactsText(current)
+                : '当前 v' + asset.currentVersion + ' · ' + String(current.w || '?') + '×' + String(current.h || '?') + ' · sha ' + String(current.sha256 || '').slice(0, 8)),
         ]),
       ]),
       h('div', { key: 'divider1', style: { height: S.borderWidth, background: S.line } }),
       isSprite ? h('div', { key: 'sprite-task-entry', style: { display: 'flex', alignItems: 'center', gap: S.space8, padding: S.space8, border: S.borderWidth + ' solid ' + S.line2, borderRadius: S.radiusSm, background: S.card } }, [
         h('div', { key: 'copy', style: { flex: '1 1 auto', minWidth: 0 } }, [
-          h('div', { key: 't', style: { fontSize: S.fontSm, fontWeight: S.weightMedium, color: S.text } }, '用这个精灵新建任务'),
-          h('div', { key: 'h', style: S.hint }, '打开统一的新建任务弹窗，已预选此精灵。下一步逐帧检查、确认、导出。'),
+          h('div', { key: 't', style: S.type.bodyStrong }, '用这个精灵新建任务'),
+          h('div', { key: 'h', style: S.type.hint }, '打开统一的新建任务弹窗，已预选此精灵。下一步逐帧检查、确认、导出。'),
         ]),
-        h(Btn, { key: 'create', variant: 'primary', disabled: busy, 'data-probe': 'asset-sprite-task', onClick: requestSpriteTask }, '用这个精灵新建任务…'),
+        h(Btn, { key: 'create', tone: 'primary', size: 'md', disabled: busy, 'data-probe': 'asset-sprite-task', onClick: requestSpriteTask }, '用这个精灵新建任务…'),
       ]) : null,
       isSprite ? h('div', { key: 'sprite-preview', style: { display: 'flex', flexDirection: 'column', gap: S.space8 } }, [
-        h('div', { key: 'title', style: { fontSize: S.fontSm, fontWeight: S.weightMedium, color: S.text } }, '精灵预览'),
+        h('div', { key: 'title', style: S.type.sectionTitle }, '精灵预览'),
         h(SpritePlayer, {
           S, api, frames: detail.frames || [], fps: current.fps, loop: current.loop,
           assetId: asset.id, version: current.version,
         }),
       ]) : null,
       isAudio ? h('div', { key: 'audio-preview', style: { display: 'flex', flexDirection: 'column', gap: S.space8 } }, [
-        h('div', { key: 'title', style: { fontSize: S.fontSm, fontWeight: S.weightMedium, color: S.text } }, '音频预览'),
+        h('div', { key: 'title', style: S.type.sectionTitle }, '音频预览'),
         h('audio', {
           key: 'audio', controls: true, preload: 'metadata', 'data-probe': 'asset-audio-player',
           src: detail.abs ? api.image(detail.abs, current.sha256 || String(asset.currentVersion || '')) : undefined,
           style: { width: '100%' },
         }),
-        h('div', { key: 'facts', style: S.hint }, audioFactsText(current) || '未读取到音频元数据'),
+        h('div', { key: 'facts', style: S.type.hint }, audioFactsText(current) || '未读取到音频元数据'),
+      ]) : null,
+      isFont ? h('div', { key: 'font-preview', style: { display: 'flex', flexDirection: 'column', gap: S.space8 } }, [
+        h('div', { key: 'title', style: S.type.sectionTitle }, '字体预览'),
+        h(FontGlyphPreview, { key: 'sample', S, api, fontId: asset.id, version: current.version, fileAbs: detail.abs || '', sha256: current.sha256 || '', sample: '字月 Aa · 123', probe: 'asset-font-preview', style: { width: '100%', minHeight: 110, padding: 16, borderRadius: S.radiusSm, background: S.card, border: S.borderWidth + ' solid ' + S.line2, color: S.text } }),
+        h('div', { key: 'facts', style: S.type.hint }, '用当前字体文件的真实字样；缺字时可能回退到系统字体。'),
       ]) : null,
       isSprite ? h('div', { key: 'sprite-export', style: { display: 'flex', flexDirection: 'column', gap: S.space8 } }, [
-        h('div', { key: 'title', style: { fontSize: S.fontSm, fontWeight: S.weightMedium, color: S.text } }, '导出'),
-        asset.status !== 'approved' ? h('div', { key: 'need-approve', style: S.hint }, '确认资产后可调用已注册的 sprite-export 能力。') : null,
+        h('div', { key: 'title', style: S.type.sectionTitle }, '导出'),
+        asset.status !== 'approved' ? h('div', { key: 'need-approve', style: S.type.hint }, '确认资产后可调用已登记的精灵导出能力。') : null,
         exportCaps.length === 0
-          ? h('div', { key: 'none', style: S.hint }, '还没有注册 sprite-export 能力；可让智能体用 assets_capability register kind=sprite-export 注册。')
+          ? h('div', { key: 'none', style: S.type.hint }, '还没有登记精灵导出能力；可让智能体登记后再导出。')
           : h('div', { key: 'caps', style: { display: 'flex', gap: 6, flexWrap: 'wrap' } }, exportCaps.map((cap) => h(Btn, {
-            key: 'cap-' + cap.id, variant: 'mini', disabled: busy || asset.status !== 'approved',
+            key: 'cap-' + cap.id, tone: 'quiet', size: 'sm', disabled: busy || asset.status !== 'approved',
             title: JSON.stringify(cap.paramsHint || {}),
             onClick: () => { void exportSprite(cap) },
           }, cap.label))),
-        spriteExports.length ? h('div', { key: 'exports', style: { display: 'flex', flexDirection: 'column', gap: 2 } }, spriteExports.slice().reverse().slice(0, 5).map((row) => h('div', { key: row.id, style: S.hint }, row.id + ' · v' + row.assetVersion + ' · ' + row.capability + ' · ' + (row.files || []).length + ' 个文件 · ' + row.dir))) : null,
+        spriteExports.length ? h('div', { key: 'exports', style: { display: 'flex', flexDirection: 'column', gap: 2 } }, spriteExports.slice().reverse().slice(0, 5).map((row) => h('div', { key: row.id, style: S.type.hint }, row.id + ' · v' + row.assetVersion + ' · ' + row.capability + ' · ' + (row.files || []).length + ' 个文件 · ' + row.dir))) : null,
       ]) : null,
       h('div', { key: 'basic', style: { display: 'flex', flexDirection: 'column', gap: S.space8 } }, [
-        h('div', { key: 'title', style: { fontSize: S.fontSm, fontWeight: S.weightMedium, color: S.text } }, '基本信息'),
+        h('div', { key: 'title', style: S.type.sectionTitle }, '基本信息'),
         h('div', { key: 'grid', style: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: S.space8 + 'px ' + S.space12 + 'px' } }, [
           fieldLabel('别名', h(Field, { S, value: form.alias, onChange: (event) => setForm({ ...form, alias: event.target.value }), style: { width: '100%' } })),
           fieldLabel('角色', h(Field, { S, value: form.role, onChange: (event) => setForm({ ...form, role: event.target.value }), style: { width: '100%' } })),
@@ -304,54 +321,62 @@ export function AssetDetail(props) {
       h('div', { key: 'divider2', style: { height: S.borderWidth, background: S.line } }),
       h('div', { key: 'refs', style: { display: 'flex', flexDirection: 'column', gap: S.space4 } }, [
         h('div', { key: 'head', style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: S.space8 } }, [
-          h('div', { key: 'title', style: { fontSize: S.fontSm, fontWeight: S.weightMedium, color: S.text } }, '版本与引用'),
-          isSprite ? null : h(Btn, { key: 'addversion', variant: 'mini', 'data-probe': 'asset-add-version', disabled: busy, onClick: () => setPicking(true) }, '追加版本'),
+          h('div', { key: 'title', style: S.type.sectionTitle }, '版本与引用'),
+          isSprite ? null : h(Btn, { key: 'addversion', tone: 'quiet', size: 'sm', 'data-probe': 'asset-add-version', disabled: busy, onClick: () => setPicking(true) }, '追加版本'),
         ]),
         h('div', { key: 'versions', style: { display: 'flex', flexDirection: 'column', gap: 0, marginTop: S.space4 } }, (detail.versions || []).slice().sort((a, b) => Number(b.version) - Number(a.version)).map((row) => {
           const isCurrent = Number(row.version) === Number(asset.currentVersion)
           return h('div', { key: 'v' + row.version, style: { padding: '6px 0', borderBottom: S.borderWidth + ' solid ' + S.line } }, [
             h('div', { key: 'line', style: { display: 'flex', alignItems: 'baseline', gap: S.space8, minWidth: 0 } }, [
-              h('span', { key: 'n', style: { fontFamily: S.fontCode, fontSize: S.fontSm, color: isCurrent ? S.text : S.muted, flex: '0 0 auto' } }, 'v' + row.version),
-              h('span', { key: 'cur', style: { ...S.hint, color: isCurrent ? S.keepAccent : S.muted, flex: '0 0 auto' } }, isCurrent ? '当前' : '历史'),
-              h('span', { key: 'd', style: { ...S.hint, flex: '1 1 auto', minWidth: 0 } }, isSprite
+              h('span', { key: 'n', style: { ...S.type.code, color: isCurrent ? S.text : S.muted, flex: '0 0 auto' } }, 'v' + row.version),
+              h('span', { key: 'cur', style: { ...S.type.hint, color: isCurrent ? S.keepAccent : S.muted, flex: '0 0 auto' } }, isCurrent ? '当前' : '历史'),
+              h('span', { key: 'd', style: { ...S.type.hint, flex: '1 1 auto', minWidth: 0 } }, isSprite
                 ? String((row.frames || []).length) + ' 帧 · ' + String(row.fps || '?') + ' fps · digest ' + String(row.digest || '').replace(/^sha256:/, '').slice(0, 8)
                 : isAudio ? audioFactsText(row) + ' · sha ' + String(row.sha256 || '').slice(0, 8)
+                  : isFont ? fontFactsText(row)
                   : String(row.w || '?') + '×' + String(row.h || '?') + ' · sha ' + String(row.sha256 || '').slice(0, 8)),
-              h('span', { key: 't', style: { ...S.hint, flex: '0 0 auto' } }, row.createdAt ? fmtTime(row.createdAt) : '—'),
+              h('span', { key: 't', style: { ...S.type.hint, flex: '0 0 auto' } }, row.createdAt ? fmtTime(row.createdAt) : '—'),
             ]),
-            h('div', { key: 'src', style: { ...S.hint, marginLeft: 34 } }, versionSourceText(row)),
+            h('div', { key: 'src', style: { ...S.type.hint, marginLeft: 34 } }, versionSourceText(row)),
           ])
         })),
       h('div', { key: 'used', style: { display: 'flex', flexDirection: 'column', gap: S.space4 } }, (detail.usedBy || []).length
         ? [
-          h('div', { key: 'used-title', style: S.hint }, '输入池引用'),
-          ...detail.usedBy.map((row) => h(Btn, {
-            key: 'used-' + row.taskId + '-' + row.inputId, variant: 'bare', 'data-probe': 'asset-used-by',
+          h('div', { key: 'used-title', style: S.type.bodyStrong }, '输入池引用'),
+          ...detail.usedBy.map((row) => h(EntryLink, {
+            key: 'used-' + row.taskId + '-' + row.inputId, S, 'data-probe': 'asset-used-by',
+            'aria-label': '打开任务 ' + row.taskId + '（输入池 ' + row.inputId + ' @v' + row.version + '）',
             title: '打开任务 ' + row.taskId + '（输入池 ' + row.inputId + ' @v' + row.version + '）',
-            style: { display: 'flex', alignItems: 'center', gap: S.space8, justifyContent: 'space-between', width: '100%', padding: '4px 0', font: 'inherit', color: S.text, textAlign: 'left' },
+            style: { display: 'flex', alignItems: 'center', gap: S.space8, justifyContent: 'space-between', width: '100%', height: 'auto', padding: '4px 0', textAlign: 'left' },
             onClick: () => { if (props.onOpenTask) props.onOpenTask(row.taskId, row.inputId) },
-          }, [
-            h('span', { key: 'ref', style: { fontFamily: S.fontCode, fontSize: S.fontSm, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, row.taskId + ' / ' + row.inputId + ' @v' + row.version),
-            h('span', { key: 'go', style: S.hint }, '打开任务 →'),
-          ])),
+          }, h('span', { key: 'ref', style: { ...S.type.code, color: S.text, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, row.taskId + ' / ' + row.inputId + ' @v' + row.version))),
         ]
-        : h('div', { key: 'none', style: S.hint }, '还没有被输入池引用')),
-      asset.tags && asset.tags.length ? h('div', { key: 'tags', style: S.hint }, '标签：' + readonlyTags(asset.tags)) : null,
+        : h('div', { key: 'none', style: S.type.hint }, '还没有被输入池引用')),
+      asset.tags && asset.tags.length ? h('div', { key: 'tags', style: S.type.hint }, '标签：' + readonlyTags(asset.tags)) : null,
       ]),
+      isFont ? h('div', { key: 'font-usage', 'data-probe': 'asset-font-usage', style: { display: 'flex', flexDirection: 'column', gap: S.space4 } }, [
+        h('div', { key: 'title', style: S.type.bodyStrong }, '字体引用'),
+        ...(detail.fontUsage || []).length
+          ? detail.fontUsage.map((row) => h(EntryLink, {
+            key: 'font-used-' + row.taskId + '-' + row.layerId, S, 'data-probe': 'asset-font-used-by',
+            onClick: () => { if (props.onOpenTask) props.onOpenTask(row.taskId) },
+          }, row.taskId + ' / ' + row.layerId + ' · v' + (row.assetVersions || []).join(',') + (row.taskTitle ? ' · ' + row.taskTitle : '')))
+          : h('div', { key: 'none', style: S.type.hint }, '还没有被 scene code layer 引用'),
+      ]) : null,
     ]) : null,
-    msg !== '' ? h('div', { key: 'msg', style: { marginTop: S.space8, fontSize: S.fontSm, color: msgTone === 'ok' ? S.ok : msgTone === 'danger' ? S.danger : S.muted } }, msg) : null,
+    msg !== '' ? h('div', { key: 'msg', style: { ...S.type.body, marginTop: S.space8, color: msgTone === 'ok' ? S.ok : msgTone === 'danger' ? S.danger : S.muted } }, msg) : null,
     ]),
     deprecateOpen && asset ? h(Modal, {
       key: 'deprecate-confirm', S, open: true, size: 'standard', title: '弃用资产 · 移入回收站',
       onClose: () => { if (!busy) setDeprecateOpen(false) },
       footer: [
-        h(Btn, { key: 'cancel', variant: 'mini', disabled: busy, onClick: () => setDeprecateOpen(false) }, '取消'),
-        h(Btn, { key: 'confirm', variant: 'primary', disabled: busy, 'data-probe': 'asset-deprecate-confirm', onClick: () => { setDeprecateOpen(false); void mutate({ status: 'deprecated' }, '已移入回收站（可在资产库 → 回收站恢复为草稿）') } }, busy ? '处理中…' : '确认弃用'),
+        h(Btn, { key: 'cancel', tone: 'quiet', size: 'md', disabled: busy, onClick: () => setDeprecateOpen(false) }, '取消'),
+        h(Btn, { key: 'confirm', tone: 'primary', size: 'md', disabled: busy, 'data-probe': 'asset-deprecate-confirm', onClick: () => { setDeprecateOpen(false); void mutate({ status: 'deprecated' }, '已移入回收站（可在资产库 → 回收站恢复为草稿）') } }, busy ? '处理中…' : '确认弃用'),
       ],
     }, [
-      h('div', { key: 'title', style: { ...S.hint, color: S.text, lineHeight: S.lhBody } }, '确认把 ' + asset.id + (asset.alias ? ' · ' + asset.alias : '') + ' 移入回收站？'),
-      h('div', { key: 'impact', style: { ...S.hint, lineHeight: S.lhBody, marginTop: S.space8 } }, '文件、历史版本和已有 ' + String((detail.usedBy || []).length) + ' 个输入池引用都会保留；之后不能新增输入池引用，可在「资产库 → 回收站」恢复为草稿。'),
+      h('div', { key: 'title', style: S.type.body }, '确认把 ' + asset.id + (asset.alias ? ' · ' + asset.alias : '') + ' 移入回收站？'),
+      h('div', { key: 'impact', style: { ...S.type.hint, lineHeight: S.lhBody, marginTop: S.space8 } }, '文件、历史版本和已有 ' + String((detail.usedBy || []).length) + ' 个输入池引用都会保留；之后不能新增输入池引用，可在「资产库 → 回收站」恢复为草稿。'),
     ]) : null,
-    picking ? h(ResourcePicker, { key: 'version-picker', S, api, session: props.session, open: true, kind: isAudio ? 'audio' : 'image', title: '追加资产版本 · ' + assetId, hint: isAudio ? '选择新版本音频；旧版本和已有输入引用保留。' : '选择新版本图片；旧版本和已有输入引用保留。', confirmLabel: '用这个', onPick: (abs) => { void addVersion(abs) }, onClose: () => setPicking(false) }) : null,
+    picking ? h(ResourcePicker, { key: 'version-picker', S, api, session: props.session, open: true, kind: isFont ? 'font' : isAudio ? 'audio' : 'image', title: '追加资产版本 · ' + assetId, hint: isFont ? '选择新版本 TTF/OTF 字体；旧版本和已有输入引用保留。' : isAudio ? '选择新版本音频；旧版本和已有输入引用保留。' : '选择新版本图片；旧版本和已有输入引用保留。', confirmLabel: '用这个', onPick: (abs) => { void addVersion(abs) }, onClose: () => setPicking(false) }) : null,
   ]
 }

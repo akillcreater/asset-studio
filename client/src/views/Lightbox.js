@@ -94,16 +94,16 @@ export function Lightbox(props) {
         const bgOptions = [['theme', '主题'], ['checker', '棋盘'], ['white', '白'], ['black', '黑'], ['magenta', '检漏']]
         children.push(h('div', { key: 'bar', style: { display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', justifyContent: 'center', background: S.float, borderRadius: 999, padding: '5px 10px' } }, [
           ...(props.onPrev || props.onNext ? [
-            h(Btn, { key: 'prev', variant: 'mini', 'data-probe': 'lightbox-prev', disabled: !props.onPrev, onClick: props.onPrev }, '← 上一帧'),
-            h('span', { key: 'nav', style: { color: S.text, fontSize: S.fontSm, whiteSpace: 'nowrap' } }, props.navLabel || ''),
-            h(Btn, { key: 'next', variant: 'mini', 'data-probe': 'lightbox-next', disabled: !props.onNext, onClick: props.onNext }, '下一帧 →'),
+            h(Btn, { key: 'prev', tone: 'quiet', size: 'sm', 'data-probe': 'lightbox-prev', disabled: !props.onPrev, onClick: props.onPrev }, '← 上一帧'),
+            h('span', { key: 'nav', style: { ...S.type.body, whiteSpace: 'nowrap' } }, props.navLabel || ''),
+            h(Btn, { key: 'next', tone: 'quiet', size: 'sm', 'data-probe': 'lightbox-next', disabled: !props.onNext, onClick: props.onNext }, '下一帧 →'),
           ] : []),
           h('span', {
             key: 't',
-            style: { color: S.text, fontSize: S.fontSm, background: S.float, padding: '2px 10px', borderRadius: 999 },
+            style: { ...S.type.body, background: S.float, padding: '2px 10px', borderRadius: 999 },
           }, caption.filter(Boolean).join(' · ')),
           ...bgOptions.map(([id, label]) => h(Btn, {
-            key: id, variant: 'mini', selected: bg === id,
+            key: id, tone: 'quiet', size: 'sm', selected: bg === id,
             // 未选中：去掉基础描边与焦点环——点过/没点过必须长得一样，只有选中项有框
             style: bg === id ? undefined : { border: 'none', outline: 'none' },
             // 点完失焦，避免"点过但没选中"留下第二圈框

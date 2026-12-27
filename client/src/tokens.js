@@ -70,6 +70,7 @@ const TOKENS = {
   // 控件高度 = 字号 × 宿主实测比例（按钮 2.15 / mini 1.82 / 图标 1.85 / 输入 2.31）
   controlH: 'calc(var(--dsw-font-xs-13-font-size, 13px) * 2.15)',
   controlHMini: 'calc(var(--dsw-font-xxxs-11-font-size, 11px) * 1.82)',
+  controlHSm: '24px',
   controlHIcon: 'calc(var(--dsw-font-xs-13-font-size, 13px) * 1.85)',
   fieldH: 'calc(var(--dsw-font-xs-13-font-size, 13px) * 2.31)',
   // 字体族：与宿主同源（theme 的 --dsh-font-family-*-default）
@@ -89,6 +90,53 @@ const TOKENS = {
   // 注意 --dsw-focus-ring-color 在指针模态下是 transparent，不能拿它兜底。
   focusColor: V('state-business-primary', '#4b8ef0'),
   focusWidth: 'var(--dsw-focus-ring-width, 2px)',
+}
+
+/**
+ * B-92 文本 / 表面语义层级（见 docs/ui/VISUAL-HIERARCHY.md）。
+ * 原始 fontXs/weightMedium/lhBody 是值，不是角色；view 应优先 spread 这里。
+ */
+const TYPE_ROLES = {
+  pageTitle: { fontFamily: TOKENS.fontText, fontSize: TOKENS.fontXl, fontWeight: TOKENS.weightStrong, lineHeight: TOKENS.lhTight, letterSpacing: 0, color: TOKENS.text },
+  sectionTitle: { fontFamily: TOKENS.fontText, fontSize: TOKENS.fontLg, fontWeight: TOKENS.weightStrong, lineHeight: TOKENS.lhTight, letterSpacing: 0, color: TOKENS.text },
+  cardTitle: { fontFamily: TOKENS.fontText, fontSize: TOKENS.fontMd, fontWeight: TOKENS.weightMedium, lineHeight: TOKENS.lhTight, letterSpacing: 0, color: TOKENS.text },
+  body: { fontFamily: TOKENS.fontText, fontSize: TOKENS.fontSm, fontWeight: TOKENS.weightRegular, lineHeight: TOKENS.lhBody, letterSpacing: 0, color: TOKENS.text },
+  bodyStrong: { fontFamily: TOKENS.fontText, fontSize: TOKENS.fontSm, fontWeight: TOKENS.weightMedium, lineHeight: TOKENS.lhBody, letterSpacing: 0, color: TOKENS.text },
+  hint: { fontFamily: TOKENS.fontText, fontSize: TOKENS.fontXs, fontWeight: TOKENS.weightRegular, lineHeight: TOKENS.lhBody, letterSpacing: 0, color: TOKENS.muted },
+  label: { fontFamily: TOKENS.fontText, fontSize: TOKENS.fontXs, fontWeight: TOKENS.weightMedium, lineHeight: TOKENS.lhTight, letterSpacing: 0, color: TOKENS.muted },
+  micro: { fontFamily: TOKENS.fontText, fontSize: 'var(--dsw-font-xxxs-11-font-size, 11px)', fontWeight: TOKENS.weightMedium, lineHeight: TOKENS.lhTight, letterSpacing: '0.02em', color: TOKENS.muted },
+  code: { fontFamily: TOKENS.fontCode, fontSize: TOKENS.fontXs, fontWeight: TOKENS.weightRegular, lineHeight: TOKENS.lhTight, letterSpacing: 0, color: TOKENS.muted },
+}
+
+const SURFACE_ROLES = {
+  canvas: { background: TOKENS.bg, border: 'none', boxShadow: 'none' },
+  section: { background: 'transparent', border: 'none', boxShadow: 'none' },
+  card: { background: TOKENS.layer2, border: TOKENS.borderWidth + ' solid ' + TOKENS.line2, boxShadow: 'none' },
+  cardSelected: { background: TOKENS.layer2, border: TOKENS.borderWidth + ' solid ' + TOKENS.selectedBorder, boxShadow: 'none' },
+  floating: { background: TOKENS.float, border: TOKENS.borderWidth + ' solid ' + TOKENS.line3, boxShadow: TOKENS.elevationPanel },
+  modal: { background: TOKENS.layer2, border: 'none', boxShadow: TOKENS.elevationProminent },
+  overlay: { background: TOKENS.overlay },
+}
+
+const STATE_ROLES = { hover: TOKENS.hover, active: TOKENS.active, selected: TOKENS.selected, selectedBorder: TOKENS.selectedBorder, focus: TOKENS.focusColor, danger: TOKENS.danger, warning: TOKENS.warn, success: TOKENS.ok }
+
+/** B-95 颜色语义：主操作填充 ≠ 交互强调（链接/选中）。用户主题里 button-primary-fill 可能是深色。 */
+const COLOR_ROLES = {
+  action: { fill: TOKENS.accent, on: TOKENS.onAccent },
+  interactive: { accent: TOKENS.keepAccent, soft: TOKENS.keepSoft },
+  text: { primary: TOKENS.text, secondary: TOKENS.muted, inverse: TOKENS.onAccent },
+  status: { success: TOKENS.ok, warning: TOKENS.warn, danger: TOKENS.danger },
+}
+
+/** B-93 图标尺寸档：与文本/控件角色配套，见 docs/ui/ICON-RULES.md。 */
+const ICON_SIZES = { xs: 12, sm: 14, md: 16, lg: 20 }
+
+/** B-93 容器解剖骨架（docs/ui/CONTAINER-ANATOMY.md）；header/footer 是 chrome，body 是内容区。 */
+const CONTAINER_ROLES = {
+  header: { display: 'flex', alignItems: 'center', gap: TOKENS.space8, padding: '10px 12px', borderBottom: TOKENS.borderWidth + ' solid ' + TOKENS.line, flex: '0 0 auto', minHeight: 32 },
+  body: { flex: '1 1 auto', minHeight: 0 },
+  footer: { display: 'flex', alignItems: 'center', gap: TOKENS.space8, padding: '8px 12px', borderTop: TOKENS.borderWidth + ' solid ' + TOKENS.line, flex: '0 0 auto' },
+  groupHeader: { display: 'flex', alignItems: 'center', gap: TOKENS.space8, flex: '0 0 auto' },
 }
 
 function makeStyles() {
@@ -113,6 +161,8 @@ function makeStyles() {
     // 曾经只挑 14 个字段暴露，导致 mask/layer2/borderWidth/hover/selected 全是 undefined，
     // 表现为"弹窗透明、按钮没有交互态"——不要改回手工列举。
     ...TOKENS,
+    type: TYPE_ROLES, surface: SURFACE_ROLES, state: STATE_ROLES, color: COLOR_ROLES,
+    icon: ICON_SIZES, container: CONTAINER_ROLES,
     root: { boxSizing: 'border-box', width: '100%', height: '100%', minHeight: 0, maxHeight: '100%', overflow: 'hidden', display: 'flex', flexDirection: 'column', fontSize: 'var(--dsw-font-xs-13-font-size, 13px)', fontFamily: 'var(--dsw-font-family, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Helvetica Neue", Helvetica, Arial, sans-serif)', lineHeight: 1.55, color: p.text, background: p.bg },
     head: { display: 'flex', alignItems: 'center', gap: 8, padding: '10px 12px', borderBottom: '0.5px solid ' + p.line, flex: '0 0 auto' },
     title: { fontWeight: p.weightStrong, fontSize: p.fontLg, lineHeight: p.lhTight, flex: '1 1 auto', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
@@ -179,4 +229,4 @@ export function getStyles() {
 
 
 
-export { V, R, MIXED, TOKENS, makeStyles }
+export { V, R, MIXED, TOKENS, TYPE_ROLES, SURFACE_ROLES, STATE_ROLES, COLOR_ROLES, ICON_SIZES, CONTAINER_ROLES, makeStyles }

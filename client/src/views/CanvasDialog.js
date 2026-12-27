@@ -31,7 +31,7 @@ export function CanvasDialog(props) {
   }).length : 0
 
   const preset = (label, ww, hh) => h(Btn, {
-    key: label, variant: 'mini', onClick: () => { setW(String(ww)); setHeightValue(String(hh)); setMsg('') },
+    key: label, tone: 'quiet', size: 'sm', onClick: () => { setW(String(ww)); setHeightValue(String(hh)); setMsg('') },
   }, label)
 
   const apply = async () => {
@@ -51,24 +51,24 @@ export function CanvasDialog(props) {
   return h(Modal, {
     S, open: true, size: 'standard', title: '调整画布', onClose: props.onClose,
     footer: [
-      h(Btn, { key: 'apply', variant: 'primary', disabled: busy || !valid || !changed || props.running === true, onClick: () => { void apply() } }, busy ? '应用中…' : '应用'),
+      h(Btn, { key: 'apply', tone: 'primary', size: 'md', disabled: busy || !valid || !changed || props.running === true, onClick: () => { void apply() } }, busy ? '应用中…' : '应用'),
     ],
   }, [
-    h('div', { key: 'tip', style: { ...S.hint, lineHeight: S.lhBody, marginBottom: S.space8 } },
+    h('div', { key: 'tip', style: { ...S.type.hint, lineHeight: S.lhBody, marginBottom: S.space8 } },
       '画布当前 ' + canvas.w + '×' + canvas.h + '。只改导出边界，不改变层的像素坐标和文件。'),
     props.running ? h('div', { key: 'running', style: S.warnLine }, '当前阶段运行中，暂时不能调整画布。') : null,
     h('div', { key: 'grid', style: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: S.space8 + 'px ' + S.space12 + 'px' } }, [
       h('label', { key: 'w', style: { display: 'block' } }, [
-        h('div', { key: 'l', style: { ...S.hint, marginBottom: 4 } }, '宽（16–8192）'),
+        h('div', { key: 'l', style: { ...S.type.label, marginBottom: 4 } }, '宽（16–8192）'),
         h(Field, { S, type: 'number', min: 16, max: 8192, value: w, onChange: (event) => { setW(event.target.value); setMsg('') }, style: { width: '100%' } }),
       ]),
       h('label', { key: 'h', style: { display: 'block' } }, [
-        h('div', { key: 'l', style: { ...S.hint, marginBottom: 4 } }, '高（16–8192）'),
+        h('div', { key: 'l', style: { ...S.type.label, marginBottom: 4 } }, '高（16–8192）'),
         h(Field, { S, type: 'number', min: 16, max: 8192, value: heightValue, onChange: (event) => { setHeightValue(event.target.value); setMsg('') }, style: { width: '100%' } }),
       ]),
     ]),
     h('div', { key: 'presets', style: { display: 'flex', alignItems: 'center', gap: S.space6, flexWrap: 'wrap', marginTop: S.space8 } }, [
-      h('span', { key: 'l', style: S.hint }, '比例'),
+      h('span', { key: 'l', style: S.type.label }, '比例'),
       preset('1:1', nextW || 512, valid ? nextW : 512),
       preset('4:3', nextW || 512, Math.max(16, Math.round((nextW || 512) * 3 / 4))),
       preset('16:9', nextW || 512, Math.max(16, Math.round((nextW || 512) * 9 / 16))),
@@ -77,8 +77,8 @@ export function CanvasDialog(props) {
       h('div', { key: 'a' }, '改画布会让当前确认和旧导出失效，需要重新确认再导出；已有交付保持历史。'),
       outside > 0 ? h('div', { key: 'b' }, '有 ' + outside + ' 个保留层超出新画布，导出时会被裁剪。') : null,
     ]),
-    !valid ? h('div', { key: 'invalid', style: { ...S.hint, color: S.danger, marginTop: S.space6 } }, '宽高必须为 16–8192 的整数。') : null,
-    !changed && valid ? h('div', { key: 'same', style: { ...S.hint, marginTop: S.space6 } }, '画布尺寸未变化。') : null,
+    !valid ? h('div', { key: 'invalid', style: { ...S.type.hint, color: S.danger, marginTop: S.space6 } }, '宽高必须为 16–8192 的整数。') : null,
+    !changed && valid ? h('div', { key: 'same', style: { ...S.type.hint, marginTop: S.space6 } }, '画布尺寸未变化。') : null,
     msg !== '' ? h('div', { key: 'msg', style: { ...S.error, marginTop: S.space8 } }, msg) : null,
   ])
 }

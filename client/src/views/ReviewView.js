@@ -148,14 +148,14 @@ export function ReviewView(props) {
       const metaParts = []
       metaParts.push(h('span', { key: 'id', style: { font: '12px ui-monospace,monospace' } }, result.id))
       metaParts.push(h('span', { key: 'layers', style: S.badge }, fill(t('layers'), { count: layerList.length })))
-      if (result.elapsedMs) metaParts.push(h('span', { key: 'el', style: S.hint }, fill(t('sec'), { sec: Math.round(result.elapsedMs / 1000) })))
+      if (result.elapsedMs) metaParts.push(h('span', { key: 'el', style: S.type.hint }, fill(t('sec'), { sec: Math.round(result.elapsedMs / 1000) })))
       if (result.reconstruction && result.reconstruction.mean_abs_diff !== undefined) {
-        metaParts.push(h('span', { key: 're', style: S.hint }, fill(t('recon'), { value: result.reconstruction.mean_abs_diff })))
+        metaParts.push(h('span', { key: 're', style: S.type.hint }, fill(t('recon'), { value: result.reconstruction.mean_abs_diff })))
       }
       if (result.workbenchOrigin) {
         const wo = result.workbenchOrigin
         const label = wo.kind === 'pipeline' ? '管线 ' + (wo.pipelineId || '') : (wo.kind === 'session' ? '会话 ' + (wo.sessionKey || '') : '')
-        metaParts.push(h('span', { key: 'wb', style: S.hint, title: '来自工作台过程层（已复制进正式轮次）' },
+        metaParts.push(h('span', { key: 'wb', style: S.type.hint, title: '来自工作台过程层（已复制进正式轮次）' },
           '来源：工作台' + (label ? ' / ' + label : '') + ' · ' + String(wo.relative || '')))
       }
 
@@ -163,7 +163,7 @@ export function ReviewView(props) {
         const on = visibility[layer.index] === true
         const empty = typeof layer.alpha_max === 'number' && layer.alpha_max < 60
         const eye = h(Btn, {
-          key: 'eye', type: 'button', style: S.eye, variant: 'icon', 'aria-pressed': on ? 'true' : 'false',
+          key: 'eye', tone: 'icon', size: 'md', selected: on,
           onClick: () => setVisibility((current) => ({ ...current, [layer.index]: current[layer.index] !== true })),
         }, h(EyeIcon, { open: on }))
         const thumb = h(Thumb, {
@@ -176,12 +176,12 @@ export function ReviewView(props) {
           'layer_' + String(layer.index).padStart(2, '0')
             + (layerMissing ? ' · 文件缺失' : layerDirty ? ' · 未提交' : ''))
         const editBtn = h(Btn, {
-          key: 'ed', variant: 'mini', disabled: layerMissing, title: layerMissing ? '文件不在磁盘上，先恢复或重跑这一轮' : undefined,
+          key: 'ed', tone: 'quiet', size: 'sm', disabled: layerMissing, title: layerMissing ? '文件不在磁盘上，先恢复或重跑这一轮' : undefined,
           onClick: () => { void api.post('osopen', { path: layer.abs, mode: 'editor' }).then((body) => { if (body && body.error) setError(body.error) }) },
         }, '编辑')
         const deriveBtn = typeof props.onDerive === 'function'
           ? h(Btn, {
-            key: 'dr', variant: 'mini',
+            key: 'dr', tone: 'quiet', size: 'sm',
             'data-probe': 'layer-derive',
             title: '以此层再生成新轮次（clean：用自身 alpha 当 mask）',
             onClick: () => props.onDerive(result.id, layer.index),
@@ -196,7 +196,7 @@ export function ReviewView(props) {
         const originalPending = pendingOriginal === originalKey
         const originalBtn = layer.originalDiffers === true && !layerMissing
           ? h(Btn, {
-            key: 'og', variant: originalPending ? 'primary' : 'mini', 'data-probe': 'layer-original',
+            key: 'og', tone: originalPending ? 'primary' : 'quiet', size: originalPending ? 'md' : 'sm', 'data-probe': 'layer-original',
             title: originalPending
               ? '再点一次确认：用原始版本覆盖当前内容（确认会失效）'
               : '恢复为这层刚产出时的内容（原始快照）',
@@ -226,7 +226,7 @@ export function ReviewView(props) {
 
         const revertBtn = layerDirty && !layerMissing
           ? h(Btn, {
-            key: 'rv', variant: 'mini', 'data-probe': 'layer-revert',
+            key: 'rv', tone: 'quiet', size: 'sm', 'data-probe': 'layer-revert',
             title: '丢弃这一层未提交的改动（git checkout）',
             onClick: () => { void api.post('revert', { session, path: layer.abs }).then((body) => {
               if (body && body.error) { note2(body.error); return }
@@ -239,7 +239,7 @@ export function ReviewView(props) {
           }, '回退')
           : null
         const updateBtn = layerDirty ? h(Btn, {
-          key: 'up', variant: 'mini',
+          key: 'up', tone: 'quiet', size: 'sm',
           onClick: () => { void api.post('update', { session, path: layer.abs, by: 'user' }).then((body) => {
             if (body && body.error) {
               if (typeof props.onMessage === 'function') props.onMessage(body.error)
@@ -263,7 +263,7 @@ export function ReviewView(props) {
         const note = h('span', { key: 'nt', style: layerMissing ? { ...S.layerNote, color: S.danger } : S.layerNote }, layerMissing ? '文件不在磁盘上（外部删除或移动了）' : noteText + (empty ? t('emptyLayer') : fill(t('alpha'), { min: layer.alpha_min ?? '?', max: layer.alpha_max ?? '?' })) + trimText)
         const kept = (props.keeps || []).some((item) => item.resultId === result.id && item.index === layer.index)
         const keepBtn = h(Btn, {
-          key: 'keep', variant: kept ? 'keepOn' : 'mini', 'aria-pressed': kept ? 'true' : 'false',
+          key: 'keep', tone: 'quiet', size: 'sm', selected: kept,
           disabled: layerDirty || layerMissing,
           title: layerMissing ? '这层文件缺失，不能保留' : layerDirty ? '这层有未提交改动：先「更新」提交或「回退」丢弃，再保留' : kept
             ? '已保留：评审通过后它就是导出物；评审不通过时这份选择会留着，和下一轮对比后再定'
@@ -277,7 +277,7 @@ export function ReviewView(props) {
       const dirtyCount = (props.dirty || []).length
       const commitAllBtn = dirtyCount > 0
         ? h(Btn, {
-          key: 'ca', variant: 'mini', 'data-probe': 'commit-all',
+          key: 'ca', tone: 'quiet', size: 'sm', 'data-probe': 'commit-all',
           title: '提交全部 ' + dirtyCount + ' 个未提交文件（git commit）',
           onClick: () => {
             void api.post('commit', { session, message: 'manual: 面板提交全部改动' }).then((body) => {
@@ -295,17 +295,17 @@ export function ReviewView(props) {
         }, '提交全部 ' + dirtyCount)
         : null
       const headParts = [
-        h('span', { key: 'tt', style: S.ddTitle }, t('stack') + ' · ' + visibleCount + '/' + (images || []).length),
+        h('span', { key: 'tt', style: { ...S.type.bodyStrong, flex: '1 1 auto', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } }, t('stack') + ' · ' + visibleCount + '/' + (images || []).length),
         h('span', {
-          key: 'keepsum', style: { ...S.hint, flex: '0 0 auto', color: (props.keeps || []).length ? S.keepAccent : S.muted },
+          key: 'keepsum', style: { ...S.type.hint, flex: '0 0 auto', color: (props.keeps || []).length ? S.keepAccent : S.muted },
         }, '本轮保留 ' + (props.keeps || []).filter((item) => item.resultId === result.id).length + ' · 全局 ' + (props.keeps || []).length),
         h('span', {
-          key: 'lg', style: { ...S.hint, flex: '1 1 auto', minWidth: 0, textAlign: 'left' },
+          key: 'lg', style: { ...S.type.hint, flex: '1 1 auto', minWidth: 0, textAlign: 'left' },
           title: '「保留」= 导出候选，可跨轮；「眼睛」只控制看不看',
         }, '保留=导出候选'),
         commitAllBtn,
-        h(Btn, { key: 'all', type: 'button', style: S.mini, variant: 'mini', onClick: () => showAll(true) }, t('showAll')),
-        h(Btn, { key: 'none', type: 'button', style: S.mini, variant: 'mini', onClick: () => showAll(false) }, t('hideAll')),
+        h(Btn, { key: 'all', tone: 'quiet', size: 'sm', onClick: () => showAll(true) }, t('showAll')),
+        h(Btn, { key: 'none', tone: 'quiet', size: 'sm', onClick: () => showAll(false) }, t('hideAll')),
       ]
       // 浮层不再做磨砂：直接用 elevation 实心表面（磨砂在深色主题下永远偏暗，见 spec/30-ui.md §5）
 
@@ -368,7 +368,7 @@ export function ReviewView(props) {
       ]
 
       if (frameView) {
-    metaParts.push(h('span', { key: 'fv', style: S.hint }, (frameMode === 'content' ? '内容 ' : '画布 ') + frameView.w + '×' + frameView.h + ' @ (' + frameView.x + ',' + frameView.y + ')'))
+    metaParts.push(h('span', { key: 'fv', style: S.type.hint }, (frameMode === 'content' ? '内容 ' : '画布 ') + frameView.w + '×' + frameView.h + ' @ (' + frameView.x + ',' + frameView.y + ')'))
   }
   const stage = h('div', { key: 'stage', style: S.stage }, stageChildren)
       // 评审结论统一在「评审段」落笔；这里只负责看图与勾选保留
@@ -376,8 +376,7 @@ export function ReviewView(props) {
         ? '已选：无（等于这轮全不要）'
         : '已选 ' + visibleIndices.length + ' 层：' + visibleIndices.slice().sort((x, y) => x - y).join(', ')
       const actions = h('div', { key: 'act', style: S.actions }, [
-        h('span', { key: 'c', style: { ...S.hint, color: S.text, fontWeight: S.weightMedium } }, '勾选「保留」= 这一层要；眼睛只控制看不看'),
-        props.onClose ? h(Btn, { key: 'close', type: 'button', style: S.btn, onClick: props.onClose }, t('close')) : null,
+        h('span', { key: 'c', style: { ...S.type.hint, color: S.text, fontWeight: S.weightMedium } }, '勾选「保留」= 这一层要；眼睛只控制看不看'),
       ])
 
       const children = [

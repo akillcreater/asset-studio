@@ -74,7 +74,7 @@ export function ExportDirControl(props) {
 
   return [
     h(Btn, {
-      key: 'open', variant: 'mini', disabled: !canExport || busy, 'data-probe': 'exportdir-open',
+      key: 'open', tone: 'quiet', size: 'sm', disabled: !canExport || busy, 'data-probe': 'exportdir-open',
       title: canExport ? '把这次导出按原文件散写到一个新建子目录（不打包 zip）' : '先确认并导出当前版本，才能导出到目录',
       onClick: openDialog,
     }, '导出到目录…'),
@@ -82,23 +82,23 @@ export function ExportDirControl(props) {
       key: 'dialog', S, open, size: 'standard', title: '导出到目录',
       onClose: () => { if (!busy) setOpen(false) },
       footer: [
-        h('span', { key: 's', style: { ...S.hint, flex: '1 1 auto', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: tone === 'danger' ? S.danger : tone === 'ok' ? S.ok : S.muted } }, message || '会在父目录下新建子文件夹，文件按原相对路径写入'),
-        h(Btn, { key: 'ok', variant: 'primary', disabled: busy || parentDir.trim() === '', 'data-probe': 'exportdir-submit', onClick: () => { void submit() } }, busy ? '导出中…' : '导出'),
+        h('span', { key: 's', style: { ...S.type.hint, flex: '1 1 auto', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: tone === 'danger' ? S.danger : tone === 'ok' ? S.ok : S.muted } }, message || '会在父目录下新建子文件夹，文件按原相对路径写入'),
+        h(Btn, { key: 'ok', tone: 'primary', size: 'md', disabled: busy || parentDir.trim() === '', 'data-probe': 'exportdir-submit', onClick: () => { void submit() } }, busy ? '导出中…' : '导出'),
       ],
     }, [
       h('div', { key: 'form', style: { display: 'flex', flexDirection: 'column', gap: 6 } }, [
-        h('span', { key: 'l', style: S.hint }, '父目录（绝对路径，会记住上次填写）'),
+        h('span', { key: 'l', style: S.type.hint }, '父目录（绝对路径，会记住上次填写）'),
         h(Field, { key: 'f', value: parentDir, placeholder: '目标父目录的绝对路径', onChange: (event) => setParentDir(event.target.value) }),
-        h('span', { key: 'l2', style: S.hint }, '新建子文件夹名（默认任务-导出号；同名会自动加 -2）'),
+        h('span', { key: 'l2', style: S.type.hint }, '新建子文件夹名（默认任务-导出号；同名会自动加 -2）'),
         h(Field, { key: 'f2', value: folderName, placeholder: defaultName, onChange: (event) => setFolderName(event.target.value) }),
-        h('span', { key: 'h', style: S.hint }, '写入 ' + exportId + ' 的全部导出文件 + deliver.json 回执；同名目录存在时自动追加序号，不覆盖已有文件。'),
+        h('span', { key: 'h', style: S.type.hint }, '写入 ' + exportId + ' 的全部导出文件 + deliver.json 回执；同名目录存在时自动追加序号，不覆盖已有文件。'),
       ]),
       result
-        ? h('div', { key: 'result', style: { ...S.hint, marginTop: 8, wordBreak: 'break-all' } }, [
+        ? h('div', { key: 'result', style: { ...S.type.hint, marginTop: 8, wordBreak: 'break-all' } }, [
           h('div', { key: 'p' }, '目录：' + result.dir),
           h('div', { key: 'h' }, '文件：' + result.fileCount + ' 个 · ' + Math.round(Number(result.bytes || 0) / 1024) + ' KB · 含 deliver.json 回执'),
           h('div', { key: 'a', style: S.actions }, [
-            h(Btn, { key: 'o', variant: 'mini', onClick: () => openFolder(result.dir) }, '打开文件夹'),
+            h(Btn, { key: 'o', tone: 'quiet', size: 'sm', onClick: () => openFolder(result.dir) }, '打开文件夹'),
           ]),
         ])
         : null,
@@ -113,16 +113,16 @@ export function ExportDirHistory(props) {
   if (records.length === 0) return null
   const openFolder = (dir) => { void api.post('osopen', { path: dir, mode: 'folder' }) }
   return h('div', { key: 'export-dir-history', 'data-probe': 'export-dir-history', style: { display: 'flex', flexDirection: 'column', gap: 4 } }, [
-    h('div', { key: 'title', style: { ...S.hint, color: S.text, fontWeight: S.weightMedium } }, '导出到目录历史（' + records.length + '）'),
+    h('div', { key: 'title', style: { ...S.type.hint, color: S.text, fontWeight: S.weightMedium } }, '导出到目录历史（' + records.length + '）'),
     ...records.slice().reverse().map((item) => h('div', {
       key: item.id || item.dir,
       style: { display: 'flex', alignItems: 'center', gap: 8, fontSize: S.fontXs, borderTop: S.borderWidth + ' solid ' + S.line, paddingTop: 3 },
     }, [
       h('span', { key: 'id', style: { fontFamily: S.fontCode, color: S.muted } }, String(item.id || '')),
       h('span', { key: 'dir', title: item.dir, style: { flex: '1 1 auto', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, folderBasename(item.dir)),
-      h('span', { key: 'n', style: S.hint }, String(item.fileCount == null ? '?' : item.fileCount) + ' 个文件'),
-      h('span', { key: 't', style: S.hint }, fmtTime(item.at)),
-      h(Btn, { key: 'open', variant: 'mini', onClick: () => openFolder(item.dir) }, '文件夹'),
+      h('span', { key: 'n', style: S.type.hint }, String(item.fileCount == null ? '?' : item.fileCount) + ' 个文件'),
+      h('span', { key: 't', style: S.type.hint }, fmtTime(item.at)),
+      h(Btn, { key: 'open', tone: 'quiet', size: 'sm', onClick: () => openFolder(item.dir) }, '文件夹'),
     ])),
   ])
 }

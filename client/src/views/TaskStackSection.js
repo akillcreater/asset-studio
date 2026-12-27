@@ -56,7 +56,7 @@ export function TaskStackSection(props) {
   }, [
     h(StackToolbar, {
       key: 'h', S,
-      title: '层栈 · keeps · ' + keeps.length + ' 层 · 来自 ' + new Set(keeps.map((item) => item.resultId)).size + ' 轮',
+      title: '层栈 · 保留 · ' + keeps.length + ' 层 · 来自 ' + new Set(keeps.map((item) => item.resultId)).size + ' 轮',
       assetLibrary: h(AssetLibrary, { key: 'asset-library', S, api, session, taskId, Thumb, onOpenTask: props.onOpenTask }),
       filter: stackFilter, onFilter: props.setStackFilter,
       deriveCount: allDisplayRows.filter(({ item }) => (roundMeta.get(item.resultId) || {}).kind === 'derive').length,
@@ -71,21 +71,21 @@ export function TaskStackSection(props) {
     h('div', { key: 'b', style: { display: 'flex', gap: 10, alignItems: 'flex-start' } }, [
       preview,
       h('div', { key: 'rows', style: { flex: '1 1 auto', minWidth: 0 } }, stackFilter !== 'all' && displayRows.length === 0
-        ? [h('div', { key: 'empty', style: S.hint }, stackFilter === 'derive' ? '没有派生层（merge / clean 的产物还没保留）' : '没有拆层来源的层')]
+        ? [h('div', { key: 'empty', style: S.type.hint }, stackFilter === 'derive' ? '没有派生层（merge / clean 的产物还没保留）' : '没有拆层来源的层')]
         : (stackFilter !== 'all'
-          ? [h('div', { key: 'stack-filtered-hint', style: { ...S.hint, marginBottom: 4 } }, '过滤中：只影响显示；拖动排序请切回「全部」（左右按钮仍按真实顺序调整）'), stackRows]
+          ? [h('div', { key: 'stack-filtered-hint', style: { ...S.type.hint, marginBottom: 4 } }, '过滤中：只影响显示；拖动排序请切回「全部」（左右按钮仍按真实顺序调整）'), stackRows]
           : stackRows)),
     ]),
     stackSelect && stackPicked.length >= 2
       ? h('div', { key: 'mergebar', style: { ...S.actions, marginTop: 6 } }, [
-        h('span', { key: 'l', style: S.hint }, '已选 ' + stackPicked.length + ' 层（按层栈顺序合并）'),
+        h('span', { key: 'l', style: S.type.hint }, '已选 ' + stackPicked.length + ' 层（按层栈顺序合并）'),
         h(Btn, {
-          key: 'merge', variant: 'primary', 'data-probe': 'stack-merge',
+          key: 'merge', tone: 'primary', size: 'md', 'data-probe': 'stack-merge',
           onClick: () => { void props.mergePicked() },
         }, '合并选中 ' + stackPicked.length + ' 层'),
       ])
       : null,
-    h('div', { key: 'tip', style: { ...S.hint, marginTop: 4 } },
+    h('div', { key: 'tip', style: { ...S.type.hint, marginTop: 4 } },
       '按住拖动调整叠放；眼睛只影响这里的预览，不改导出，「移出」才改保留清单'),
   ])
 }

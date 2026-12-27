@@ -373,13 +373,13 @@ export function SpriteTaskView(props) {
 
   const badge = (label, color) => h('span', {
     key: 'badge-' + label,
-    style: { display: 'inline-flex', alignItems: 'center', padding: '2px 7px', border: S.borderWidth + ' solid ' + color, borderRadius: 999, color, fontSize: S.fontXs, lineHeight: S.lhTight, whiteSpace: 'nowrap' },
+    style: { display: 'inline-flex', alignItems: 'center', padding: '2px 7px', border: S.borderWidth + ' solid ' + color, borderRadius: 999, ...S.type.label, color, whiteSpace: 'nowrap' },
   }, label)
 
   if (frames.length === 0) {
     return h('div', { style: S.detail, 'data-probe': 'sprite-task-view' }, [
-      h('div', { key: 't', style: { fontSize: S.fontTitle, fontWeight: S.weightMedium } }, detail.title || taskId),
-      h('div', { key: 'e', style: S.hint }, '这个精灵没有帧数据，无法确认或导出。'),
+      h('div', { key: 't', style: S.type.pageTitle }, detail.title || taskId),
+      h('div', { key: 'e', style: S.type.hint }, '这个精灵没有帧数据，无法确认或导出。'),
     ])
   }
 
@@ -398,7 +398,7 @@ export function SpriteTaskView(props) {
   const historyImage = historyActive ? frameImage(api, historyViewFrame, historyPickEntry.index) : ''
   const currentImage = frame ? frameImage(api, frame, safeAt) : ''
   const comparePane = (key, src, heading, probe) => h('div', { key, style: { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3, minWidth: 0, width: '100%' } }, [
-    h('div', { key: 'h', style: { ...S.hint, color: S.text, textAlign: 'center', fontWeight: S.weightMedium } }, heading),
+    h('div', { key: 'h', style: { ...S.type.bodyStrong, textAlign: 'center' } }, heading),
     h('img', { key: 'i', src, alt: heading, draggable: false, 'data-probe': probe, style: { width: '100%', height: 300, objectFit: 'contain', display: 'block', background: S.checkerSmall, borderRadius: S.radiusSm, imageRendering: 'pixelated' } }),
   ])
   const compareBody = compareMode === 'side'
@@ -408,7 +408,7 @@ export function SpriteTaskView(props) {
     ])
     : compareMode === 'overlay'
       ? h('div', { key: 'compare-overlay', 'data-probe': 'sprite-compare-overlay', style: { width: '100%', display: 'flex', flexDirection: 'column', gap: 4 } }, [
-        h('div', { key: 'h', style: { ...S.hint, textAlign: 'center' } }, '叠加：历史 R' + String(historyPickEntry.revision) + ' ↔ 当前 v' + String(sprite.version || '?') + ' · 历史透明度 ' + compareOverlayOpacity + '%'),
+        h('div', { key: 'h', style: { ...S.type.hint, textAlign: 'center' } }, '叠加：历史 R' + String(historyPickEntry.revision) + ' ↔ 当前 v' + String(sprite.version || '?') + ' · 历史透明度 ' + compareOverlayOpacity + '%'),
         h('div', { key: 'stack', style: { position: 'relative', width: '100%', height: 300, borderRadius: S.radiusSm, overflow: 'hidden', background: S.checkerSmall } }, [
           h('img', { key: 'current', src: currentImage, alt: '当前帧', draggable: false, 'data-probe': 'sprite-compare-current-image', style: { position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', objectFit: 'contain', imageRendering: 'pixelated' } }),
           h('img', { key: 'history', src: historyImage, alt: '历史帧叠加', draggable: false, 'data-probe': 'sprite-compare-history-image', style: { position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', objectFit: 'contain', imageRendering: 'pixelated', opacity: compareOverlayOpacity / 100 } }),
@@ -417,10 +417,10 @@ export function SpriteTaskView(props) {
       : compareMode === 'diff'
         ? diffState && diffState.url
           ? h('div', { key: 'compare-diff', 'data-probe': 'sprite-compare-diff', style: { width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 } }, [
-            h('div', { key: 'h', style: { ...S.hint, textAlign: 'center' } }, '差异像素 ' + String(diffState.changed) + ' / ' + String(diffState.total) + '（' + (diffState.total ? (diffState.changed * 100 / diffState.total).toFixed(2) : '0.00') + '%） · 红色 = 改动，淡色 = 未变'),
+            h('div', { key: 'h', style: { ...S.type.hint, textAlign: 'center' } }, '差异像素 ' + String(diffState.changed) + ' / ' + String(diffState.total) + '（' + (diffState.total ? (diffState.changed * 100 / diffState.total).toFixed(2) : '0.00') + '%） · 红色 = 改动，淡色 = 未变'),
             h('img', { key: 'i', src: diffState.url, alt: '历史帧与当前帧像素差异', draggable: false, 'data-probe': 'sprite-compare-diff-image', style: { width: '100%', height: 300, objectFit: 'contain', display: 'block', background: S.checkerSmall, imageRendering: 'pixelated' } }),
           ])
-          : h('div', { key: 'compare-diff-wait', 'data-probe': 'sprite-compare-diff-status', style: { ...S.hint, textAlign: 'center' } }, diffState && diffState.error ? '差异计算失败：' + diffState.error : '计算像素差异中…')
+          : h('div', { key: 'compare-diff-wait', 'data-probe': 'sprite-compare-diff-status', style: { ...S.type.hint, textAlign: 'center' } }, diffState && diffState.error ? '差异计算失败：' + diffState.error : '计算像素差异中…')
         : null
   const stage = h('div', {
     key: 'stage', 'data-probe': 'sprite-stage',
@@ -443,7 +443,7 @@ export function SpriteTaskView(props) {
       : null,
     h('img', { key: 'current', src: frameImage(api, viewFrame, safeAt), alt: (historyActive ? '精灵历史帧 ' : '精灵第 ') + safeAt + ' 帧', draggable: false, 'data-probe': 'sprite-task-frame-image', style: { gridArea: '1 / 1', maxWidth: '100%', maxHeight: 400, display: 'block', position: 'relative', zIndex: 1 } }),
     viewFrame.exists === false || !viewFrame.abs ? h('div', { key: 'missing', style: { gridArea: '1 / 1', color: S.danger, zIndex: 3 } }, '帧文件不存在：' + String(viewFrame.assetId || '')) : null,
-    stageHovered && canInspect ? h('div', { key: 'zoom-hint', style: { position: 'absolute', right: 10, bottom: 10, zIndex: 4, pointerEvents: 'none', padding: '3px 8px', borderRadius: 999, background: S.float, color: S.text, fontSize: S.fontSm, border: S.borderWidth + ' solid ' + S.line2 } }, '点击放大检查') : null,
+    stageHovered && canInspect ? h('div', { key: 'zoom-hint', style: { position: 'absolute', right: 10, bottom: 10, zIndex: 4, pointerEvents: 'none', padding: '3px 8px', borderRadius: 999, background: S.float, border: S.borderWidth + ' solid ' + S.line2, ...S.type.hint, color: S.text } }, '点击放大检查') : null,
   ])
 
   const frameButtons = h('div', { key: 'frames', style: { display: 'flex', gap: 6, flexWrap: 'wrap' } }, frames.map((row, i) => {
@@ -461,12 +461,12 @@ export function SpriteTaskView(props) {
     const mark = marks.join(' · ')
     return h('div', { key: 'frame-' + i, style: { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 } }, [
       h(Btn, {
-        key: 'b', variant: 'mini', selected: i === safeAt, 'data-probe': 'sprite-frame-' + i,
+        key: 'b', tone: 'quiet', size: 'sm', selected: i === safeAt, 'data-probe': 'sprite-frame-' + i,
         title: '查看第 ' + i + ' 帧' + (missing ? '（文件缺失）' : row.dirty ? '（磁盘与版本记录不一致）' : '') + (historyCount > 1 ? ' · 该帧有 ' + historyCount + ' 个版本' : ''),
         style: { width: 72, height: 72, padding: 3, borderColor: missing || row.dirty ? S.danger : pending && pending.state === 'modified' ? S.warn : undefined },
         onClick: () => { setPlaying(false); setHistoryPick(null); setZoomIndex(-1); setAt(i) },
       }, [h('img', { key: 'img', src: frameImage(api, row, i), alt: '第 ' + i + ' 帧缩略图', draggable: false, style: { width: 60, height: 60, objectFit: 'contain', display: 'block', background: S.checkerSmall } })]),
-      h('span', { key: 'm', style: { ...S.hint, color: missing || row.dirty ? S.danger : i === safeAt ? S.text : S.muted, minHeight: 14 } }, String(i) + (mark ? ' · ' + mark : '')),
+      h('span', { key: 'm', style: { ...S.type.hint, color: missing || row.dirty ? S.danger : i === safeAt ? S.text : S.muted, minHeight: 14 } }, String(i) + (mark ? ' · ' + mark : '')),
     ])
   }))
 
@@ -477,63 +477,63 @@ export function SpriteTaskView(props) {
       onHandoff: () => { void copyHandoff() },
       dotColor: (status, sx) => status === 'done' ? sx.ok : status === 'blocked' || status === 'expired' ? sx.warn : sx.muted,
     }),
-    message ? h('div', { key: 'msg', 'data-probe': 'sprite-message', style: { ...S.hint, color: tone === 'ok' ? S.ok : tone === 'danger' ? S.danger : S.muted } }, message) : null,
+    message ? h('div', { key: 'msg', 'data-probe': 'sprite-message', style: { ...S.type.hint, color: tone === 'ok' ? S.ok : tone === 'danger' ? S.danger : S.muted } }, message) : null,
     h(StageSection, stageProps('input'), h('div', { key: 'input-body', style: { display: 'flex', flexDirection: 'column', gap: S.space8 } }, [
       h(Tip, { key: 'spec-tip', S, text: '规格契约：画布 / fps / 帧数 / loop / 锚点相同才算同一变体的新版本；修改这些字段应派生新变体和新任务。' },
-        h('span', { 'data-probe': 'sprite-spec', style: { ...S.hint, cursor: 'help', borderBottom: S.borderWidth + ' dashed ' + S.line3, alignSelf: 'flex-start' } }, '规格：' + specText)),
-      h('div', { key: 'meta', style: S.hint }, '当前 v' + String(sprite.version || '?') + ' · 已看 ' + seenCount + '/' + frames.length + ' · 精灵 ' + String(sprite.assetId || '')),
+        h('span', { 'data-probe': 'sprite-spec', style: { ...S.type.hint, cursor: 'help', borderBottom: S.borderWidth + ' dashed ' + S.line3, alignSelf: 'flex-start' } }, '规格：' + specText)),
+      h('div', { key: 'meta', style: S.type.hint }, '当前 v' + String(sprite.version || '?') + ' · 已看 ' + seenCount + '/' + frames.length + ' · 精灵 ' + String(sprite.assetId || '')),
     ])),
     h(StageSection, stageProps('layers'), h('div', { key: 'layers-body', style: { display: 'flex', flexDirection: 'column', gap: S.space8 } }, [
     pendingEdits.length ? h('div', {
       key: 'pending-banner', 'data-probe': 'sprite-pending-banner',
-      style: { display: 'flex', alignItems: 'center', gap: S.space8, flexWrap: 'wrap', padding: '6px 8px', border: S.borderWidth + ' solid ' + (pendingModified.length ? S.warn : S.line2), borderRadius: S.radiusSm, background: S.card, color: pendingModified.length ? S.warn : S.muted, fontSize: S.fontSm },
+      style: { display: 'flex', alignItems: 'center', gap: S.space8, flexWrap: 'wrap', padding: '6px 8px', border: S.borderWidth + ' solid ' + (pendingModified.length ? S.warn : S.line2), borderRadius: S.radiusSm, background: S.card, ...S.type.body, color: pendingModified.length ? S.warn : S.muted },
     }, [
       h('span', { key: 'txt', style: { flex: '1 1 auto' } }, pendingModified.length
         ? ('待保存：' + pendingModified.map((item) => '第 ' + (Number(item.frameIndex) + 1) + ' 帧（index ' + item.frameIndex + '）').join('、') + ' 的 workbench 工作副本已修改，尚未成为正式新版本；当前仍为 v' + String(sprite.version || '?') + '。')
         : pendingOpened.length
           ? ('编辑中：' + pendingOpened.map((item) => '第 ' + (Number(item.frameIndex) + 1) + ' 帧（index ' + item.frameIndex + '）').join('、') + ' 的编辑器已打开，尚无修改。')
           : ('工作副本丢失：' + pendingMissing.map((item) => '第 ' + (Number(item.frameIndex) + 1) + ' 帧').join('、'))),
-      ...pendingEdits.map((item) => h(Btn, { key: 'loc-' + item.frameIndex, variant: 'mini', 'data-probe': 'sprite-pending-locate-' + item.frameIndex, onClick: () => { setPlaying(false); setHistoryPick(null); setZoomIndex(-1); setAt(Number(item.frameIndex)) } }, '定位 #' + item.frameIndex)),
+      ...pendingEdits.map((item) => h(Btn, { key: 'loc-' + item.frameIndex, tone: 'quiet', size: 'sm', 'data-probe': 'sprite-pending-locate-' + item.frameIndex, onClick: () => { setPlaying(false); setHistoryPick(null); setZoomIndex(-1); setAt(Number(item.frameIndex)) } }, '定位 #' + item.frameIndex)),
     ].filter(Boolean)) : null,
     historyActive ? h('div', {
       key: 'history-banner', 'data-probe': 'sprite-history-banner',
-      style: { display: 'flex', alignItems: 'center', gap: S.space8, flexWrap: 'wrap', padding: '6px 8px', border: S.borderWidth + ' solid ' + S.accent, borderRadius: S.radiusSm, background: S.float, color: S.text, fontSize: S.fontSm },
+      style: { display: 'flex', alignItems: 'center', gap: S.space8, flexWrap: 'wrap', padding: '6px 8px', border: S.borderWidth + ' solid ' + S.accent, borderRadius: S.radiusSm, background: S.float, ...S.type.body },
     }, [
       h('span', { key: 'txt', style: { flex: '1 1 auto' } }, '历史回看：第 ' + (Number(viewFrame.index) + 1) + ' 帧 · R' + String(historyPickEntry.revision) + ' · 来自 sprite v' + String(historyPickEntry.introducedInSpriteVersion) + '（sha ' + String(historyPickEntry.sha256).slice(0, 12) + '…）。当前正式版本仍是 v' + String(sprite.version || '?') + '；此处只读，可用这一版生成新版本。'),
-      h(Btn, { key: 'restore', variant: 'primary', disabled: busy !== '', 'data-probe': 'sprite-history-restore', onClick: () => { void onRestoreHistory() } }, busy === 'historyrestore' ? '生成中…' : '用这一版生成新版本'),
-      h(Btn, { key: 'back', variant: 'mini', 'data-probe': 'sprite-history-back', onClick: clearHistoryView }, '返回当前'),
+      h(Btn, { key: 'restore', tone: 'primary', size: 'md', disabled: busy !== '', 'data-probe': 'sprite-history-restore', onClick: () => { void onRestoreHistory() } }, busy === 'historyrestore' ? '生成中…' : '用这一版生成新版本'),
+      h(Btn, { key: 'back', tone: 'quiet', size: 'sm', 'data-probe': 'sprite-history-back', onClick: clearHistoryView }, '返回当前'),
     ]) : null,
     historyActive ? h('div', { key: 'compare-bar', 'data-probe': 'sprite-compare-bar', style: { display: 'flex', alignItems: 'center', gap: S.space8, flexWrap: 'wrap' } }, [
-      h('span', { key: 'label', style: S.hint }, '与当前对比'),
+      h('span', { key: 'label', style: S.type.hint }, '与当前对比'),
       h('span', { key: 'modes', 'data-probe': 'sprite-compare-modes' }, h(Segmented, {
         S, value: compareMode, label: '历史帧对比方式',
         options: [{ value: 'single', label: '仅历史' }, { value: 'side', label: '并排' }, { value: 'overlay', label: '叠加' }, { value: 'diff', label: '差异' }],
         onChange: (value) => setCompareMode(String(value)),
       })),
       compareMode === 'overlay' ? h('span', { key: 'opacity', style: { display: 'inline-flex', alignItems: 'center', gap: 6 } }, [
-        h('span', { key: 'ol', style: S.hint }, '历史透明度'),
+        h('span', { key: 'ol', style: S.type.hint }, '历史透明度'),
         h(Range, {
           key: 'range', min: 0, max: 100, step: 5, value: compareOverlayOpacity, label: '历史帧叠加透明度',
           'data-probe': 'sprite-compare-opacity', onChange: setCompareOverlayOpacity, style: { width: 110, accentColor: S.accent },
         }),
-        h('span', { key: 'ov', style: { ...S.hint, minWidth: 34 } }, compareOverlayOpacity + '%'),
+        h('span', { key: 'ov', style: { ...S.type.hint, minWidth: 34 } }, compareOverlayOpacity + '%'),
       ]) : null,
     ].filter(Boolean)) : null,
     h('div', { key: 'viewer', style: { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 220px', gap: S.space12, alignItems: 'start' } }, [
       h('div', { key: 'left', style: { display: 'flex', flexDirection: 'column', gap: S.space8, minWidth: 0 } }, [
         stage,
         h('div', { key: 'controls', style: { ...S.actions, alignItems: 'center' } }, [
-          h(Btn, { key: 'play', variant: 'mini', 'data-probe': 'sprite-play', onClick: () => { setHistoryPick(null); if (!playing && safeAt === frames.length - 1) setAt(0); setPlaying(!playing) } }, playing ? '暂停' : '播放'),
-          h(Btn, { key: 'prev', variant: 'mini', 'data-probe': 'sprite-prev', onClick: () => { setPlaying(false); setHistoryPick(null); setAt((safeAt - 1 + frames.length) % frames.length) } }, '上一帧'),
-          h(Btn, { key: 'next', variant: 'mini', 'data-probe': 'sprite-next', onClick: () => { setPlaying(false); setHistoryPick(null); setAt((safeAt + 1) % frames.length) } }, '下一帧'),
-          h('span', { key: 'preview-label', style: S.hint }, '预览'),
+          h(Btn, { key: 'play', tone: 'quiet', size: 'sm', 'data-probe': 'sprite-play', onClick: () => { setHistoryPick(null); if (!playing && safeAt === frames.length - 1) setAt(0); setPlaying(!playing) } }, playing ? '暂停' : '播放'),
+          h(Btn, { key: 'prev', tone: 'quiet', size: 'sm', 'data-probe': 'sprite-prev', onClick: () => { setPlaying(false); setHistoryPick(null); setAt((safeAt - 1 + frames.length) % frames.length) } }, '上一帧'),
+          h(Btn, { key: 'next', tone: 'quiet', size: 'sm', 'data-probe': 'sprite-next', onClick: () => { setPlaying(false); setHistoryPick(null); setAt((safeAt + 1) % frames.length) } }, '下一帧'),
+          h('span', { key: 'preview-label', style: S.type.hint }, '预览'),
           h('span', { key: 'preview-mode', 'data-probe': 'sprite-preview-mode' }, h(Select, {
             S, value: previewMode,
             options: [{ value: 'contract', label: '按资产设定' }, { value: 'loop', label: '循环预览' }, { value: 'once', label: '单次预览' }],
             onChange: (value) => setPreviewMode(String(value || 'contract')),
             style: { width: 100 },
           })),
-          h('span', { key: 'speed-label', style: S.hint }, '速度'),
+          h('span', { key: 'speed-label', style: S.type.hint }, '速度'),
           h('span', { key: 'preview-speed', 'data-probe': 'sprite-preview-speed' }, h(Select, {
             S, value: previewSpeed,
             options: [{ value: '0.25', label: '0.25×' }, { value: '0.5', label: '0.5×' }, { value: '1', label: '1×' }, { value: '2', label: '2×' }],
@@ -541,90 +541,90 @@ export function SpriteTaskView(props) {
             style: { width: 70 },
           })),
           h(Tip, { key: 'onion-tip', S, text: '洋葱皮：把上一帧半透明叠在当前帧上，方便检查动作和位置有没有跳；右侧可调不透明度。' },
-            h(Btn, { key: 'onion', variant: 'mini', selected: onion, 'data-probe': 'sprite-onion', onClick: () => setOnion(!onion) }, '洋葱皮')),
-          h('span', { key: 'onion-label', style: S.hint }, '上一帧'),
+            h(Btn, { key: 'onion', tone: 'quiet', size: 'sm', selected: onion, 'data-probe': 'sprite-onion', onClick: () => setOnion(!onion) }, '洋葱皮')),
+          h('span', { key: 'onion-label', style: S.type.hint }, '上一帧'),
           h(Select, { key: 'opacity', S, options: [{ value: '0.2', label: '20%' }, { value: '0.35', label: '35%' }, { value: '0.5', label: '50%' }, { value: '0.75', label: '75%' }], value: onionOpacity, onChange: (value) => setOnionOpacity(String(value || '0.35')), style: { width: 74 } }),
-          h('span', { key: 'at', style: { ...S.hint, marginLeft: 'auto' } }, '帧 ' + (safeAt + 1) + ' / ' + frames.length),
+          h('span', { key: 'at', style: { ...S.type.hint, marginLeft: 'auto' } }, '帧 ' + (safeAt + 1) + ' / ' + frames.length),
         ]),
         previewDiffers || playbackSpeed !== 1 ? h('div', {
           key: 'preview-note', 'data-probe': 'sprite-preview-note',
-          style: { ...S.hint, color: S.warn, lineHeight: S.lhBody },
+          style: { ...S.type.hint, color: S.warn, lineHeight: S.lhBody },
         }, '预览：' + (loop ? '循环' : '单次') + (playbackSpeed !== 1 ? ' · ' + previewSpeed + '×' : '') + '（仅观察，不改变资产契约；确认/导出仍按资产设定 ' + (assetLoop ? '循环' : '单次') + ' · ' + fps + ' fps）') : null,
-        h('div', { key: 'frame-title', style: { fontSize: S.fontSm, fontWeight: S.weightMedium, color: S.text } }, '帧条 · 点击任意帧查看'),
+        h('div', { key: 'frame-title', style: S.type.bodyStrong }, '帧条 · 点击任意帧查看'),
         frameButtons,
       ]),
       h('div', { key: 'right', style: { borderLeft: S.borderWidth + ' solid ' + S.line, paddingLeft: S.space12, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4 } }, [
-        h('div', { key: 'ft', style: { fontSize: S.fontSm, fontWeight: S.weightMedium, color: S.text } }, (historyActive ? '历史回看 ' : '当前帧 ') + (safeAt + 1) + ' / ' + frames.length),
-        h('div', { key: 'idx', style: S.hint }, 'index ' + String(viewFrame.index) + ' · ' + String(viewFrame.w || '?') + '×' + String(viewFrame.h || '?')),
-        h('div', { key: 'sha', style: { ...S.hint, fontFamily: S.fontCode, wordBreak: 'break-all' } }, 'sha256 ' + String(viewFrame.sha256 || '—')),
-        viewFrame.assetId ? h('div', { key: 'ref', style: S.hint }, '帧资产 ' + String(viewFrame.assetId) + ' @v' + String(viewFrame.assetVersion)) : null,
-        viewFrame.exists === false || !viewFrame.abs ? h('div', { key: 'miss', style: { ...S.hint, color: S.danger } }, '帧文件不存在') : null,
-        viewFrame.dirty ? h('div', { key: 'dirty', style: { ...S.hint, color: S.danger } }, '磁盘 sha 与版本记录不一致：需要保存为新版本后才能重新确认') : null,
-        currentPending && !historyActive ? h('div', { key: 'pending-current', 'data-probe': 'sprite-pending-current', style: { ...S.hint, color: currentPending.state === 'modified' ? S.warn : S.muted } },
+        h('div', { key: 'ft', style: S.type.bodyStrong }, (historyActive ? '历史回看 ' : '当前帧 ') + (safeAt + 1) + ' / ' + frames.length),
+        h('div', { key: 'idx', style: S.type.hint }, 'index ' + String(viewFrame.index) + ' · ' + String(viewFrame.w || '?') + '×' + String(viewFrame.h || '?')),
+        h('div', { key: 'sha', style: { ...S.type.code, wordBreak: 'break-all' } }, 'sha256 ' + String(viewFrame.sha256 || '—')),
+        viewFrame.assetId ? h('div', { key: 'ref', style: S.type.hint }, '帧资产 ' + String(viewFrame.assetId) + ' @v' + String(viewFrame.assetVersion)) : null,
+        viewFrame.exists === false || !viewFrame.abs ? h('div', { key: 'miss', style: { ...S.type.hint, color: S.danger } }, '帧文件不存在') : null,
+        viewFrame.dirty ? h('div', { key: 'dirty', style: { ...S.type.hint, color: S.danger } }, '磁盘 sha 与版本记录不一致：需要保存为新版本后才能重新确认') : null,
+        currentPending && !historyActive ? h('div', { key: 'pending-current', 'data-probe': 'sprite-pending-current', style: { ...S.type.hint, color: currentPending.state === 'modified' ? S.warn : S.muted } },
           currentPending.state === 'modified' ? '工作副本已修改 · 待保存为新版本'
             : currentPending.state === 'opened' ? '工作副本已打开 · 尚无修改'
               : '工作副本丢失，需重新打开') : null,
-        h('div', { key: 'ver', style: { ...S.hint, marginTop: 8 } }, '当前确认的版本 digest：'),
-        h('div', { key: 'dg', style: { ...S.hint, fontFamily: S.fontCode, wordBreak: 'break-all' } }, String(sprite.digest || '')),
-        h('div', { key: 'ver-note', style: S.hint }, decision ? '确认人 ' + String(decision.by || '') + ' · ' + (decision.at ? fmtTime(decision.at) : '') : '当前版本尚未确认'),
+        h('div', { key: 'ver', style: { ...S.type.hint, marginTop: 8 } }, '当前确认的版本 digest：'),
+        h('div', { key: 'dg', style: { ...S.type.code, wordBreak: 'break-all' } }, String(sprite.digest || '')),
+        h('div', { key: 'ver-note', style: S.type.hint }, decision ? '确认人 ' + String(decision.by || '') + ' · ' + (decision.at ? fmtTime(decision.at) : '') : '当前版本尚未确认'),
         h('div', { key: 'history-box', 'data-probe': 'sprite-frame-history', style: { marginTop: 10, paddingTop: 8, borderTop: S.borderWidth + ' solid ' + S.line, display: 'flex', flexDirection: 'column', gap: 4 } }, [
-          h('div', { key: 'ht', style: { fontSize: S.fontSm, fontWeight: S.weightMedium, color: S.text } }, '这一帧的版本（' + frameHistory.length + '）'),
+          h('div', { key: 'ht', style: S.type.bodyStrong }, '这一帧的版本（' + frameHistory.length + '）'),
           ...frameHistory.slice().reverse().map((item) => {
             const viewing = historyActive && Number(historyPickEntry.revision) === Number(item.revision)
             const sameContent = item.repeatsRevision ? ' · 内容同 R' + String(item.repeatsRevision) : ''
             return h(Btn, {
-              key: 'hist-' + item.revision, variant: 'mini', selected: viewing, 'data-probe': 'sprite-history-item-' + item.revision,
+              key: 'hist-' + item.revision, tone: 'quiet', size: 'sm', selected: viewing, 'data-probe': 'sprite-history-item-' + item.revision,
               title: '查看第 ' + String(frame.index) + ' 帧历史版本 R' + String(item.revision) + (item.isCurrent ? '（当前）' : '（只读）'),
-              style: { width: '100%', height: 'auto', display: 'flex', alignItems: 'flex-start', justifyContent: 'flex-start', gap: 6, padding: '4px 5px', whiteSpace: 'normal', textAlign: 'left', fontWeight: 'normal' },
+              style: { width: '100%', height: 'auto', display: 'flex', alignItems: 'flex-start', justifyContent: 'flex-start', gap: 6, padding: '4px 5px', whiteSpace: 'normal', textAlign: 'left' },
               onClick: () => onPickHistory(item),
             }, [
               h('span', { key: 'thumb', style: { width: 30, height: 30, flex: '0 0 auto', display: 'grid', placeItems: 'center', background: S.checkerSmall, borderRadius: S.radiusSm } }, h('img', { src: frameImage(api, item, item.index), alt: '', draggable: false, style: { maxWidth: '100%', maxHeight: '100%', display: 'block' } })),
               h('span', { key: 'lines', style: { display: 'flex', flexDirection: 'column', gap: 1, minWidth: 0, flex: '1 1 auto' } }, [
-                h('span', { key: 'top', style: { fontSize: S.fontSm, color: S.text, fontWeight: S.weightMedium } }, 'R' + String(item.revision) + (item.isCurrent ? ' · 当前' : '') + ' · sprite v' + String(item.introducedInSpriteVersion)),
-                h('span', { key: 'src', style: { ...S.hint, fontSize: S.fontXs } }, historySourceLabel(item) + (item.createdAt ? ' · ' + fmtTime(item.createdAt) : '') + sameContent),
-                h('span', { key: 'sha', style: { ...S.hint, fontFamily: S.fontCode, fontSize: S.fontXs, wordBreak: 'break-all' } }, String(item.sha256).slice(0, 12) + '… · ' + String(item.assetId) + '@v' + String(item.assetVersion)),
+                h('span', { key: 'top', style: S.type.bodyStrong }, 'R' + String(item.revision) + (item.isCurrent ? ' · 当前' : '') + ' · sprite v' + String(item.introducedInSpriteVersion)),
+                h('span', { key: 'src', style: S.type.hint }, historySourceLabel(item) + (item.createdAt ? ' · ' + fmtTime(item.createdAt) : '') + sameContent),
+                h('span', { key: 'sha', style: { ...S.type.code, wordBreak: 'break-all' } }, String(item.sha256).slice(0, 12) + '… · ' + String(item.assetId) + '@v' + String(item.assetVersion)),
               ]),
             ])
           }),
         ]),
         historyActive
-          ? h('div', { key: 'history-readonly', style: { ...S.hint, marginTop: 10, paddingTop: 8, borderTop: S.borderWidth + ' solid ' + S.line } }, '历史回看只读；返回当前后才能继续编辑、确认或导出。')
+          ? h('div', { key: 'history-readonly', style: { ...S.type.hint, marginTop: 10, paddingTop: 8, borderTop: S.borderWidth + ' solid ' + S.line } }, '历史回看只读；返回当前后才能继续编辑、确认或导出。')
           : h('div', { key: 'edit-box', style: { marginTop: 10, paddingTop: 8, borderTop: S.borderWidth + ' solid ' + S.line, display: 'flex', flexDirection: 'column', gap: 4 } }, [
-          h('div', { key: 'et', style: { fontSize: S.fontSm, fontWeight: S.weightMedium, color: S.text } }, '外部编辑这一帧'),
-          h('div', { key: 'eh', style: S.hint }, '只编辑 workbench 工作副本；保存会生成新 sprite 版本。'),
+          h('div', { key: 'et', style: S.type.bodyStrong }, '外部编辑这一帧'),
+          h('div', { key: 'eh', style: S.type.hint }, '只编辑 workbench 工作副本；保存会生成新 sprite 版本。'),
           h('div', { key: 'ea', style: { ...S.actions, marginTop: 2 } }, [
-            h(Btn, { key: 'open', variant: 'mini', disabled: busy !== '', 'data-probe': 'sprite-edit-open', onClick: () => { void onOpenFrameEditor() } }, busy === 'editopen' ? '打开中…' : '用编辑器打开'),
-            h(Btn, { key: 'save', variant: currentPending && currentPending.state === 'modified' ? 'default' : 'mini', disabled: busy !== '' || !currentPending || currentPending.state !== 'modified', 'data-probe': 'sprite-edit-save', onClick: () => { void onSaveFrameVersion() } }, busy === 'editsave' ? '保存中…' : '保存为新版本'),
-            currentPending ? h(Btn, { key: 'discard', variant: 'mini', disabled: busy !== '', 'data-probe': 'sprite-edit-discard', onClick: () => { void onDiscardFrameEdit() } }, busy === 'editdiscard' ? '丢弃中…' : '丢弃') : null,
+            h(Btn, { key: 'open', tone: 'quiet', size: 'sm', disabled: busy !== '', 'data-probe': 'sprite-edit-open', onClick: () => { void onOpenFrameEditor() } }, busy === 'editopen' ? '打开中…' : '用编辑器打开'),
+            h(Btn, { key: 'save', tone: 'quiet', size: currentPending && currentPending.state === 'modified' ? 'md' : 'sm', disabled: busy !== '' || !currentPending || currentPending.state !== 'modified', 'data-probe': 'sprite-edit-save', onClick: () => { void onSaveFrameVersion() } }, busy === 'editsave' ? '保存中…' : '保存为新版本'),
+            currentPending ? h(Btn, { key: 'discard', tone: 'quiet', size: 'sm', disabled: busy !== '', 'data-probe': 'sprite-edit-discard', onClick: () => { void onDiscardFrameEdit() } }, busy === 'editdiscard' ? '丢弃中…' : '丢弃') : null,
           ]),
         ]),
       ]),
     ]),
     ])),
     h(StageSection, stageProps('confirm'), h('div', { key: 'confirm-body', style: { display: 'flex', flexDirection: 'column', gap: S.space8 } }, [
-      h('div', { key: 'state', style: { ...S.hint, color: confirmed ? S.ok : spriteDecisions.length ? S.warn : S.muted } },
+      h('div', { key: 'state', style: { ...S.type.hint, color: confirmed ? S.ok : spriteDecisions.length ? S.warn : S.muted } },
         confirmed ? '已确认 ' + (decision ? decision.id : '') + ' · digest ' + String((detail.confirm && detail.confirm.digest) || '').slice(0, 20) + '…' : (spriteDecisions.length ? '确认已过期：请重新确认这版' : '未确认：确认后才能导出')),
-      decision ? h('div', { key: 'meta', style: { ...S.hint, lineHeight: S.lhBody } }, [decision.by || '', decision.at ? fmtTime(decision.at) : '', decision.note ? '依据：' + decision.note : ''].filter(Boolean).join(' · ')) : null,
+      decision ? h('div', { key: 'meta', style: { ...S.type.hint, lineHeight: S.lhBody } }, [decision.by || '', decision.at ? fmtTime(decision.at) : '', decision.note ? '依据：' + decision.note : ''].filter(Boolean).join(' · ')) : null,
       h('div', { key: 'row', style: S.actions }, [
-        h(Btn, { key: 'confirm', variant: confirmed ? 'default' : 'primary', disabled: historyActive || busy !== '' || confirmed, 'data-probe': 'sprite-task-confirm', onClick: () => { void onConfirm() } }, busy === 'confirm' ? '确认中…' : (confirmed ? '已确认' : '确认这版')),
+        h(Btn, { key: 'confirm', tone: confirmed ? 'quiet' : 'primary', size: 'md', disabled: historyActive || busy !== '' || confirmed, 'data-probe': 'sprite-task-confirm', onClick: () => { void onConfirm() } }, busy === 'confirm' ? '确认中…' : (confirmed ? '已确认' : '确认这版')),
       ]),
     ])),
     h(StageSection, stageProps('export'), h('div', { key: 'export-body', style: { display: 'flex', flexDirection: 'column', gap: S.space8 } }, [
       h('div', { key: 'row', style: { ...S.actions, alignItems: 'center' } }, [
         caps.length <= 1
-          ? h('span', { key: 'cap-label', style: S.hint }, activeCap ? '导出能力：' + activeCap : '未注册 sprite-export 能力')
+          ? h('span', { key: 'cap-label', style: S.type.hint }, activeCap ? '导出能力：' + activeCap : '未注册 sprite-export 能力')
           : h(Select, { key: 'cap', S, options: caps.map((entry) => ({ value: entry.name, label: entry.label || entry.name })), value: activeCap, onChange: (value) => setCapability(String(value || '')), style: { width: 150 } }),
-        h(Btn, { key: 'export', variant: 'default', disabled: historyActive || busy !== '' || !confirmed || !activeCap, 'data-probe': 'sprite-task-export', onClick: () => { void onExport() } }, busy === 'export' ? '导出中…' : '导出…'),
+        h(Btn, { key: 'export', tone: 'quiet', size: 'md', disabled: historyActive || busy !== '' || !confirmed || !activeCap, 'data-probe': 'sprite-task-export', onClick: () => { void onExport() } }, busy === 'export' ? '导出中…' : '导出…'),
       ]),
-      h('div', { key: 'facts', style: S.hint }, '导出：' + (selectedExport ? selectedExport.id + (exportCurrent ? ' · 当前有效' : ' · 已过期') : '—') + (selectedExport && selectedExport.fileCount != null ? ' · 文件 ' + String(selectedExport.fileCount) : '')),
+      h('div', { key: 'facts', style: S.type.hint }, '导出：' + (selectedExport ? selectedExport.id + (exportCurrent ? ' · 当前有效' : ' · 已过期') : '—') + (selectedExport && selectedExport.fileCount != null ? ' · 文件 ' + String(selectedExport.fileCount) : '')),
       h(ExportHistoryPanel, { key: 'export-history-panel', S, api, workspaceDir: props.workspaceDir, exports, selectedExportId, onSelect: setSelectedExportId, confirmed, confirmDigest: detail.confirm && detail.confirm.digest, delivers }),
     ])),
     h(StageSection, stageProps('deliver'), h('div', { key: 'deliver-body', style: { display: 'flex', flexDirection: 'column', gap: S.space8 } }, [
       h('div', { key: 'row', style: { ...S.actions, alignItems: 'center' } }, [
-        h(Btn, { key: 'deliver', variant: 'default', disabled: historyActive || busy !== '' || !exportCurrent || deliveredCurrent, 'data-probe': 'sprite-task-deliver', onClick: () => { void onDeliver() } }, busy === 'deliver' ? '交付中…' : (deliveredCurrent ? '已交付' : '交付')),
+        h(Btn, { key: 'deliver', tone: 'quiet', size: 'md', disabled: historyActive || busy !== '' || !exportCurrent || deliveredCurrent, 'data-probe': 'sprite-task-deliver', onClick: () => { void onDeliver() } }, busy === 'deliver' ? '交付中…' : (deliveredCurrent ? '已交付' : '交付')),
         h(ExportDirControl, { key: 'exportdir-control', S, api, session, taskId, workspaceDir: props.workspaceDir, exportId: selectedExport ? selectedExport.id : '', exportCurrent, onDone: reload }),
       ]),
-      h('div', { key: 'facts', style: S.hint }, '交付：' + (selectedDeliver ? selectedDeliver.id : '—') + (selectedDeliver && selectedDeliver.dir ? ' · ' + String(selectedDeliver.dir) : '') + (deliveredCurrent ? ' · 当前交付有效' : '')),
+      h('div', { key: 'facts', style: S.type.hint }, '交付：' + (selectedDeliver ? selectedDeliver.id : '—') + (selectedDeliver && selectedDeliver.dir ? ' · ' + String(selectedDeliver.dir) : '') + (deliveredCurrent ? ' · 当前交付有效' : '')),
       h(ExportDirHistory, { key: 'export-dir-history', S, api, records: detail.fileExports || [] }),
     ])),
     zoomFrame ? h(Lightbox, {

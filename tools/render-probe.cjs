@@ -264,6 +264,121 @@ const cases = [
     S: styles, session: 'probe-session', taskId: 't-probe', detail: probeSpriteDetail,
     api: { post: async () => ({}), image: () => '' }, workspaceDir: '/tmp/ws', reload: async () => {}, copyText: async () => true,
   }],
+  ['AudioTaskView(round)', api.AudioTaskView, {
+    S: styles, session: 'probe-session', taskId: 't-audio', workspaceDir: '/tmp/ws',
+    api: { post: async () => ({}), keep: async () => ({ keeps: [] }), image: () => '' },
+    reload: async () => {}, copyText: async () => true,
+    detail: {
+      title: '音频探针', deliverableKind: 'audio', inputs: [], keeps: [], decisions: [],
+      confirm: { confirmed: false, digest: '', decision: null },
+      capabilities: [{ name: 'voice-assemble', capabilityKind: 'audio-op', label: '台词拼装', paramsHint: { files: 'paths[]' } }],
+      progress: {
+        total: 5, doneCount: 1, stateLabel: '待选择', next: { id: 'layers', label: '选择音频' },
+        steps: [
+          { id: 'input', label: '输入', status: 'done', statusLabel: '直接产出' },
+          { id: 'layers', label: '轮次', status: 'pending', statusLabel: '待选择' },
+          { id: 'confirm', label: '确认', status: 'pending', statusLabel: '待确认' },
+          { id: 'export', label: '导出', status: 'pending', statusLabel: '待导出' },
+          { id: 'deliver', label: '交付', status: 'pending', statusLabel: '待交付' },
+        ],
+      },
+      stages: [
+        { id: 'input', status: 'pending', results: [] },
+        { id: 'layers', status: 'done', results: [{
+          id: 'sr-0001', op: 'audio-op', kind: 'audio', capability: 'voice-assemble', createdAt: '2026-12-17T00:00:00.000Z',
+          context: {
+            title: '第 1 句 · 候选', note: '台词：这是一段很长的试听说明，用于验证文字弹窗入口。', fields: [{ label: '目标语气', value: '自然、略快' }],
+            refs: [{ kind: 'asset', assetId: 'as-0001', version: 1, label: '参考声线', exists: true, abs: '/tmp/ws/assets/as-0001/v1.wav', sha256: 'refsha', durationMs: 800, sampleRate: 16000, channels: 1, name: '参考声线' }],
+          },
+          audios: [{
+            index: 0, name: 'final', label: '候选', group: 's01', durationMs: 2450, sampleRate: 16000, channels: 1,
+            codec: 'pcm_s16le', bitsPerSample: 16, bytes: 123, sha256: 'abc', actualSha256: 'abc',
+            abs: '/tmp/ws/tasks/t-audio/audio/sr-0001/final.wav', path: 'tasks/t-audio/audio/sr-0001/final.wav',
+            exists: true, missing: false, kept: false, warnings: ['示例告警'], note: '这是一条长说明，需弹窗看全文。',
+          }],
+        }] },
+        { id: 'export', status: 'pending', results: [] },
+        { id: 'deliver', status: 'pending', results: [] },
+      ],
+    },
+  }],
+  ['ProjectBoard', api.ProjectBoard, {
+    S: styles,
+    board: {
+      revision: 3, updatedAt: '2026-12-17T00:00:00.000Z', updatedBy: 'agent',
+      now: { id: 'pb-0001', text: '来做现在这一件', taskId: 't-037' },
+      waiting: [{ id: 'pb-0002', text: '等主人确认', taskId: 't-019' }],
+      backlog: [{ id: 'pb-0003', text: '下一件待办' }],
+      done: [{ id: 'pb-0004', text: '上一件已完成', evidence: '检查通过', completedAt: '2026-12-17T00:00:00.000Z' }],
+    },
+    onOpenTask: () => {},
+  }],
+  ['VirtualList(100 rows)', api.VirtualList, {
+    S: styles, items: Array.from({ length: 100 }, (_, i) => ({ id: 'v-' + i, text: '行 ' + i })), rowHeight: 24,
+    overscan: 2, initialViewportHeight: 96, resetKey: 'probe', renderItem: (item) => fakeReact.createElement('div', null, item.text),
+  }],
+  ['SceneCodeLayers', api.SceneCodeLayers, {
+    S: styles, frame: 12, fps: 24,
+    layers: [
+      { layerId: 'card-1', file: 'tasks/probe/scene/code/card-1.js', startFrame: 0, durationFrames: 48, params: { mask: [1, 2, 3] }, sha256: 'abcdef0123456789', problems: [], code: 'const f = args.frame;\nreturn [{type:"rect",x:0,y:0,w:10,h:10,fill:"#ffffff"}]' },
+      { layerId: 'card-2', file: 'tasks/probe/scene/code/card-2.js', startFrame: 48, durationFrames: 24, params: {}, sha256: 'fedcba9876543210', problems: ['示例代码层问题'], code: 'return []' },
+    ],
+    onSeek: () => {},
+  }],
+  ['SceneMaterialLibrary', api.SceneMaterialLibrary, {
+    S: styles, api: { post: async () => ({ ok: true, materials: [], groups: [] }) }, session: 'probe', taskId: 't-probe',
+    canvas: { w: 1920, h: 1080 }, atFrame: 0, sceneRevision: 0, disabled: false, onInserted: () => {}, layers: [], groups: [],
+  }],
+  ['SceneContentTabs', api.SceneContentTabs, {
+    S: styles, active: 'clips', onChange() {},
+    tabs: [
+      { id: 'clips', label: '片段', count: 1, content: fakeReact.createElement('div', null, 'clips') },
+      { id: 'codeLayers', label: '代码层', count: 2, warn: 1, content: fakeReact.createElement('div', null, 'code') },
+      { id: 'actors', label: '演员', count: 0, content: fakeReact.createElement('div', null, 'actors') },
+    ],
+  }],
+  ['FlowBoard', api.FlowBoard, { S: styles, api: { post: async () => ({ ok: true, flows: [] }) }, session: 'probe', onOpenTask() {} }],
+  ['TaskSearchPanel', api.TaskSearchPanel, { S: styles, open: true, query: '', kind: 'all', progress: 'all', count: 39, total: 39, onQuery() {}, onKind() {}, onProgress() {}, onClear() {}, onClose() {} }],
+  ['TaskBulkBar', api.TaskBulkBar, { S: styles, visibleCount: 39, selectedCount: 3, allSelected: false, indeterminate: true, archiveEligible: 3, restoreEligible: 0, onToggleAll() {}, onApply: async () => ({ text: '' }), onCancel() {} }],
+  ['TabStrip', api.TabStrip, { S: styles, options: [{ value: 'all', label: '全部' }, { value: 'active', label: '进行中' }], value: 'active', onChange() {} }],
+  ['RadioGroup', api.RadioGroup, { S: styles, label: '类型', options: [{ value: 'all', label: '全部' }, { value: 'scene', label: '场景' }], value: 'scene', onChange() {} }],
+  ['DisclosureButton', api.DisclosureButton, { S: styles, open: true }, '检索'],
+  ['EntryLink', api.EntryLink, { S: styles }, '资产库'],
+  ['SceneClipsPanel', api.SceneClipsPanel, {
+    S: styles, selectedId: 'clip-1', onSelect() {},
+    clips: [{ clipId: 'clip-1', assetId: 'as-1', assetVersion: 1, startFrame: 0, durationFrames: 24, asset: { alias: '示例视觉' } }],
+    audioClips: [{ clipId: 'audio-1', assetId: 'as-2', assetVersion: 1, startFrame: 4, durationFrames: 12, asset: { name: '示例音频' } }],
+  }],
+  ['SceneGroupsPanel', api.SceneGroupsPanel, {
+    S: styles,
+    groups: [{ groupId: 'shot-a', name: '开场', status: 'in_progress', statusLabel: '进行中', memberCount: 2, goal: '先给主角一个镜头', acceptance: { total: 2, passed: 1, pending: 1 } }],
+  }],
+  ['SceneActorPanel', api.SceneActorPanel, {
+    S: styles, safeFrame: 5, busy: false, onEvent() {}, lipTracks: [],
+    actors: [{ actorId: 'actor-1', name: '主角', transitions: [{ event: 'OPEN', to: 'open' }] }],
+    actorClips: [{ actorClipId: 'ac-1', actorId: 'actor-1', startFrame: 0, durationFrames: 24, trace: [], traceTransitions: [] }],
+  }],
+  ['SceneMaterialCreateDialog(create)', api.SceneMaterialCreateDialog, {
+    S: styles, api: { post: async () => ({ ok: true, materials: [], groups: [] }) }, session: 'probe', taskId: 't-probe',
+    layers: [{ layerId: 'card-1', startFrame: 0, durationFrames: 48 }, { layerId: 'card-2', startFrame: 48, durationFrames: 24 }],
+    initialLayerIds: ['card-1'], onClose() {}, onCreated() {},
+  }],
+  ['SceneMaterialCreateDialog(new-version)', api.SceneMaterialCreateDialog, {
+    S: styles, api: { post: async () => ({ ok: true, materials: [], groups: [] }) }, session: 'probe', taskId: 't-probe',
+    mode: 'new-version', materialId: 'sm-0001',
+    layers: [{ layerId: 'card-1', startFrame: 0, durationFrames: 48 }, { layerId: 'card-2', startFrame: 48, durationFrames: 24 }],
+    initialLayerIds: ['card-1', 'card-2'], onClose() {}, onCreated() {},
+  }],
+  ['SceneMaterialCreateDialog(embedded-new-version)', api.SceneMaterialCreateDialog, {
+    S: styles, api: { post: async () => ({ ok: true }) }, session: 'probe', taskId: 't-probe', embedded: true,
+    mode: 'new-version', materialId: 'sm-0001',
+    layers: [{ layerId: 'card-1', startFrame: 0, durationFrames: 48 }], initialLayerIds: ['card-1'], onClose() {}, onCreated() {},
+  }],
+  ['SpriteImportCapabilityDialog', api.SpriteImportCapabilityDialog, {
+    S: styles, api: { post: async () => ({ ok: true, record: { outputs: [] } }) }, session: 'probe',
+    open: true, capabilities: [{ name: 'fake-sprite-import', label: '假精灵导入', scope: 'workspace', scriptName: 'fake-import.mjs', paramsHint: { tag: '测试标签' } }],
+    onClose() {}, onImported() {},
+  }],
   ['SceneSettingsForm', api.SceneSettingsForm, {
     S: styles, api: { post: async () => ({}) }, session: 'probe-session', taskId: 't-probe',
     canvas: { w: 1920, h: 1080 }, fps: 24, durationFrames: 120, background: '#000000', sceneRevision: 7,

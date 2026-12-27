@@ -55,33 +55,33 @@ export function PublishDialog(props) {
     title: '导出 zip 到目录',
     onClose: props.onClose,
     footer: [
-      h('span', { key: 's', style: { ...S.hint, flex: '1 1 auto', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } },
+      h('span', { key: 's', style: { ...S.type.hint, flex: '1 1 auto', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } },
         msg !== '' ? msg : '导出包会打成一个 zip，写到你指定的目录'),
-          h(Btn, { key: 'ok', variant: 'primary', disabled: dir.trim() === '', onClick: () => { void submit() } }, '导出'),
+          h(Btn, { key: 'ok', tone: 'primary', size: 'md', disabled: dir.trim() === '', onClick: () => { void submit() } }, '导出'),
     ],
   }, [
     h('div', { key: 'd', style: { display: 'flex', flexDirection: 'column', gap: 6 } }, [
-      h('span', { key: 'l', style: S.hint }, '目标目录（绝对路径）'),
+      h('span', { key: 'l', style: S.type.label }, '目标目录（绝对路径）'),
       h(Field, { key: 'f', value: dir, placeholder: '目标目录的绝对路径（例如导出盘下的某个文件夹）', onChange: (event) => setDir(event.target.value) }),
-      h('span', { key: 'l2', style: S.hint }, 'zip 名（可留空）'),
+      h('span', { key: 'l2', style: S.type.label }, 'zip 名（可留空）'),
       h(Field, {
         key: 'f2', value: name,
         placeholder: props.taskId + '-' + (props.exportId || 'latest'),
         onChange: (event) => setName(event.target.value),
       }),
-      h('label', { key: 'pv', style: { display: 'flex', alignItems: 'center', gap: 6, fontSize: S.fontSm, color: S.text } }, [
+      h('label', { key: 'pv', style: { ...S.type.body, display: 'flex', alignItems: 'center', gap: 6 } }, [
         h(Checkbox, { key: 'c', S, checked: preview, onChange: () => setPreview(!preview) }),
         h('span', { key: 't' }, '把预览图也打进 zip（默认不带）'),
       ]),
     ]),
     result
-      ? h('div', { key: 'r', style: { ...S.hint, marginTop: 8, wordBreak: 'break-all' } }, [
+      ? h('div', { key: 'r', style: { ...S.type.hint, marginTop: 8, wordBreak: 'break-all' } }, [
         h('div', { key: 'p' }, 'zip：' + result.zip),
         h('div', { key: 'h' }, 'sha256：' + result.sha256),
         h('div', { key: 'a', style: S.actions }, [
-          h(Btn, { key: 'o', variant: 'mini', onClick: () => { void api.post('osopen', { path: result.zip, mode: 'folder' }) } }, '打开文件夹'),
+          h(Btn, { key: 'o', tone: 'quiet', size: 'sm', onClick: () => { void api.post('osopen', { path: result.zip, mode: 'folder' }) } }, '打开文件夹'),
           h(Btn, {
-            key: 'c2', variant: 'mini',
+            key: 'c2', tone: 'quiet', size: 'sm',
             onClick: () => {
               if (props.onCopy) props.onCopy('[asset-studio] 发布 ' + props.taskId + '：' + result.zip + ' · sha256 ' + result.sha256)
             },

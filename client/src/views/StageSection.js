@@ -15,16 +15,17 @@ export function StageSection(props) {
   }, [
     h('div', {
       key: 'n', title: open ? '收起' : '展开',
-      style: { ...S.stageName, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4 },
+      style: { ...S.type.sectionTitle, width: 56, flex: '0 0 56px', paddingTop: 2, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4 },
       onClick: toggle,
     }, [
       h('span', { key: 't' }, props.label),
-      h(Icon, { key: 'i', S, name: open ? 'down' : 'right', size: 14, strokeWidth: 1.8, color: S.muted }),
+        h(Icon, { key: 'i', S, name: open ? 'down' : 'right', size: S.icon.sm, color: S.muted }),
     ]),
     h('div', { key: 'b', style: S.stageBody }, [
       h('div', { key: 'row', style: { display: 'flex', alignItems: 'center', gap: 8 } }, [
-        h('span', { key: 's', style: { ...S.hint, flex: '1 1 auto', wordBreak: 'break-all' } }, props.summary || ''),
-        h(Btn, { key: 'tg', variant: 'mini', 'data-probe': 'section-' + props.id, onClick: toggle }, open ? '收起' : '展开'),
+        h('span', { key: 's', style: { ...S.type.hint, flex: '1 1 auto', wordBreak: 'break-all' } }, props.summary || ''),
+        props.actions ? h('span', { key: 'a', style: { display: 'inline-flex', alignItems: 'center', gap: 6, flex: '0 0 auto' } }, props.actions) : null,
+        h(Btn, { key: 'tg', tone: 'quiet', size: 'sm', 'data-probe': 'section-' + props.id, onClick: toggle }, open ? '收起' : '展开'),
       ]),
       open ? h('div', { key: 'body', style: { marginTop: 8 } }, [props.children]) : null,
     ].filter(Boolean)),

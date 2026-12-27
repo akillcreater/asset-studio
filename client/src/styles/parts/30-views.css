@@ -1,1 +1,136 @@
 /* 领域视图布局（任务详情 / 面板 / 弹窗）。目前为空，迁移时按视图追加。 */
+
+/* 导演台时间轴 clip 条：Btn 几何走 quiet，条体填充由片段状态决定。 */
+.dshas-btn--quiet.dshas-scene-clipbar {
+  border: none;
+  background: var(--scene-clip-bg);
+  color: var(--scene-clip-fg);
+}
+.dshas-btn--quiet.dshas-scene-clipbar:hover,
+.dshas-btn--quiet.dshas-scene-clipbar[aria-pressed="true"] {
+  background: var(--scene-clip-bg);
+  color: var(--scene-clip-fg);
+  border-color: transparent;
+}
+
+/* 资源选择器候选项：卡片边界/选中底色，避免 Btn 清掉调用方颜色。 */
+.dshas-btn--quiet.dshas-resource-pickcell {
+  border-color: var(--resource-pick-border);
+  background: var(--resource-pick-bg);
+  color: var(--resource-pick-fg);
+}
+.dshas-btn--quiet.dshas-resource-pickcell[aria-pressed="true"] {
+  border-color: var(--resource-pick-active-border);
+  background: var(--resource-pick-active-bg);
+  color: var(--resource-pick-active-border);
+}
+
+/* 新建任务的精灵资产单选项：恢复 Btn 清掉的行边框/选中底色。 */
+.dshas-btn--quiet.dshas-newtask-sprite {
+  border-color: var(--newtask-sprite-border);
+  background: var(--newtask-sprite-bg);
+}
+
+/* 导演台播放条：原生 range 改走 token 皮肤，轨道进度 accent / line3，thumb 12px。 */
+.dshas-scene-scrub {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 24px;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.dshas-scene-scrub::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(to right, var(--dshas-scrub-accent) 0 var(--dshas-scrub-progress), var(--dshas-scrub-rail) var(--dshas-scrub-progress) 100%);
+}
+.dshas-scene-scrub::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  box-sizing: border-box;
+  width: 12px;
+  height: 12px;
+  margin-top: -4px;
+  border-radius: 50%;
+  background: var(--dshas-scrub-accent);
+  border: 2px solid var(--dshas-scrub-halo);
+  box-shadow: 0 0 0 1px var(--dshas-scrub-accent);
+}
+.dshas-scene-scrub:focus-visible {
+  outline: 2px solid var(--dshas-scrub-accent);
+  outline-offset: 2px;
+  border-radius: 999px;
+}
+
+/* 播放头：一根贯穿轨道区的 2px accent 线，白边确保在 accent clip 和浅色音频条上同样可读。 */
+.dshas-scene-playhead {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  transform: translateX(-50%);
+  border-radius: 1px;
+  background: var(--dshas-playhead-color);
+  box-shadow: 0 0 0 1px var(--dshas-playhead-halo);
+  pointer-events: none;
+  z-index: 4;
+}
+.dshas-scene-playhead__tip {
+  position: absolute;
+  left: 50%;
+  top: -7px;
+  width: 0;
+  height: 0;
+  transform: translateX(-50%);
+  border-left: 5px solid transparent;
+  border-right: 5px solid transparent;
+  border-top: 7px solid var(--dshas-playhead-color);
+  filter: drop-shadow(0 0 1px var(--dshas-playhead-halo));
+}
+
+/* 片段清单：每行用同一 0–总帧数基线的迷你区间条，让覆盖/重叠一眼可见。 */
+.dshas-scene-rangebar {
+  position: relative;
+  display: inline-block;
+  width: 64px;
+  height: 6px;
+  flex: 0 0 64px;
+  border-radius: 999px;
+  background: var(--dshas-range-rail);
+  overflow: hidden;
+}
+.dshas-scene-rangebar__fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--dshas-range-left);
+  width: var(--dshas-range-width);
+  border-radius: 999px;
+  background: var(--dshas-range-fill);
+  opacity: 0.78;
+}
+
+/* 导演台时间轴：默认视口恰好 8 条 clip 行（16px 尺 + 4px 间距 + 8×30px 行 + 7×4px 行距 = 288px）；超过后只滚动这段，刻度尺 sticky。 */
+.dshas-scene-timeline {
+  max-height: 288px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--dsw-alias-border-l3) transparent;
+}
+.dshas-scene-timeline::-webkit-scrollbar { width: 8px; }
+.dshas-scene-timeline::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: var(--dsw-alias-border-l3);
+}
+.dshas-scene-timeline::-webkit-scrollbar-track { background: transparent; }
+.dshas-scene-timeline-ruler {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+}

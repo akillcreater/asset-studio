@@ -296,6 +296,31 @@
       "note": "面板资产库（P4）：列出资产并加入当前任务输入池"
     },
     {
+      "path": "client/src/views/AudioTaskView.js",
+      "layer": "views",
+      "note": "音频任务视图（2C）：轮次折叠 + 多音频试听/保留 + 确认/导出/交付与空态引导"
+    },
+    {
+      "path": "client/src/views/ProjectBoard.js",
+      "layer": "views",
+      "note": "Workspace 项目看板：任务列表顶部 NOW 卡 + 四格只读弹窗"
+    },
+    {
+      "path": "client/src/views/VirtualList.js",
+      "layer": "views",
+      "note": "轻量虚拟滚动列表（B-80）：任务列表 + 资产库共用，仅挂可见行+overscan"
+    },
+    {
+      "path": "client/src/views/SceneCodeLayers.js",
+      "layer": "views",
+      "note": "导演台代码层卡片列表（B-81）：每层一张只读卡，查看源码/参数/问题，跳转起始帧"
+    },
+    {
+      "path": "client/src/views/code-format.js",
+      "layer": "views",
+      "note": "TextViewer 只读 JS 格式化：Prettier standalone 包装函数体预览，不写回源文件"
+    },
+    {
       "path": "client/src/views/CanvasDialog.js",
       "layer": "views",
       "note": "调整任务画布弹窗"
@@ -454,6 +479,11 @@
       "path": "client/src/views/scene-25d.js",
       "layer": "views",
       "note": "导演台 2.5D Canvas 预览 helper：projection 网格三角形绘制（与 Python 导出同公式）"
+    },
+    {
+      "path": "client/src/views/scene-playback.js",
+      "layer": "views",
+      "note": "B-114 导演台预览播放 helper：stage draws、1.25s 预载窗口、时间驱动时钟、加载/帧率诊断汇总"
     },
     {
       "path": "client/src/views/StackPreview.js",
@@ -714,6 +744,111 @@
       "path": "tools/variants.mjs",
       "layer": "tooling",
       "note": "变体单一源（stable/dev 标识）"
+    },
+    {
+      "path": "lib/domain/scene-materials.js",
+      "layer": "host",
+      "note": "导演台素材库 v0（B-82）：纯代码素材 materialId@version、群组/标签、确认状态、使用条件、引入"
+    },
+    {
+      "path": "lib/tools/scene-materials.js",
+      "layer": "host",
+      "note": "scene_material / scene_material_group 工具"
+    },
+    {
+      "path": "lib/tools/surface.js",
+      "layer": "host",
+      "note": "B-113 P1a assetstudio_surface：按能力包给当前 agent 装配工具面（per-agent tools.restrict mask）"
+    },
+    {
+      "path": "client/src/views/SceneMaterialLibrary.js",
+      "layer": "views",
+      "note": "B-84 导演台素材库管理 UI：三态列表、详情元数据/确认/新版本/下架、群组管理、可用素材引入"
+    },
+    {
+      "path": "lib/domain/scene-material-warnings.js",
+      "layer": "host",
+      "note": "B-83 导演台素材引入状态检查：派生 warnings（越界/画布不符/缺失/本地修改/下架），只读不进 digest"
+    },
+    {
+      "path": "client/src/views/SceneMaterialCreateDialog.js",
+      "layer": "views",
+      "note": "B-84 从代码层选择创建素材草稿 / 新版本的弹窗（标签、群组、选层）"
+    },
+    {
+      "path": "client/src/views/SceneContentTabs.js",
+      "layer": "views",
+      "note": "B-85 导演台内容区 Tabs（片段/代码层/演员/分组）+ 片段/分组折叠清单"
+    },
+    {
+      "path": "client/src/views/SceneActorPanel.js",
+      "layer": "views",
+      "note": "B-85 导演台演员 Tab 内容（从 SceneTaskView 抽出的状态机/事件/口型列表）"
+    },
+    {
+      "path": "lib/domain/flows.js",
+      "layer": "host",
+      "note": "B-86 工作区制作流程 Flow v0：fl-NNNN、taskId 节点、带 digest pin 的边、状态派生、环校验、insert_between/rebind"
+    },
+    {
+      "path": "lib/tools/flows.js",
+      "layer": "host",
+      "note": "flow_get / flow_apply：agent-first 流程读面（NEXT/attention）与原子 ops"
+    },
+    {
+      "path": "client/src/views/FlowBoard.js",
+      "layer": "views",
+      "note": "工作区级 Flow 只读查看：流程列表、拓扑序节点、依赖边与状态"
+    },
+    {
+      "path": "lib/core/perf.js",
+      "layer": "host",
+      "note": "B-88 轻量性能观测内存环：route/ client workspace 样本、p50/p95/max 聚合、workspace 分段"
+    },
+    {
+      "path": "lib/tools/perf.js",
+      "layer": "host",
+      "note": "perf_snapshot（assetstudio_admin 动作）：读取性能样本、可清空内存环"
+    },
+    {
+      "path": "client/src/views/TaskSearchPanel.js",
+      "layer": "views",
+      "note": "B-90 任务列表检索面板：关键词(id/标题 AND)+类型+进度桶(纯客户端)，与状态tab叠加"
+    },
+    {
+      "path": "client/src/views/TaskBulkBar.js",
+      "layer": "views",
+      "note": "B-96 任务列表批量选择条：Checkbox 全选/已选计数/批量归档恢复确认弹窗与结果"
+    },
+    {
+      "path": "client/src/views/scene-fonts.js",
+      "layer": "views",
+      "note": "B-111 导演台自定义字体加载：FontFace 载入 scene.fontAssets 并映射 asset:as-0001@v1 的 Canvas 字体族"
+    },
+    {
+      "path": "lib/core/font-assets.js",
+      "layer": "host",
+      "note": "B-111 字体资产文件头校验：TTF/OTF/TTC 的简单 SFNT 魔数检查"
+    },
+    {
+      "path": "lib/domain/scene-material-asset-refs.js",
+      "layer": "host",
+      "note": "B-110 v1 素材资产依赖反查：未下架素材引用中的资产禁止 deprecated/回收"
+    },
+    {
+      "path": "client/src/views/FontGlyphPreview.js",
+      "layer": "views",
+      "note": "B-112 字体资产字样预览：FontFace 加载指定资产版本，示例字样渲染"
+    },
+    {
+      "path": "client/src/views/SpriteImportCapabilityDialog.js",
+      "layer": "views",
+      "note": "B-36 sprite-import 能力导入弹窗：选已注册能力、填输入与 params JSON、调 asset route 并选中导入精灵"
+    },
+    {
+      "path": "lib/domain/font-usage.js",
+      "layer": "host",
+      "note": "B-112 字体资产引用反查：扫描当前 manifest 的 scene code layer 源码 font asset 引用"
     }
   ]
 }

@@ -31,6 +31,7 @@ const RADIUS = /borderRadius:\s*([^,}\n]+)/g
 let failed = false
 const problems = []
 const allLines = []
+const allOrigins = []
 
 /** TOKENS 块的行区间（按文件算，允许跨文件只有一个 TOKENS 定义）。 */
 function tokensRange(lines) {
@@ -49,6 +50,7 @@ for (const file of files) {
   const text = fs.readFileSync(file, 'utf8')
   const lines = text.split(/\r?\n/)
   allLines.push(...lines)
+  allOrigins.push(...lines.map(() => path.basename(file)))
   const range = tokensRange(lines)
   const inTokens = (index) => range !== null && index >= range.start && index <= range.end
 
@@ -85,7 +87,8 @@ for (const file of files) {
 // ---- 以下按"全部源码合并"判定 ----
 const combined = allLines.join('\n')
 const rawButtons = allLines.map((line, i) => (/h\('button',\s*\{/.test(line) ? i : -1)).filter((i) => i >= 0)
-if (rawButtons.length > 2) problems.push(`h('button') 出现 ${rawButtons.length} 处：只允许 Btn 内部与 Select 触发按钮（spec/45-controls.md §1）`)
+const rawButtonsOutsidePrimitives = rawButtons.filter((i) => allOrigins[i] !== 'controls.js')
+if (rawButtonsOutsidePrimitives.length > 0) problems.push(`h('button') 出现在统一控件文件之外：${Array.from(new Set(rawButtonsOutsidePrimitives.map((i) => allOrigins[i]))).join(', ')}（只允许 controls.js 的原语实现：Btn/Select/B-91 角色控件）`)
 
 const rawFields = allLines.filter((line) => /h\('(input|select)',\s*\{/.test(line)).length
 const hasCheckbox = /function Checkbox\(/.test(combined)

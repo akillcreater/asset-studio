@@ -3,7 +3,7 @@
  * 纯展示 + 回调，不持有状态；状态仍在 ReviewView。
  */
 import { h } from '../react.js'
-import { Btn, Icon, Segmented, Tip } from '../controls.js'
+import { DisclosureButton, Segmented, Tip } from '../controls.js'
 
 export function PreviewToolbar(props) {
   const S = props.S
@@ -20,15 +20,14 @@ export function PreviewToolbar(props) {
       onChange: (value) => { if (props.onFrame) props.onFrame(value) },
     }))
 
-  const stackButton = h(Btn, {
+  const stackButton = h(DisclosureButton, {
     key: 'btn',
-    variant: 'ghost',
-    selected: props.stackOpen,
+    S,
+    open: props.stackOpen,
     style: { ...S.stackBtn, position: 'static', top: 'auto', right: 'auto' },
-    'aria-expanded': props.stackOpen ? 'true' : 'false',
     title: '图层列表：编辑 / 原始 / 更新 / 回退 / 再生成 / 保留',
     onClick: () => { if (props.onToggleStack) props.onToggleStack() },
-  }, ['图层栈 ' + props.visibleCount + '/' + props.total, h(Icon, { key: 'ic', S, name: props.stackOpen ? 'up' : 'down', size: 14, color: S.muted })])
+  }, '图层栈 ' + props.visibleCount + '/' + props.total)
 
   return h('div', {
     key: 'pbar',

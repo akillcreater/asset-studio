@@ -40,20 +40,21 @@ export function DeliverSection(props) {
 
   const actions = h('div', { key: 'a', style: S.actions }, [
     h(Btn, {
-      key: 'go', variant: (delivered || props.primaryAction === false) ? 'mini' : 'primary',
+      key: 'go', tone: (delivered || props.primaryAction === false) ? 'quiet' : 'primary',
+      size: (delivered || props.primaryAction === false) ? 'sm' : 'md',
       disabled: !canDeliver,
       title: canDeliver ? '生成交付单并标记完成' : '先导出',
       onClick: () => { if (props.onDeliver) props.onDeliver() },
     }, delivered ? '重新交付' : '交付'),
     props.fileExportAction || null,
     h(Btn, {
-      key: 'pub', variant: 'mini', 'data-probe': 'publish-open',
+      key: 'pub', tone: 'quiet', size: 'sm', 'data-probe': 'publish-open',
       title: '把选中的导出打成 zip 写到指定目录（交付物一个文件）',
       onClick: () => { if (props.onOpenPublish) props.onOpenPublish() },
     }, '导出 zip 到目录…'),
     delivered
       ? h(Btn, {
-        key: 'cp', variant: 'mini',
+        key: 'cp', tone: 'quiet', size: 'sm',
         onClick: () => {
           if (props.onCopy) {
             props.onCopy('[asset-studio] 交付 ' + taskId + '（' + delivered.id + '）：' + delivered.dir + '/deliver.json · ' + (delivered.fileCount || 0) + ' 个文件')
@@ -62,16 +63,16 @@ export function DeliverSection(props) {
       }, '复制交付说明')
       : null,
     delivered
-      ? h(Btn, { key: 'det', variant: 'mini', onClick: () => { if (props.onOpenDetail) props.onOpenDetail(delivered) } }, '详情')
+      ? h(Btn, { key: 'det', tone: 'quiet', size: 'sm', onClick: () => { if (props.onOpenDetail) props.onOpenDetail(delivered) } }, '详情')
       : null,
     delivered
-      ? h(Btn, { key: 'f', variant: 'mini', onClick: () => { if (props.onOpenFolder) props.onOpenFolder(delivered) } }, '文件夹')
+      ? h(Btn, { key: 'f', tone: 'quiet', size: 'sm', onClick: () => { if (props.onOpenFolder) props.onOpenFolder(delivered) } }, '文件夹')
       : null,
   ])
 
   const publishHistory = publishes.length
     ? h('div', { key: 'pub', style: { display: 'flex', flexDirection: 'column', gap: 4, marginTop: 8 } }, [
-      h('div', { key: 'ph', style: { ...S.hint, color: S.text, fontWeight: S.weightMedium } }, '发布历史（' + publishes.length + '）'),
+      h('div', { key: 'ph', style: { ...S.type.hint, color: S.text, fontWeight: S.weightMedium } }, '发布历史（' + publishes.length + '）'),
       ...publishes.map((item, index) => h('div', {
         key: 'p' + index,
         style: { display: 'flex', alignItems: 'center', gap: 8, fontSize: S.fontXs, borderTop: S.borderWidth + ' solid ' + S.line, paddingTop: 3 },
@@ -80,14 +81,14 @@ export function DeliverSection(props) {
         h('span', { key: 'z', title: item.zip, style: { flex: '1 1 auto', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } },
           String(item.zip || '').split(/[\\/]/).pop() || ''),
         h('span', { key: 's', style: { fontFamily: S.fontCode, color: S.muted } }, String(item.sha256 || '').slice(0, 8)),
-        h('span', { key: 't', style: S.hint }, fmtTime(item.at)),
-        h(Btn, { key: 'o', variant: 'mini', onClick: () => { if (props.onOpenPublishFolder) props.onOpenPublishFolder(item) } }, '文件夹'),
+        h('span', { key: 't', style: S.type.hint }, fmtTime(item.at)),
+        h(Btn, { key: 'o', tone: 'quiet', size: 'sm', onClick: () => { if (props.onOpenPublishFolder) props.onOpenPublishFolder(item) } }, '文件夹'),
       ])),
     ])
     : null
 
   return h('div', null, [
-    h('div', { key: 's', style: delivered ? { ...S.hint, color: S.text } : S.hint }, deliveredText),
+    h('div', { key: 's', style: delivered ? { ...S.type.hint, color: S.text } : S.type.hint }, deliveredText),
     exportPicker,
     actions,
     publishHistory,

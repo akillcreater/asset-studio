@@ -3,6 +3,8 @@
 适用于对**已有 sprite 资产**做检查、审阅、修改、确认、导出、交付的任务。  
 来源专用生产（H3 动作、抠图、打包）用对应的 `character-sprite-h3` 等 skill；产出规范精灵包后，用 `asset_import_sprite` / `sprite_import` 入池，再建 sprite 任务。
 
+面板：新建精灵任务的「用导入能力…」或资产库的「能力导入…」可选工作区已注册的 `sprite-import` 能力、填输入与 JSON 参数（先看 paramsHint），由能力脚本把 GIF / Aseprite / 精灵表等转成规范包；规范包仍可走「导入规范精灵包…」。注册能力用 `assets_capability register kind:"sprite-import"`。
+
 ## 启动
 
 - 建任务：`task_create({deliverableKind:"sprite", spriteAssetId:"as-xxxx", title})`（必须先有 sprite 资产；不能用 referenceImage 代替）

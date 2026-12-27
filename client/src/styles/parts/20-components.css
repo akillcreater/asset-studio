@@ -44,6 +44,19 @@
   box-shadow: 0 0 0 var(--dsw-focus-ring-width, 2px) var(--dsw-alias-state-business-primary, #4b8ef0);
 }
 
+/* B-97 按钮视觉语法：quiet 是工具栏/行内默认；只有 primary 实心。 */
+.dshas-btn--quiet { border-color: transparent; background: transparent; color: var(--dsw-alias-label-tertiary, #5b6472); }
+.dshas-btn--quiet:hover { color: var(--dsw-alias-label-primary, #1b1f26); }
+.dshas-btn--quiet[aria-pressed="true"] {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--dsw-alias-state-business-primary, #2f6fe0) 12%, var(--dsw-alias-bg-elevated, #fff));
+  color: var(--dsw-alias-state-business-primary, #2f6fe0);
+}
+.dshas-btn--danger { border-color: transparent; background: transparent; color: var(--dsw-alias-state-error-primary, #c0392b); }
+.dshas-btn--danger:hover { background: var(--dsw-alias-interactive-bg-hover, rgba(38, 49, 72, .06)); }
+/* TaskCard 的选中/悬停属于整行容器，内部主打开区的 ghost Btn 不再叠自己的状态底色。 */
+.dshas-btn.dshas-task-open:hover, .dshas-btn.dshas-task-open:active { background: transparent; }
+
 /* ---- Segmented（内容/画布 这类二选一）---- */
 .dshas-seg { display: inline-flex; align-items: center; gap: 2px; }
 .dshas-seg__item {
@@ -74,6 +87,151 @@
   outline: 1px solid var(--dsw-alias-button-primary-fill, #2f6fe0);
   outline-offset: 1px;
 }
+
+/* ---- B-91 控件角色：TabStrip / RadioGroup / DisclosureButton / EntryLink ---- */
+/* 角色规则见 docs/ui/CONTROL-ROLES.md；按钮不再兼任 tab、radio、入口。 */
+.dshas-tabstrip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  box-shadow: inset 0 -1px 0 var(--dsw-alias-border-l2, #cfd4dc);
+}
+.dshas-tabstrip__item {
+  appearance: none;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: 0 8px;
+  height: 24px;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  color: var(--dsw-alias-label-tertiary, #5b6472);
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.2;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color .1s ease, background-color .1s ease;
+}
+.dshas-tabstrip__item:hover {
+  color: var(--dsw-alias-label-primary, #1b1f26);
+  background: var(--dsw-alias-interactive-bg-hover, rgba(38, 49, 72, .06));
+}
+.dshas-tabstrip__item[aria-selected="true"] {
+  color: var(--dsw-alias-label-primary, #1b1f26);
+  font-weight: var(--dsw-font-weight-medium, 500);
+  z-index: 1;
+}
+.dshas-tabstrip__item[aria-selected="true"]::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: var(--dsw-alias-state-business-primary, #2f6fe0);
+  pointer-events: none;
+}
+.dshas-tabstrip__item:focus-visible {
+  outline: 1px solid var(--dsw-alias-state-business-primary, #2f6fe0);
+  outline-offset: -1px;
+}
+.dshas-radio-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex-wrap: wrap;
+}
+.dshas-radio {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  margin: 0;
+  padding: 0 5px;
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--dsw-alias-label-tertiary, #5b6472);
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.2;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.dshas-radio:hover { background: var(--dsw-alias-interactive-bg-hover, rgba(38, 49, 72, .06)); }
+.dshas-radio[aria-checked="true"] {
+  color: var(--dsw-alias-label-primary, #1b1f26);
+  font-weight: var(--dsw-font-weight-medium, 500);
+}
+.dshas-radio__mark {
+  box-sizing: border-box;
+  width: 12px;
+  height: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--dsw-alias-border-l2, #cfd4dc);
+  border-radius: 50%;
+  background: transparent;
+}
+.dshas-radio[aria-checked="true"] .dshas-radio__mark { border-color: var(--dsw-alias-state-business-primary, #2f6fe0); }
+.dshas-radio__dot {
+  display: block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--dsw-alias-state-business-primary, #2f6fe0);
+}
+.dshas-radio:focus-visible { outline: 1px solid var(--dsw-alias-button-primary-fill, #2f6fe0); outline-offset: 1px; }
+.dshas-disclosure {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 5px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--dsw-alias-label-tertiary, #5b6472);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.dshas-disclosure:hover { color: var(--dsw-alias-label-primary, #1b1f26); background: var(--dsw-alias-interactive-bg-hover, rgba(38, 49, 72, .06)); }
+.dshas-disclosure[aria-expanded="true"] { color: var(--dsw-alias-state-business-primary, #2f6fe0); }
+.dshas-disclosure__caret { display: inline-flex; align-items: center; line-height: 1; transition: transform .1s ease; }
+.dshas-disclosure[aria-expanded="false"] .dshas-disclosure__caret { transform: rotate(-90deg); }
+.dshas-disclosure:focus-visible { outline: 1px solid var(--dsw-alias-button-primary-fill, #2f6fe0); outline-offset: 1px; }
+.dshas-disclosure[disabled] { opacity: .5; cursor: default; }
+.dshas-entrylink {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 24px;
+  padding: 0 4px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--dsw-alias-state-business-primary, #2f6fe0);
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.2;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.dshas-entrylink:hover { text-decoration: underline; background: var(--dsw-alias-interactive-bg-hover, rgba(38, 49, 72, .06)); }
+.dshas-entrylink:focus-visible { outline: 1px solid var(--dsw-alias-button-primary-fill, #2f6fe0); outline-offset: 1px; }
+.dshas-entrylink[disabled] { opacity: .5; cursor: default; text-decoration: none; }
+.dshas-entrylink__arrow { display: inline-flex; align-items: center; line-height: 1; }
 
 /* ---- Modal ---- */
 .dshas-modal {

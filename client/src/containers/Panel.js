@@ -24,7 +24,12 @@ import { StackPreview } from '../views/StackPreview.js'
 import { LayerStackRows } from '../views/LayerStackRows.js'
 import { Lightbox } from '../views/Lightbox.js'
 import { AssetLibrary } from '../views/AssetLibrary.js'
+import { FlowBoard } from '../views/FlowBoard.js'
+import { TaskSearchPanel, taskMatchesSearch, taskSearchActiveCount } from '../views/TaskSearchPanel.js'
+import { TaskBulkBar } from '../views/TaskBulkBar.js'
 import { TaskCard } from '../views/TaskCard.js'
+import { ProjectBoard } from '../views/ProjectBoard.js'
+import { VirtualList } from '../views/VirtualList.js'
 import { TaskHeader } from '../views/TaskHeader.js'
 import { StackToolbar } from '../views/StackToolbar.js'
 import { CanvasDialog } from '../views/CanvasDialog.js'
@@ -38,7 +43,7 @@ import { ResourcePicker } from '../views/ResourcePicker.js'
 import { HistoryCardHeader } from '../views/HistoryCardHeader.js'
 import { StackView } from '../views/StackView.js'
 import { ReviewView } from '../views/ReviewView.js'
-import { Field, useStoredSize, Modal, Select, fmtTime, Icon, useModality, Btn, Tip, Segmented, Checkbox, Spinner } from '../controls.js'
+import { Field, useStoredSize, Modal, Select, fmtTime, Icon, useModality, Btn, Tip, Segmented, Checkbox, Spinner, TabStrip, DisclosureButton } from '../controls.js'
 
 export function createPanel(deps) {
   const { api, Thumb, Boundary, dotColor, TaskDetail } = deps
@@ -47,6 +52,13 @@ export function createPanel(deps) {
     const session = props && props.sessionId ? String(props.sessionId) : ''
     const [data, setData] = React.useState(null)
     const [taskFilter, setTaskFilter] = React.useState('active')
+    const [searchOpen, setSearchOpen] = React.useState(false)
+    const [searchQuery, setSearchQuery] = React.useState('')
+    const [searchKind, setSearchKind] = React.useState('all')
+    const [searchProgress, setSearchProgress] = React.useState('all')
+    const [bulkMode, setBulkMode] = React.useState(false)
+    const [selectedTaskIds, setSelectedTaskIds] = React.useState([])
+    const [bulkNotice, setBulkNotice] = React.useState('')
     const [error, setError] = React.useState('')
     const [openTask, setOpenTask] = React.useState('')
     const [pathInput, setPathInput] = React.useState('')
@@ -94,6 +106,20 @@ export function createPanel(deps) {
     }, [session])
 
     React.useEffect(() => { void load() }, [load])
+    React.useEffect(() => { setSearchOpen(false); setSearchQuery(''); setSearchKind('all'); setSearchProgress('all'); setBulkMode(false); setSelectedTaskIds([]); setBulkNotice('') }, [session])
+    const filterKey = [taskFilter, searchQuery, searchKind, searchProgress].join('\u0001')
+    const filterKeyRef = React.useRef(filterKey)
+    React.useEffect(() => {
+      if (filterKeyRef.current === filterKey) return
+      filterKeyRef.current = filterKey
+      if (selectedTaskIds.length > 0) setBulkNotice('筛选条件已变化，已清空之前已选的 ' + selectedTaskIds.length + ' 项')
+      setSelectedTaskIds([])
+    }, [filterKey])
+    React.useEffect(() => {
+      if (!data || !Array.isArray(data.tasks)) return
+      const liveIds = new Set(data.tasks.map((task) => task.id))
+      setSelectedTaskIds((previous) => { const next = previous.filter((id) => liveIds.has(id)); return next.length === previous.length ? previous : next })
+    }, [data])
 
     const loadSpriteAssets = React.useCallback(async () => {
       if (session === '') return
@@ -348,7 +374,7 @@ export function createPanel(deps) {
 
     const importSpriteForNewTask = async () => {
       if (getDirectoryPicker() === null) {
-        setNewMsg('当前环境没有原生目录选择器；可让智能体调用 asset_import_sprite 导入规范精灵包')
+      setNewMsg('当前环境没有系统目录选择器；可让智能体导入规范精灵包')
         return
       }
       try {
@@ -362,7 +388,7 @@ export function createPanel(deps) {
         setNewKind('sprite')
         setSpriteAssetId(String(body.asset.id))
         if (newTitle.trim() === '') setNewTitle('精灵动画 · ' + String(body.asset.alias || body.asset.name || body.asset.id))
-        setNewMsg(body.created ? '已导入精灵 ' + body.asset.id : (body.versionCreated ? '已追加精灵版本 ' + body.asset.id + ' v' + body.version.version : '同内容已是精灵 ' + body.asset.id))
+      setNewMsg(body.created ? '已导入精灵 ' + body.asset.id : (body.versionCreated ? '已追加精灵版本 ' + body.asset.id + ' · 第 ' + body.version.version + ' 版' : '同内容已是精灵 ' + body.asset.id))
         await load()
       } catch (failure) {
         setNewMsg(String((failure && failure.message) || failure))
@@ -406,12 +432,30 @@ export function createPanel(deps) {
       if (newKind === 'scene') {
         const fps = Number(newSceneFps)
         const seconds = Number(newSceneSeconds)
-        if (!Number.isFinite(fps) || fps < 1 || fps > 120) { setNewMsg('场景 fps 要是 1–120 的整数'); return }
+    if (!Number.isFinite(fps) || fps < 1 || fps > 120) { setNewMsg('场景帧率要是 1–120 的整数'); return }
         if (!Number.isFinite(seconds) || seconds <= 0 || seconds > 100000 / fps) { setNewMsg('场景时长要是正数秒（最多 100000 帧）'); return }
         setBusyNew(true)
         setNewMsg('')
         try {
           const body = await api.post('task-create', { session, title: newTitle.trim(), deliverableKind: 'scene', canvas, sceneFps: Math.round(fps), sceneDurationFrames: Math.max(1, Math.round(seconds * fps)) })
+          if (body.error) throw new Error(body.error)
+          setNewMsg('已创建 ' + body.taskId)
+          setNewTitle('')
+          setNewOpen(false)
+          mark('task-create-ok', body.taskId)
+          await load()
+          setOpenTask(body.taskId)
+        } catch (failure) {
+          mark('task-create-fail', failure)
+          setNewMsg(String((failure && failure.message) || failure))
+        } finally { setBusyNew(false) }
+        return
+      }
+      if (newKind === 'audio') {
+        setBusyNew(true)
+        setNewMsg('')
+        try {
+          const body = await api.post('task-create', { session, title: newTitle.trim(), deliverableKind: 'audio' })
           if (body.error) throw new Error(body.error)
           setNewMsg('已创建 ' + body.taskId)
           setNewTitle('')
@@ -448,17 +492,19 @@ const envText = envLevel === 'ready' ? '环境就绪' : envLevel === 'degraded' 
     const envTitle = env && env.checks
       ? (env.checks.filter((item) => item.level !== 'ok').map((item) => item.title + '：' + item.detail).join('\n') || env.summary || '')
       : '还没自检'
-    const head = h('div', { style: S.head }, [
-      h('span', { key: 't', style: S.title }, t('title')),
+    const head = h('div', { style: S.container.header }, [
+      h('span', { key: 't', style: { ...S.type.pageTitle, flex: '1 1 auto', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, t('title')),
       h('span', {
-        key: 'env', title: envTitle + '（点击看明细）',
-        'data-probe': 'env-badge',
-        onClick: () => { void loadEnv(); setEnvOpen(true) },
-        style: { fontSize: S.fontXs, fontWeight: S.weightMedium, padding: '0 6px', borderRadius: 999, border: S.borderWidth + ' solid ' + envColor, color: envColor, flex: '0 0 auto', cursor: 'pointer' },
+        key: 'env', title: envTitle, role: 'status', 'aria-label': '环境状态：' + envText,
+        style: { ...S.type.label, padding: '0 6px', borderRadius: 999, border: S.borderWidth + ' solid ' + envColor, color: envColor, flex: '0 0 auto' },
       }, envText),
-      h(Btn, { key: 'chk', type: 'button', style: S.mini, variant: 'mini', 'data-probe': 'env-check', onClick: () => { setEnvOpen(true); void loadEnv() } }, '体检'),
-      h(Btn, { key: 'set', type: 'button', style: S.mini, variant: 'mini', onClick: () => { setEditorOpen(true); void loadEditor(); void loadEditorChoices() } }, '设置'),
-      h(Btn, { key: 'r', type: 'button', style: S.btn, onClick: () => { void load() } }, t('refresh')),
+      h(Btn, {
+        key: 'new', type: 'button', tone: 'primary', size: 'md',
+        'data-probe': 'new-task-open', onClick: openNewTask,
+      }, busyNew ? '创建中…' : '新建任务…'),
+      h(Btn, { key: 'chk', type: 'button', tone: 'quiet', size: 'sm', 'data-probe': 'env-check', onClick: () => { setEnvOpen(true); void loadEnv() } }, '体检'),
+      h(Btn, { key: 'set', type: 'button', tone: 'quiet', size: 'sm', onClick: () => { setEditorOpen(true); void loadEditor(); void loadEditorChoices() } }, '设置'),
+      h(Btn, { key: 'r', type: 'button', tone: 'quiet', size: 'sm', onClick: () => { void load() } }, t('refresh')),
     ])
 
     if (error === 'no-session') {
@@ -470,69 +516,94 @@ const envText = envLevel === 'ready' ? '环境就绪' : envLevel === 'degraded' 
 
     const workspace = data.workspace
     const tasks = data.tasks || []
-    const visibleTasks = tasks.filter((task) => taskFilter === 'all' ? true : (taskFilter === 'archived' ? task.archived === true : task.archived !== true))
+    const searchState = { query: searchQuery, kind: searchKind, progress: searchProgress }
+    const searchActive = taskSearchActiveCount(searchState)
+    const visibleTasks = tasks.filter((task) => (taskFilter === 'all' ? true : (taskFilter === 'archived' ? task.archived === true : task.archived !== true)))
+      .filter((task) => taskMatchesSearch(task, searchState))
+    const selectedSet = new Set(selectedTaskIds)
+    const selectedTasks = visibleTasks.filter((task) => selectedSet.has(task.id))
+    const selectedCount = selectedTasks.length
+    const archiveEligible = selectedTasks.filter((task) => task.archived !== true).length
+    const restoreEligible = selectedCount - archiveEligible
+    const allSelected = visibleTasks.length > 0 && selectedCount === visibleTasks.length
+    const someSelected = selectedCount > 0 && !allSelected
+    const toggleTaskSelection = (taskId) => { setBulkNotice(''); setSelectedTaskIds((previous) => previous.includes(taskId) ? previous.filter((id) => id !== taskId) : previous.concat([taskId])) }
+    const setAllVisible = (on) => { setBulkNotice(''); setSelectedTaskIds(on ? visibleTasks.map((task) => task.id) : []) }
+    const applyBulkArchive = async (archived) => {
+      try {
+        setBulkNotice('')
+        const ids = selectedTasks.filter((task) => archived ? task.archived !== true : task.archived === true).map((task) => task.id)
+        if (ids.length === 0) return { text: '没有可' + (archived ? '归档' : '恢复') + '的任务' }
+        const resp = await api.post('taskarchive', { session, taskIds: ids, archived })
+        if (resp && resp.error) throw new Error(resp.error)
+        if (!resp || !Array.isArray(resp.results)) throw new Error('批量归档没有返回逐项结果')
+        const failed = resp.results.filter((item) => !item.ok)
+        setSelectedTaskIds(failed.map((item) => item.taskId))
+        await load()
+        let text = (archived ? '已归档 ' : '已恢复 ') + String(resp.changed || 0) + ' 个'
+        if (resp.unchanged) text += ' · 跳过 ' + resp.unchanged + ' 个'
+        if (resp.failed) text += ' · 失败 ' + resp.failed + ' 个：' + failed.slice(0, 2).map((item) => item.taskId + ' ' + String(item.error || '')).join('；')
+        return { text }
+      } catch (failure) {
+        mark('task-bulk-fail', failure)
+        return { text: '批量' + (archived ? '归档' : '恢复') + '失败：' + String((failure && failure.message) || failure) }
+      }
+    }
+
     const registry = (data.registry || []).filter((entry) => !workspace || entry.path !== workspace.path)
 
-    const barChildren = [h('span', { key: 'l', style: S.hint }, t('workspace') + '：')]
+    const barChildren = [h('span', { key: 'l', style: S.type.label }, t('workspace') + '：')]
     if (registry.length > 0) {
       const options = [{ value: '', label: t('recent') }]
-      for (const entry of registry) options.push({ value: entry.path, label: entry.name + ' · ' + entry.path })
+      for (const entry of registry) options.push({ value: entry.path, label: entry.name || entry.path, description: entry.path })
       barChildren.push(h(Select, {
-        key: 'sel', style: { maxWidth: 220, flex: '0 0 auto' }, options, value: '',
+        key: 'sel', style: { maxWidth: 220, flex: '0 0 auto' }, options, value: '', popupMinWidth: 360, popupMaxWidth: 520,
         placeholder: t('recent'),
         onChange: (value) => { if (value !== '') void doSwitch(value) },
       }))
     }
     barChildren.push(h('span', {
       key: 'cur',
-      style: { flex: '1 1 200px', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: S.fontSm, color: S.muted },
-    }, workspace ? workspace.name + ' · ' + workspace.path : '（未选择工作区）'))
+      title: workspace ? workspace.path : '',
+      style: { ...S.type.body, flex: '1 1 200px', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
+    }, workspace ? workspace.name : '（未选择工作区）'))
     if (getDirectoryPicker() === null) {
       barChildren.push(h(Field, {
         key: 'path', style: { flex: '1 1 160px' }, placeholder: t('pathPlaceholder'),
         value: pathInput, onChange: (event) => setPathInput(event.target.value),
       }))
-      barChildren.push(h(Btn, { key: 'open', type: 'button', style: S.btn, disabled: busy !== '', onClick: () => { void doOpen() } }, t('open')))
-      barChildren.push(h(Btn, { key: 'create', type: 'button', style: S.btn, disabled: busy !== '', onClick: () => { void doCreate() } }, t('create')))
+      barChildren.push(h(Btn, { key: 'open', type: 'button', tone: 'quiet', size: 'sm', disabled: busy !== '', onClick: () => { void doOpen() } }, t('open')))
+      barChildren.push(h(Btn, { key: 'create', type: 'button', tone: 'quiet', size: 'sm', disabled: busy !== '', onClick: () => { void doCreate() } }, t('create')))
     } else {
       barChildren.push(h(Btn, {
-        key: 'sw', type: 'button', style: S.btn, disabled: busy !== '',
+        key: 'sw', type: 'button', tone: 'quiet', size: 'sm', disabled: busy !== '',
         onClick: () => { void doPickOpen() },
       }, '切换目录…'))
       barChildren.push(h(Btn, {
-        key: 'cr', type: 'button', style: S.btn, disabled: busy !== '',
+        key: 'cr', type: 'button', tone: 'quiet', size: 'sm', disabled: busy !== '',
         onClick: () => { void doPickCreate() },
       }, '新建/接管…'))
     }
     const bar = h('div', { style: S.bar }, barChildren)
 
-    // 新建任务：点开弹窗填标题 / 参考图 / 画布
-  const newBarChildren = [
-    h(Btn, {
-      key: 'new', type: 'button', variant: 'primary', style: S.btnPrimary,
-      'data-probe': 'new-task-open',
-      onClick: openNewTask,
-    }, busyNew ? '创建中…' : '新建任务…'),
-  ]
-  if (newMsg !== '') newBarChildren.push(h('span', { key: 'msg', style: S.hint }, newMsg))
-  const newBar = h('div', { style: S.bar }, newBarChildren)
-
+    const setterLabel = workspace ? (workspace.setBy === 'agent' ? '智能体' : workspace.setBy === 'user' ? '用户' : String(workspace.setBy)) : ''
     const metaText = workspace
-      ? workspace.path + ' · revision ' + workspace.revision + ' · git ' + (workspace.git && workspace.git.enabled ? 'on' : 'off') + ' · 由 ' + workspace.setBy + ' 切换'
+      ? workspace.path + ' · 版本号 ' + workspace.revision + ' · Git ' + (workspace.git && workspace.git.enabled ? '已启用' : '未启用') + ' · 由' + setterLabel + '切换'
       : t('noWorkspace')
     const dirtyNote = dirty && dirty.count > 0
       ? h('span', {
         key: 'dirty',
         title: (dirty.files || []).map((file) => (file && file.path) || file).join('\n'),
-        style: { color: S.warn, fontWeight: S.weightMedium },
+        style: { ...S.type.bodyStrong, color: S.warn },
       }, '未提交 ' + dirty.count + ' 个文件')
       : null
     const meta = h('div', { style: S.meta }, [
       h('span', { key: 't' }, metaText),
+      newMsg !== '' ? h('span', { key: 'new-msg', style: S.type.hint }, newMsg) : null,
       dirtyNote,
       dirty && dirty.count > 0
         ? h(Btn, {
-        key: 'cm', variant: 'mini',
+        key: 'cm', tone: 'quiet', size: 'sm',
         title: '把这 ' + dirty.count + ' 个文件一起提交（含外部编辑器改动）',
         onClick: () => { void commitDirty() },
       }, '提交全部')
@@ -540,18 +611,33 @@ const envText = envLevel === 'ready' ? '环境就绪' : envLevel === 'degraded' 
     ])
 
     let body
-    const filterBar = h('div', { key: 'task-filter', style: { ...S.actions, marginBottom: 8, flexWrap: 'wrap' } }, [
-      h(Btn, { key: 'all', variant: 'mini', selected: taskFilter === 'all', 'data-probe': 'task-filter-all', onClick: () => setTaskFilter('all') }, '全部'),
-      h(Btn, { key: 'act', variant: 'mini', selected: taskFilter === 'active', 'data-probe': 'task-filter-active', onClick: () => setTaskFilter('active') }, '进行中'),
-      h(Btn, { key: 'arch', variant: 'mini', selected: taskFilter === 'archived', 'data-probe': 'task-filter-archived', onClick: () => setTaskFilter('archived') }, '已归档'),
+    const archivedCount = tasks.filter((task) => task.archived === true).length
+    const statusTabs = [
+      { value: 'all', label: '全部 ' + tasks.length, probe: 'task-filter-all' },
+      { value: 'active', label: '未归档 ' + (tasks.length - archivedCount), probe: 'task-filter-active' },
+      { value: 'archived', label: '已归档 ' + archivedCount, probe: 'task-filter-archived' },
+    ]
+    const filterBar = h('div', { key: 'task-filter', style: { ...S.actions, marginBottom: 8, flexWrap: 'wrap', flex: '0 0 auto' } }, [
+      h(TabStrip, { key: 'status-tabs', S, label: '任务状态', options: statusTabs, value: taskFilter, onChange: setTaskFilter }),
+      h(DisclosureButton, { key: 'search', S, open: searchOpen, 'aria-controls': 'task-search-panel', 'data-probe': 'task-search-toggle', onClick: () => setSearchOpen(!searchOpen) }, searchActive > 0 ? '检索 · ' + searchActive : '检索'),
       h('span', { key: 'sp', style: { flex: '1 1 auto' } }),
+      h(Btn, { key: 'bulk', tone: 'quiet', size: 'sm', selected: bulkMode, title: '进入任务多选模式', 'data-probe': 'task-bulk-toggle', onClick: () => { setBulkNotice(''); setBulkMode(!bulkMode); setSelectedTaskIds([]) } }, [
+        h(Icon, { key: 'i', S, name: 'check-square', size: S.icon.sm }),
+        h('span', { key: 't' }, '批量选择'),
+      ]),
+      h('span', { key: 'entry-sep', 'aria-hidden': 'true', style: { width: 1, height: 16, background: S.line2, margin: '0 2px' } }),
+      h(FlowBoard, { key: 'flow-board', S, api, session, disabled: busy !== '', onOpenTask: (nextTaskId) => setOpenTask(nextTaskId) }),
       h(AssetLibrary, { key: 'lib', S, api, session, taskId: openTask, Thumb, onOpenTask: (nextTaskId) => setOpenTask(nextTaskId), onNewSpriteTask: openNewSpriteTask }),
     ])
     if (tasks.length === 0) {
-      body = h('div', { style: S.empty }, workspace ? t('noTasks') : t('noWorkspace'))
+      body = h('div', { className: 'dshas-scroll', style: S.body }, [
+        h(ProjectBoard, { key: 'project-board', S, board: data && data.projectBoard, onOpenTask: (nextTaskId) => setOpenTask(nextTaskId) }),
+        h('div', { key: 'empty', style: S.empty }, workspace ? t('noTasks') : t('noWorkspace')),
+      ])
     } else {
-      const blocks = visibleTasks.map((task) => h(TaskCard, {
+      const taskNode = (task) => h(TaskCard, {
         key: task.id, S, task, selected: openTask === task.id, dirtyPaths, dotColor,
+        selectMode: bulkMode, bulkSelected: selectedSet.has(task.id), onToggleSelect: toggleTaskSelection,
         onOpen: () => setOpenTask(task.id),
         onFlow: (row) => { void flow.openFlow(row.id) },
         onArchive: async (row) => {
@@ -559,12 +645,12 @@ const envText = envLevel === 'ready' ? '环境就绪' : envLevel === 'degraded' 
           if (body && body.error) setError(body.error)
           else await load()
         },
-      }))
+      })
       const openTaskObj = tasks.find((item) => item.id === openTask) || null
       if (openTaskObj) {
         const back = h('div', { style: { ...S.bar, gap: 8 } }, [
-          h(Btn, { key: 'back', variant: 'mini', 'data-probe': 'task-back', onClick: () => setOpenTask('') }, [
-            h(Icon, { key: 'i', S, name: 'left', size: 14, strokeWidth: 1.8 }),
+          h(Btn, { key: 'back', tone: 'quiet', size: 'sm', 'data-probe': 'task-back', onClick: () => setOpenTask('') }, [
+            h(Icon, { key: 'i', S, name: 'left', size: S.icon.sm }),
             h('span', { key: 't' }, '任务列表'),
           ]),
         ])
@@ -574,7 +660,34 @@ const envText = envLevel === 'ready' ? '环境就绪' : envLevel === 'degraded' 
             h(TaskDetail, { key: 'd', session, taskId: openTask, S, dirty: dirtyPaths, config: data && data.config, onOpenTask: (nextTaskId) => setOpenTask(nextTaskId), onChanged: () => { void load() } })),
         ])
       } else {
-        body = h('div', { className: 'dshas-scroll', style: S.body }, [filterBar].concat(blocks.length ? blocks : [h('div', { key: 'none', style: S.empty }, '没有匹配的任务')]))
+        const bulkBar = bulkMode ? h(TaskBulkBar, {
+          key: 'task-bulk-bar', S, embedded: searchOpen, notice: bulkNotice,
+          visibleCount: visibleTasks.length, selectedCount, allSelected, indeterminate: someSelected,
+          archiveEligible, restoreEligible, onToggleAll: setAllVisible, onApply: applyBulkArchive,
+          onCancel: () => { setBulkMode(false); setSelectedTaskIds([]); setBulkNotice('') },
+        }) : null
+        const taskListBody = visibleTasks.length
+          ? h(VirtualList, {
+              key: 'task-virtual-list', S, items: visibleTasks, overscan: 6, resetKey: JSON.stringify([taskFilter, searchQuery, searchKind, searchProgress]),
+              rowHeight: (task) => (task.archived === true && String(task.archivedReason || '').trim() !== '' ? 84 : 56),
+              className: 'dshas-scroll', style: { flex: '1 1 auto', minHeight: 0, overflowY: 'auto' },
+              listName: 'task', renderItem: (task) => taskNode(task),
+            })
+          : h('div', { key: 'none', style: { ...S.empty, flex: '0 0 auto' } }, searchActive > 0 ? '没有匹配的任务，调整条件或点「清空条件」' : '没有匹配的任务')
+        body = h('div', { style: { ...S.body, overflow: 'hidden' } }, [
+          h(ProjectBoard, { key: 'project-board', S, board: data && data.projectBoard, onOpenTask: (nextTaskId) => setOpenTask(nextTaskId) }),
+          filterBar,
+          h(TaskSearchPanel, {
+            key: 'task-search-panel', S, open: searchOpen, query: searchQuery, kind: searchKind, progress: searchProgress,
+            count: visibleTasks.length, total: tasks.length,
+            onQuery: setSearchQuery, onKind: setSearchKind, onProgress: setSearchProgress,
+            onClear: () => { setSearchQuery(''); setSearchKind('all'); setSearchProgress('all') },
+            onClose: () => setSearchOpen(false),
+            footer: searchOpen ? bulkBar : null,
+          }),
+          !searchOpen ? bulkBar : null,
+          taskListBody,
+        ])
       }
     }
 
@@ -592,7 +705,7 @@ const envText = envLevel === 'ready' ? '环境就绪' : envLevel === 'degraded' 
     title: newTitle, path: newPath,
     canvasMode: newCanvasMode, canvasW: newCanvasW, canvasH: newCanvasH,
     templates, templateId, pickedFiles,
-    api, spriteAssets, spriteAssetId: spriteAssetId, deliverableKind: newKind,
+    api, session, spriteAssets, spriteAssetId: spriteAssetId, deliverableKind: newKind,
     sceneFps: newSceneFps, sceneSeconds: newSceneSeconds,
     deliverableTypes,
     onClose: () => setNewOpen(false),
@@ -614,6 +727,7 @@ const envText = envLevel === 'ready' ? '环境就绪' : envLevel === 'degraded' 
       if (picked && newTitle.trim() === '') setNewTitle('精灵动画 · ' + String(picked.alias || picked.name || picked.id))
     },
     onImportSprite: () => { void importSpriteForNewTask() },
+    onSpriteCapabilityImported: async () => { await loadSpriteAssets() },
   })
 
   const envModal = h(EnvModal, {
@@ -623,10 +737,10 @@ const envText = envLevel === 'ready' ? '环境就绪' : envLevel === 'degraded' 
     const editorModal = h(Modal, {
       open: editorOpen, S, size: 'detail', title: '打开方式', onClose: () => setEditorOpen(false),
       footer: [
-        h(Btn, { key: 'save', variant: 'primary', 'data-probe': 'editor-save', onClick: () => { void saveEditor() } }, '保存'),
+        h(Btn, { key: 'save', tone: 'primary', size: 'md', 'data-probe': 'editor-save', onClick: () => { void saveEditor() } }, '保存'),
         ],
     }, [
-      h('div', { key: 'tip', style: S.hint }, '打开图层时用什么程序。默认交给系统；也可以指定编辑器，参数模板里的 {file} 会替换成文件路径。'),
+      h('div', { key: 'tip', style: S.type.hint }, '打开图层时用什么程序。默认交给系统；也可以指定编辑器，参数模板里的 {file} 会替换成文件路径。'),
       (() => {
         const useSystem = editorPath.trim() === ''
         const items = [
@@ -653,19 +767,19 @@ const envText = envLevel === 'ready' ? '环境就绪' : envLevel === 'degraded' 
           h('span', { key: 'dot', style: { display: 'inline-flex', color: item.active ? S.accent : S.muted, flex: '0 0 auto' } }, item.active
             ? h('svg', { width: 12, height: 12, viewBox: '0 0 12 12' }, h('circle', { cx: 6, cy: 6, r: 4, fill: 'currentColor' }))
             : h('svg', { width: 12, height: 12, viewBox: '0 0 12 12', fill: 'none', stroke: 'currentColor', strokeWidth: 1.4 }, h('circle', { cx: 6, cy: 6, r: 4 }))),
-          h('span', { key: 'l', style: { color: S.text, flex: '0 0 auto', fontWeight: item.active ? S.weightMedium : S.weightRegular } }, item.label),
-          h('span', { key: 'd', style: { ...S.hint, wordBreak: 'break-all' } }, item.detail),
+          h('span', { key: 'l', style: item.active ? { ...S.type.bodyStrong, flex: '0 0 auto' } : { ...S.type.body, flex: '0 0 auto' } }, item.label),
+          h('span', { key: 'd', style: { ...S.type.hint, wordBreak: 'break-all' } }, item.detail),
         ])))
       })(),
       h('div', { key: 'custom', style: { ...S.actions, marginTop: 8 } }, [
-        h('span', { key: 'l1', style: { ...S.hint, flex: '0 0 auto' } }, '自定义'),
+        h('span', { key: 'l1', style: { ...S.type.label, flex: '0 0 auto' } }, '自定义'),
         h(Field, { key: 'i1', style: { flex: '1 1 260px' }, placeholder: '编辑器 exe 的绝对路径（留空 = 系统默认）', value: editorPath, onChange: (event) => setEditorPath(event.target.value) }),
       ]),
       h('div', { key: 'a', style: S.actions }, [
-        h('span', { key: 'l2', style: { ...S.hint, flex: '0 0 auto' } }, '参数'),
+        h('span', { key: 'l2', style: { ...S.type.label, flex: '0 0 auto' } }, '参数'),
         h(Field, { key: 'i2', style: { flex: '1 1 260px' }, placeholder: '{file}', value: editorArgs, onChange: (event) => setEditorArgs(event.target.value) }),
       ]),
-      editorMsg !== '' ? h('div', { key: 'm', style: { ...S.hint, marginTop: 6 } }, editorMsg) : null,
+      editorMsg !== '' ? h('div', { key: 'm', style: { ...S.type.hint, marginTop: 6 } }, editorMsg) : null,
     ])
 
     const flowModal = h(FlowModal, {
@@ -675,7 +789,7 @@ const envText = envLevel === 'ready' ? '环境就绪' : envLevel === 'degraded' 
     })
     const guardedBody = h(Boundary, { key: 'body-wrap', where: 'panel-body', S }, body)
     const guardedFlow = h(Boundary, { key: 'flow-wrap', where: 'flow-modal', S }, flowModal)
-    return h('div', { 'data-ls-root': '', style: S.root }, [head, bar, newBar, meta, errorBar, guardedBody, picker, newTaskModal, envModal, editorModal, guardedFlow])
+    return h('div', { 'data-ls-root': '', style: S.root }, [head, bar, meta, errorBar, guardedBody, picker, newTaskModal, envModal, editorModal, guardedFlow])
   }
 
   return Panel

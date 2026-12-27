@@ -11,6 +11,8 @@
 5. 预审：`scene_review` → `read_image(sheetPath)`；几何用 `scene_motion_probe`
 6. 大改前 `scene_checkpoint(action:"create")`；`task_confirm` → `task_export` → `task_deliver`
 
+**新建同世界场景：优先 `scene_clone({fromTaskId, title, durationFrames?, fps?, background?})`**，不要手抄 actor/特效/口型 15 个 op。它把源 scene 的 clips、audioClips、codeLayers、actors、actorClips、events、lipTracks、cues、groups 以及 code/motion 源文件完整复制到新 task，默认继承源 canvas；新 task 从 r0 开始，源 task 不变。v0 只整场景克隆，不做部分分支/模板库。
+
 ## 2. 坐标与时间
 
 - canvas 像素坐标系：左上角 (0,0)，x 向右，y 向下；中心是 (canvas.w/2, canvas.h/2)
@@ -38,8 +40,11 @@ frame, localFrame, fps, width, height, durationFrames, layerId, params
 - rect：`{x,y,w,h,fill?,stroke?,strokeWidth?}`；circle：`{cx,cy,r,fill?,stroke?,strokeWidth?}`
 - line：`{x1,y1,x2,y2,stroke,strokeWidth?}`；polyline：`{points:[[x,y],...],stroke,strokeWidth?}`；polygon：`points` + fill/stroke
 - 任何 shape 至少需 `fill` 或 `stroke` 之一（stroke-only 合法）
-- text：`{x,y,text,size,color,font?:"sans-serif"|"serif"|"monospace",weight?:"normal"|"bold",align?:"left"|"center"|"right",alpha?}`
+- text：`{x,y,text,size,color,font?:"sans-serif"|"serif"|"monospace"|"asset:as-0001@v1",weight?:"normal"|"bold",align?:"left"|"center"|"right",alpha?}`
   - `x,y` 是文字锚点；`y` 是 top，多行行距 1.2×size；对齐按 align
+  - **自定义字体**：先 `asset_import` 一个 TTF/OTF（`assetType:"font"`），再用 `font:"asset:as-0001@v1"`（必须带版本号）引用；浏览器预览与 Host 导出用同一字体文件。每次 text op 只算 1 个 op，逐字 opacity/位移不会因为字形轮廓爆 2000 op 预算
+  - 字体资产必须存在、是 font 资产且未弃用；引用不存在/类型不对/已弃用会在 `scene_apply` 写入校验时报错
+  - 没有自定义字体时仍只有 `sans-serif | serif | monospace` 三种通用字体；大批量字形动画若不能用 text op，才考虑外部 Pillow 预渲染成视频（那是绕行，不是 code layer）
 - **alpha 语义**：Canvas 与 Pillow 都按 source-over 混合；半透明 shape 叠在已有画面上会混色，不是替换。重叠的 fill+stroke 会累加 alpha（与 Canvas 相同）
 - **写入即校验**：add/update code layer 会按生效帧逐帧执行并校验，op 无效 / 运行错误会直接拒绝 `scene_apply`，revision 不前进；循环里每帧都要能在 args 下执行
 - 代码层文件 `tasks/<t>/scene/code/code-N.js`；不要手改文件绕过校验；更新后应重新确认
@@ -64,6 +69,18 @@ return {
 - 脚本每帧执行；运行错误或字段越界会让 `scene_apply` 拒绝
 - 返回值按纯 JSON 数值落盘：`-0` 会归一成 `0`（例如 `-8 * 0`）；否则 `task_confirm` 回执带 `-0` 会被 DSH 的 lossless JSON 校验拒绝（5.40.92 修复）
 - `remove_clip_motion` 删脚本
+
+### 4.1 口型轨调参（5.41.1）
+
+- `analyze_lips` 新增可选参数：`fps`（1–240，默认 60；包络采样率，改它须重跑 analyze）、`thresholds:[low,high]`（0≤low<high≤1，默认 `[0.12,0.42]`；归一化 RMS 低于 low→closed，中间→half，高于 high→open）、`minHoldFrames`（默认 0；按**口型轨 fps** 计，短于该帧数的标签 run 会合并到前一标签；60Hz 下 4 帧≈67ms）
+- 不重跑音频调已有自动轨：`update_lip_track({trackId, thresholds?, minHoldFrames?})`；改 `fps` 必须用 `analyze_lips` 重跑（levels 要重采样）。手动 `set_lip_track` 的 labels 轨不受 thresholds/minHoldFrames 影响
+- 同 `trackId` 重跑 `analyze_lips` 且未传参数时，沿用原 fps/thresholds/minHoldFrames；`scene_get` 的 lipTracks 摘要与演员区显示当前「阈值 / 保持帧数」
+- 例：`scene_apply({taskId, ops:[{op:'analyze_lips', audioClipId:'clip-3', trackId:'lip-1', fps:30, thresholds:[0.2,0.55], minHoldFrames:4}]})`；或只改参数 `scene_apply({taskId, ops:[{op:'update_lip_track', trackId:'lip-1', thresholds:[0.15,0.5], minHoldFrames:4}]})`
+- **嘴形 key 映射（5.41.18）**：自动 levels 默认 `closed/half/open`。若 actor.mouth.shapes 用 `c/s/m/o` 等自定义 key：
+  `analyze_lips` 传 `labelMap:{low:'c',mid:'s',high:'o'}`（或 `labelKeys:['c','s','o']`）三档映射；省略沿用相同 trackId 旧映射，`labelMap:null` 清回默认。`update_lip_track` 改阈值/保持会保留映射。
+  忘了传且 labels 与挂载 actor 的 mouth.shapes **无交集**时，不再静默回退 default：`scene_get overview`/`scene_review` 会出现 `lip-1: 口型轨 labels…无交集` problem。`scene_get` 的 lipTracks 摘要会显示实际 labels 类别和映射。
+  `levels` 是整条源音频算的（如 750 格），clip 只播可听窗口（如 582 格）→ `scene_get` 会给 `levelsNotice`（`scene_review` info），不是错误。
+- 调阈值/保持帧数会改 lipTracks digest → 旧确认/导出过期，需重新确认导出
 
 ## 5. scene_review 与证据
 

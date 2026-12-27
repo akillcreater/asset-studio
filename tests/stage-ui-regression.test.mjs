@@ -68,3 +68,16 @@ test('素材阶段可编辑画布/fps/时长/背景：由 SceneSettingsForm 写�
   assert.match(form, /transparent/)
   assert.match(form, /旧确认\/导出\/交付会过期/)
 })
+
+test('导演台大窗预览：按钮/遮罩/大画布/播放条/ Esc，并复用主画布不重复跑 code', () => {
+  const scene = read('views/SceneTaskView.js')
+  assert.match(scene, /useModalStackLayer\(previewOpen\)/)
+  assert.match(scene, /'data-probe': 'scene-open-big-preview'/)
+  assert.match(scene, /'data-probe': 'scene-big-preview'/)
+  assert.match(scene, /'data-probe': 'scene-big-canvas'/)
+  assert.match(scene, /'data-probe': 'scene-big-play'/)
+  assert.match(scene, /'data-probe': 'scene-big-scrub'/)
+  assert.match(scene, /bigCtx\.drawImage\(element, 0, 0, big\.width, big\.height\)/)
+  assert.match(scene, /!previewOpen && selected/)
+  assert.match(scene, /event\.key === 'Escape'/)
+})

@@ -1,0 +1,83 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import { CLIP_LIST_MAX_VISIBLE, clipListWindow, clipRangeInfo, clipRowNo } from '../client/src/views/SceneContentTabs.js'
+
+const src = (name) => fs.readFileSync(new URL('../client/src/' + name, import.meta.url), 'utf8')
+
+test('clipRangeInfo：120–299 帧占 40%→100%（60%），180 帧 @24fps = 7.5 秒', () => {
+  const end = clipRangeInfo({ startFrame: 120, durationFrames: 180 }, 300, 24)
+  assert.equal(end.startFrame, 120)
+  assert.equal(end.endFrame, 299)
+  assert.equal(end.frames, 180)
+  assert.equal(end.leftPct, 40)
+  assert.equal(end.widthPct, 60)
+  assert.equal(end.durationText, '7.5 秒')
+  const head = clipRangeInfo({ startFrame: 0, durationFrames: 120 }, 300, 24)
+  assert.equal(head.endFrame, 119)
+  assert.equal(head.widthPct, 40)
+  assert.equal(head.durationText, '5.0 秒')
+  const full = clipRangeInfo({ startFrame: 0, durationFrames: 300 }, 300, 24)
+  assert.equal(full.leftPct, 0)
+  assert.equal(full.widthPct, 100)
+  assert.equal(full.durationText, '12.5 秒')
+  assert.equal(clipRangeInfo({ startFrame: 0, durationFrames: 1 }, 300, 0).durationText, '')
+})
+
+test('片段清单范围条：统一基线、aria-hidden、文字含帧/时长，#编号是可见主标识', () => {
+  const tabs = src('views/SceneContentTabs.js')
+  assert.match(tabs, /className: 'dshas-scene-rangebar'/)
+  assert.match(tabs, /--dshas-range-left/)
+  assert.match(tabs, /--dshas-range-width/)
+  assert.match(tabs, /'aria-hidden': true/)
+  assert.match(tabs, /'占用范围 · 共 ' \+ totalFrames \+ ' 帧'/)
+  assert.match(tabs, /range\.startFrame \+ '–' \+ range\.endFrame \+ ' 帧'/)
+  assert.match(tabs, /range\.frames \+ ' 帧'/)
+  assert.match(tabs, /const rowNo = clipRowNo\(index\)/)
+  assert.match(tabs, /key: 'no', style: \{ \.\.\.S\.type\.code, color: S\.keepAccent, fontWeight: S\.weightMedium/)
+  assert.match(tabs, /\(props\.audio \? '♪ ' : ''\) \+ rowNo/)
+  assert.match(tabs, /const rangeTitle = rowNo \+ ' · ' \+ clip\.clipId/)
+  assert.doesNotMatch(tabs, /key: 'id', style: S\.type\.code \}, clip\.clipId/)
+  const clipList = tabs.slice(tabs.indexOf('function ClipList'), tabs.indexOf('export function SceneClipsPanel'))
+  assert.equal((clipList.match(/h\(Btn, \{/g) || []).length, 1)
+  assert.ok(clipList.indexOf('return h(Btn, {') < clipList.indexOf("className: 'dshas-scene-cliprange'"))
+  assert.doesNotMatch(clipList, /h\('div', \{ key: clip\.clipId/)
+  assert.match(clipList, /width: '100%', height: 'auto'[\s\S]*?justifyContent: 'space-between'/)
+  assert.match(tabs, /第 ' \+ range\.startFrame \+ '–' \+ range\.endFrame \+ ' 帧（含两端）· 共 '/)
+  assert.match(src('views/SceneTaskView.js'), /selectedId, fps, durationFrames: duration/)
+  const css = src('styles/parts/30-views.css')
+  assert.match(css, /\.dshas-scene-rangebar\s*\{[\s\S]*?width: 64px;[\s\S]*?height: 6px;/)
+  assert.match(css, /\.dshas-scene-rangebar__fill\s*\{[\s\S]*?left: var\(--dshas-range-left\);[\s\S]*?width: var\(--dshas-range-width\);/)
+})
+
+test('clipListWindow：默认 4 条；选中在外时置顶保留，总数不变；展开后全显示', () => {
+  assert.equal(CLIP_LIST_MAX_VISIBLE, 4)
+  const rows = Array.from({ length: 7 }, (_, index) => ({ clip: { clipId: 'clip-' + (index + 1) }, index }))
+  assert.deepEqual(clipListWindow(rows, null, false), { visible: rows.slice(0, 4), hiddenCount: 3, pinned: false })
+  assert.deepEqual(clipListWindow(rows, 'clip-3', false), { visible: rows.slice(0, 4), hiddenCount: 3, pinned: false })
+  const pinned = clipListWindow(rows, 'clip-7', false)
+  assert.deepEqual(pinned.visible.map((row) => row.clip.clipId), ['clip-7', 'clip-1', 'clip-2', 'clip-3'])
+  assert.equal(pinned.hiddenCount, 3)
+  assert.equal(pinned.pinned, true)
+  assert.deepEqual(clipListWindow(rows, null, true), { visible: rows, hiddenCount: 0, pinned: false })
+  assert.deepEqual(clipListWindow(rows.slice(0, 3), null, false), { visible: rows.slice(0, 3), hiddenCount: 0, pinned: false })
+})
+
+test('clipRowNo：清单与时间轴共用两位 #编号（#01…）', () => {
+  assert.equal(clipRowNo(0), '#01')
+  assert.equal(clipRowNo(6), '#07')
+  assert.match(src('views/SceneContentTabs.js'), /const rowNo = clipRowNo\(index\)/)
+})
+
+test('片段清单折叠摘要：只有溢出时显示 DisclosureButton；展开/收起文案与当前置顶标签', () => {
+  const tabs = src('views/SceneContentTabs.js')
+  assert.match(tabs, /React\.useState\(false\)/)
+  assert.match(tabs, /clipListWindow\(rows, props\.selectedId, expanded\)/)
+  assert.match(tabs, /还有 ' \+ windowed\.hiddenCount \+ ' 条 · 展开全部（共 ' \+ rows\.length \+ ' 条）'/)
+  assert.match(tabs, /'收起 · 共 ' \+ rows\.length \+ ' 条'/)
+  assert.match(tabs, /scene-clip-list-toggle-/)
+  assert.match(tabs, /windowed\.pinned && selected \? h\('span', \{ key: 'pin'/)
+  assert.match(tabs, /const overflow = rows\.length > CLIP_LIST_MAX_VISIBLE/)
+  assert.match(tabs, /const toggle = overflow \? h\(DisclosureButton, \{[\s\S]*?open: expanded/)
+  assert.match(tabs, /return h\('div', \{ style: \{ display: 'flex', flexDirection: 'column', gap: 2 \} \}, \[list, toggle\]\)/)
+})

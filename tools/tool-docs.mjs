@@ -17,14 +17,19 @@ const root = path.join(here, '..')
 
 const { createWorkspaceToolDefs } = await import(new URL('../lib/tools/workspace.js', import.meta.url).href)
 const { createTaskToolDefs } = await import(new URL('../lib/tools/task.js', import.meta.url).href)
+const { createAudioToolDefs } = await import(new URL('../lib/tools/audio.js', import.meta.url).href)
 const { createOpsToolDefs } = await import(new URL('../lib/tools/ops.js', import.meta.url).href)
 const { createAssetToolDefs } = await import(new URL('../lib/tools/assets.js', import.meta.url).href)
 const { createSceneToolDefs } = await import(new URL('../lib/tools/scene.js', import.meta.url).href)
+const { createSceneMaterialToolDefs } = await import(new URL('../lib/tools/scene-materials.js', import.meta.url).href)
+const { createSurfaceToolDef } = await import(new URL('../lib/tools/surface.js', import.meta.url).href)
+const { createFlowToolDefs } = await import(new URL('../lib/tools/flows.js', import.meta.url).href)
+const { createPerfToolDefs } = await import(new URL('../lib/tools/perf.js', import.meta.url).href)
 const { buildToolSurface } = await import(new URL('../lib/tools/aliases.js', import.meta.url).href)
 
 // 构造阶段不会执行 execute，所以依赖传空对象即可（只用字段名，不调用函数）
 const emptyDeps = {}
-const defs = buildToolSurface([...createWorkspaceToolDefs(emptyDeps), ...createTaskToolDefs(emptyDeps), ...createSceneToolDefs(emptyDeps), ...createOpsToolDefs(emptyDeps), ...createAssetToolDefs(emptyDeps)])
+const defs = buildToolSurface([...createWorkspaceToolDefs(emptyDeps), ...createTaskToolDefs(emptyDeps), ...createAudioToolDefs(emptyDeps), ...createSceneToolDefs(emptyDeps), ...createSceneMaterialToolDefs(emptyDeps), createSurfaceToolDef(), ...createFlowToolDefs(emptyDeps), ...createPerfToolDefs(emptyDeps), ...createOpsToolDefs(emptyDeps), ...createAssetToolDefs(emptyDeps)])
 
 const typeOf = (schema) => {
   if (!schema) return '—'

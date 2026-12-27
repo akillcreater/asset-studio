@@ -83,6 +83,13 @@ test('scene_read: overview 固定大小、list 分页、item 聚焦与动作探�
     assert.match(item.text, /scale 1/)
     assert.throws(() => renderSceneItem(view, 'clip-missing'), /没有这个 scene item/)
 
+    const lipView = {
+      ...view,
+      lipTracks: [{ trackId: 'lip-1', audioClipId: 'clip-a', fps: 30, levels: [0.1, 0.3, 0.7], thresholds: [0.2, 0.55], minHoldFrames: 4, problems: [] }],
+    }
+    assert.match(sceneList(lipView, 'lipTracks', 0, 12).text, /lip-1.*30Hz.*阈值 0\.2\/0\.55 · 保持 4 帧/)
+    assert.match(renderSceneItem(lipView, 'lip-1').text, /阈值 0\.2\/0\.55 · 保持 4 帧/)
+
     const pass = probeClipMotion(view, clipId, {
       expect: { visibleAt: [1, 10], invisibleAt: [0, 11], nonDecreasing: ['scale'], minScale: 0, maxScale: 1, minOpacity: 0, maxOpacity: 1 },
     })

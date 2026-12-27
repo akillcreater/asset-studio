@@ -22,6 +22,7 @@ import { ReferenceHistory } from '../views/ReferenceHistory.js'
 import { TaskStackSection } from '../views/TaskStackSection.js'
 import { SpriteTaskView } from '../views/SpriteTaskView.js'
 import { SceneTaskView } from '../views/SceneTaskView.js'
+import { AudioTaskView } from '../views/AudioTaskView.js'
 import { TaskJobsPanel } from './TaskJobsPanel.js'
 import { CanvasDialog } from '../views/CanvasDialog.js'
 import { TextViewer } from '../views/TextViewer.js'
@@ -34,7 +35,7 @@ import { InputAssetPicker } from '../views/InputAssetPicker.js'
 import { HistoryCardHeader } from '../views/HistoryCardHeader.js'
 import { StackView } from '../views/StackView.js'
 import { ReviewView } from '../views/ReviewView.js'
-import { Field, useStoredSize, Modal, Select, fmtTime, Icon, useModality, Btn, Tip, Segmented, Checkbox, Spinner } from '../controls.js'
+import { Field, useStoredSize, Modal, Select, fmtTime, Icon, useModality, Btn, Tip, Segmented, Checkbox, DisclosureButton, Spinner } from '../controls.js'
 
 const KIND_LABELS = { input: '输入', generate: '生成', layers: '拆层', script: '脚本段', export: '导出', deliver: '交付' }
 
@@ -96,6 +97,9 @@ React.useEffect(() => { debug('img-bust', imgBust.slice(0, 140)) }, [imgBust])
     }
     if (detail.deliverableKind === 'scene') {
       return h(SceneTaskView, { key: 'scene-task', S, api, session, taskId, detail, reload: load, onChanged: props.onChanged, workspaceDir: detailWs, copyText })
+    }
+    if (detail.deliverableKind === 'audio') {
+      return h(AudioTaskView, { key: 'audio-task', S, api, session, taskId, detail, reload: load, onChanged: props.onChanged, workspaceDir: detailWs, copyText })
     }
     const stageOf = (id) => (detail.stages || []).filter((stage) => stage.id === id)[0] || { id, status: 'pending', results: [] }
     const layers = stageOf('layers')
@@ -165,11 +169,11 @@ React.useEffect(() => { debug('img-bust', imgBust.slice(0, 140)) }, [imgBust])
           h('span', { key: 'dot', style: { width: 6, height: 6, borderRadius: '50%', background: refColor, flex: '0 0 auto' } }),
           h('span', { key: 't' }, refKind + ' · ' + refStateText),
         ]),
-        h('div', { key: 'h', style: S.hint }, 'sha256 ' + String(detail.reference.sha256 || '').slice(0, 12) + '…'),
-        h('div', { key: 's', style: S.hint }, '来源：' + String(detail.reference.sourcePath || '')),
+        h('div', { key: 'h', style: S.type.hint }, 'sha256 ' + String(detail.reference.sha256 || '').slice(0, 12) + '…'),
+        h('div', { key: 's', style: S.type.hint }, '来源：' + String(detail.reference.sourcePath || '')),
       ]))
     } else {
-      refInfoChildren.push(h('div', { key: 'none', style: S.hint }, t('noRef')))
+      refInfoChildren.push(h('div', { key: 'none', style: S.type.hint }, t('noRef')))
     }
     const refRow = h('div', { key: 'row', style: { display: 'flex', gap: 8, alignItems: 'flex-start' } }, refInfoChildren)
     // 输入池：多张素材（role 只是用途标签；哪张被拆由 task_run 的 inputId 指定）
@@ -233,14 +237,14 @@ React.useEffect(() => { debug('img-bust', imgBust.slice(0, 140)) }, [imgBust])
       ? h('div', { key: 'run', style: { ...S.warnLine, marginBottom: 6, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' } }, [
         h(Spinner, { key: 'sp', S }),
         h('span', { key: 't' }, '拆层中 · 已耗时 ' + runElapsedText),
-        h('span', { key: 'e', style: S.hint }, '（768² 约 3 分钟 / 1024² 约 8 分钟）'),
+        h('span', { key: 'e', style: S.type.hint }, '（768² 约 3 分钟 / 1024² 约 8 分钟）'),
         h(Tip, {
           key: 'tip', S,
-          text: '引擎在本机跑，面板每 5 秒自动刷新；跑完新轮次会自己出现。可以切走或关掉面板，不影响后台执行。长时间无变化时先看 assets_doctor，或在客户端日志里搜 layers。',
-        }, h('span', { key: 'q', style: { ...S.hint, cursor: 'help', borderBottom: S.borderWidth + ' dashed ' + S.line3 } }, '说明')),
+    text: '引擎在本机跑，面板每 5 秒自动刷新；跑完新轮次会自己出现。可以切走或关掉面板，不影响后台执行。长时间无变化时可以先做一次环境体检，或查看客户端日志。',
+        }, h('span', { key: 'q', style: { ...S.type.hint, cursor: 'help', borderBottom: S.borderWidth + ' dashed ' + S.line3 } }, '说明')),
       ])
       : null
-    const briefLine = h('div', { key: 'brief', style: { ...S.hint, marginBottom: 6, color: briefText ? S.text : S.muted } },
+    const briefLine = h('div', { key: 'brief', style: { ...S.type.hint, marginBottom: 6, color: briefText ? S.text : S.muted } },
       briefText
         ? '预期目标：' + briefText
         : '预期目标：未填写（智能体可用 task_brief 写：这次要拆成什么、按什么判定满意）')
@@ -262,7 +266,7 @@ React.useEffect(() => { debug('img-bust', imgBust.slice(0, 140)) }, [imgBust])
       canvas: (detail && detail.canvas) || { w: 512, h: 512 }, onOpenTask: props.onOpenTask,
       onToggleBg: () => setStackBg((prev) => { const next = prev === 'checker' ? 'theme' : 'checker'; try { localStorage.setItem('dshas.stackBg', next) } catch (error) { /* 忽略 */ } return next }),
     })
-    let layersBody = h('div', { style: S.hint }, t('pending'))
+    let layersBody = h('div', { style: S.type.hint }, t('pending'))
     if (layerResults.length > 0) {
       const blocks = layerResults.map((result, resultIndex) => {
         const expanded = openLayerId === result.id
@@ -278,14 +282,14 @@ React.useEffect(() => { debug('img-bust', imgBust.slice(0, 140)) }, [imgBust])
           key: opts.key,
           style: { flex: compareWide ? '1 1 0' : '1 1 auto', minWidth: 0, width: compareWide ? 'auto' : '100%', border: S.borderWidth + ' solid ' + S.line2, borderRadius: S.radiusSm, padding: 6 },
         }, [
-          h('div', { key: 'h', style: { ...S.hint, color: opts.accent ? S.keepAccent : S.muted, marginBottom: 4 } }, opts.title),
+          h('div', { key: 'h', style: { ...S.type.hint, color: opts.accent ? S.keepAccent : S.muted, marginBottom: 4 } }, opts.title),
           opts.body,
         ])
         const effectiveBar = h('div', {
           key: 'eff',
           style: { flex: '1 1 100%', display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap', marginBottom: 2 },
         }, [
-          h('span', { key: 'l', style: { ...S.hint, color: S.text, flex: '0 0 auto' } },
+          h('span', { key: 'l', style: { ...S.type.hint, color: S.text, flex: '0 0 auto' } },
             '有效图层 ' + keeps.length + ' 项（自底向上，按住拖动调整叠放顺序）' + (keeps.length ? '' : '（两边勾选都算）')),
           ...keeps.flatMap((item, order) => {
             const chip = h('span', {
@@ -305,7 +309,7 @@ React.useEffect(() => { debug('img-bust', imgBust.slice(0, 140)) }, [imgBust])
             }, [
               h('span', { key: 'n', style: { opacity: 0.65 } }, String(order + 1)),
               h('span', { key: 'k' }, item.resultId + '#' + item.index),
-              h('span', { key: 'x', title: '取消保留', style: { cursor: 'pointer', opacity: 0.75, display: 'inline-flex' }, onClick: (event) => { event.stopPropagation(); void toggleKeep(item.resultId, item.index, false) } }, h(Icon, { S, name: 'close', size: 12 })),
+          h('span', { key: 'x', title: '取消保留', style: { cursor: 'pointer', opacity: 0.75, display: 'inline-flex' }, onClick: (event) => { event.stopPropagation(); void toggleKeep(item.resultId, item.index, false) } }, h(Icon, { S, name: 'close', size: S.icon.xs })),
             ])
             const marker = chipOver === order
               ? h('span', { key: 'mk-' + order, style: { width: 2, alignSelf: 'stretch', background: S.keepAccent, borderRadius: 999 } })
@@ -320,7 +324,7 @@ React.useEffect(() => { debug('img-bust', imgBust.slice(0, 140)) }, [imgBust])
           const roundSide = compareSide({
             key: 'cur', basis: compareMode === 'stack' ? 45 : 50, accent: true,
             title: '本轮 ' + result.id,
-            body: h(ReviewView, { key: 'rv-a-' + String(imgBust).slice(-40), session, taskId, result, api, fill, t, refreshBus, EyeIcon, Thumb, Lightbox, S, dirty: dirtyPaths, keeps, onKeep: toggleKeep, imgVersion: imgBust, frameLock: 'canvas', onClose: () => {}, onMessage: (text) => setMessage(text), onChanged: () => { bumpRevision(); void load() }, onPosition: (resultId, index) => setPositionTarget({ resultId, index }), canvas: detail.canvas }),
+            body: h(ReviewView, { key: 'rv-a-' + String(imgBust).slice(-40), session, taskId, result, api, fill, t, refreshBus, EyeIcon, Thumb, Lightbox, S, dirty: dirtyPaths, keeps, onKeep: toggleKeep, imgVersion: imgBust, frameLock: 'canvas', onMessage: (text) => setMessage(text), onChanged: () => { bumpRevision(); void load() }, onPosition: (resultId, index) => setPositionTarget({ resultId, index }), canvas: detail.canvas }),
           })
           const otherSide = compareMode === 'stack'
             ? compareSide({
@@ -335,7 +339,7 @@ React.useEffect(() => { debug('img-bust', imgBust.slice(0, 140)) }, [imgBust])
             : compareSide({
               key: 'prev', basis: 50, accent: false,
               title: '上一轮 ' + (layerResults[resultIndex + 1] || {}).id,
-              body: h(ReviewView, { key: 'rv-b-' + String(imgBust).slice(-40), session, taskId, result: layerResults[resultIndex + 1], api, fill, t, refreshBus, EyeIcon, Thumb, Lightbox, S, dirty: dirtyPaths, keeps, onKeep: toggleKeep, imgVersion: imgBust, onChanged: () => { void load() }, onClose: () => {}, onMessage: (text) => setMessage(text), onPosition: (resultId, index) => setPositionTarget({ resultId, index }), canvas: detail.canvas }),
+              body: h(ReviewView, { key: 'rv-b-' + String(imgBust).slice(-40), session, taskId, result: layerResults[resultIndex + 1], api, fill, t, refreshBus, EyeIcon, Thumb, Lightbox, S, dirty: dirtyPaths, keeps, onKeep: toggleKeep, imgVersion: imgBust, onChanged: () => { void load() }, onMessage: (text) => setMessage(text), onPosition: (resultId, index) => setPositionTarget({ resultId, index }), canvas: detail.canvas }),
             })
           // 有效图层条必须留在栏容器之外：它 flex-basis 100%，放进 nowrap 行会把两栏挤没
           children.push(h('div', {
@@ -360,7 +364,6 @@ React.useEffect(() => { debug('img-bust', imgBust.slice(0, 140)) }, [imgBust])
           canvas: detail.canvas,
             onChanged: () => { bumpRevision(); void load(); if (props.onChanged) props.onChanged() },
             onDerive: (resultId, index) => setDeriveTarget({ resultId, index }),
-            onClose: () => setOpenLayerId('__none__'),
           }))
         }
         return h('div', { key: result.id, style: listCardStyle(S, expanded) }, children)
@@ -370,14 +373,14 @@ React.useEffect(() => { debug('img-bust', imgBust.slice(0, 140)) }, [imgBust])
         ? h('div', { key: 'back', style: { ...S.warnLine, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 8 } }, [
           h('span', { key: 't' }, '评审未通过（' + rejected.id + '）：需要重新拆层'),
           h(Btn, {
-            key: 'hand', variant: 'mini',
+            key: 'hand', tone: 'quiet', size: 'sm',
             onClick: () => { void copyCommand('重新拆 ' + taskId + '：layers=' + ((rejected.params && rejected.params.layers) || 4) + ' steps=16 max_side=1024' +
               (briefText ? '\n目标：' + briefText : '') +
               (rejected.review && rejected.review.note ? '\n上一轮不通过原因：' + rejected.review.note : '')) },
           }, '交给智能体'),
         ])
         : null
-      const histHead = h('div', { key: 'hist', style: { ...S.hint, color: S.text, marginTop: 2, marginBottom: 4 } }, '历史轮次（' + layerResults.length + '）')
+      const histHead = h('div', { key: 'hist', style: { ...S.type.hint, color: S.text, marginTop: 2, marginBottom: 4 } }, '历史轮次（' + layerResults.length + '）')
       layersBody = h('div', null, [backToLayers, runningLine, briefLine, stackBlock, keeps.length ? histHead : null].concat(blocks).filter(Boolean))
     }
     const latestLayerResult = layerResults.length > 0 ? layerResults[0] : null
@@ -391,8 +394,8 @@ React.useEffect(() => { debug('img-bust', imgBust.slice(0, 140)) }, [imgBust])
     const latestId = layerResults.length > 0 ? layerResults[0].id : ''
     const pickedLatest = keeps.filter((item) => item.resultId === latestId).map((item) => item.index).sort((a, b) => a - b)
     const keepsLine = keepsTotal === 0
-      ? h('div', { key: 'k', style: S.hint }, '还没有保留层：在「拆层」里勾选「保留」')
-      : h('div', { key: 'k', style: { ...S.hint, color: S.text } },
+      ? h('div', { key: 'k', style: S.type.hint }, '还没有保留层：在「拆层」里勾选「保留」')
+      : h('div', { key: 'k', style: { ...S.type.hint, color: S.text } },
         '保留 ' + keepsTotal + ' 项（跨 ' + keepsRounds + ' 轮，顺序见层栈）：' +
         keeps.map((item) => item.resultId + '#' + item.index).join('、'))
 
@@ -456,7 +459,7 @@ React.useEffect(() => { debug('img-bust', imgBust.slice(0, 140)) }, [imgBust])
 
     const refText = (() => {
     const live = (detail.inputs || []).filter((item) => !item.removedAt)
-    if (live.length === 0) return '（输入池为空，先 task_input add）'
+    if (live.length === 0) return '（输入池为空，请先添加输入）'
     return live.map((item) => item.id + ' · ' + item.path + '（sha ' + String(item.sha256 || '').slice(0, 8) + '）').join('；')
   })()
   const capsText = ((detail.capabilities || []).map((item) => item.name).join(' / ')) || '（无）'
@@ -489,14 +492,14 @@ React.useEffect(() => { debug('img-bust', imgBust.slice(0, 140)) }, [imgBust])
     return mark + ' · 任务\n' + lines.join('\n') + '\n需求：'
   }
     const copyButton = (stage) => h(Btn, {
-      key: 'bot', type: 'button', style: S.mini, variant: 'mini',
+      key: 'bot', type: 'button', tone: 'quiet', size: 'sm',
       onClick: () => { void copyCommand(instructionOf(stage), stage) },
     }, '交给智能体')
     const withCopy = (body, stage) => h('div', null, [
       body,
       h('div', { key: 'copy', style: S.actions }, [
         copyButton(stage),
-        copyMsg.stage === stage && copyMsg.text !== '' ? h('span', { key: 'm', style: S.hint }, copyMsg.text) : null,
+        copyMsg.stage === stage && copyMsg.text !== '' ? h('span', { key: 'm', style: S.type.hint }, copyMsg.text) : null,
       ]),
     ])
 
@@ -508,20 +511,28 @@ React.useEffect(() => { debug('img-bust', imgBust.slice(0, 140)) }, [imgBust])
       key: id, S, id, label, summary, open: openSections[id] === true,
       onToggle: () => setOpenSections((prev) => ({ ...prev, [id]: !(prev[id] === true) })),
     }, body)
+    const layersOpen = openSections.layers !== false
+    const layersSummary = layerResults.length
+      ? layerResults.length + ' 轮 · 保留 ' + keeps.length + ' 层'
+      : '还没有产出'
+    const layersStage = h(StageSection, {
+      key: 'layers', S, id: 'layers', label: t('stageLayers'), summary: layersSummary, open: layersOpen,
+      onToggle: () => setOpenSections((prev) => ({ ...prev, layers: !(prev.layers !== false) })),
+    }, withCopy(layersBody, 'layers'))
     const confirmDecision = confirmInfo.decision || null
     const confirmSummary = confirmedNow
       ? '已确认 ' + (confirmDecision ? confirmDecision.id : '') + '（可导出）'
       : (keeps.length ? '待确认：确认后导出才认这一版' : '待确认：先保留至少一层')
     const confirmBody = h('div', null, [
-      h('div', { key: 'state', style: { ...S.hint, color: confirmedNow ? S.keepAccent : S.muted } },
+      h('div', { key: 'state', style: { ...S.type.hint, color: confirmedNow ? S.keepAccent : S.muted } },
         confirmedNow ? '已确认 ' + (confirmDecision ? confirmDecision.id : '') + '（可导出）' : (keeps.length ? '待确认：确认后导出才认这一版' : '还没有保留层：先在「产出」里勾选保留')),
       confirmedNow && confirmDecision
-        ? h('div', { key: 'meta', style: { ...S.hint, marginTop: 4, lineHeight: S.lhBody } },
+        ? h('div', { key: 'meta', style: { ...S.type.hint, marginTop: 4, lineHeight: S.lhBody } },
           [confirmDecision.by || '', confirmDecision.at ? fmtTime(confirmDecision.at) : '', confirmDecision.note ? '：' + confirmDecision.note : ''].filter(Boolean).join(' · '))
         : null,
       !confirmedNow && keeps.length
         ? h('div', { key: 'act', style: { ...S.actions, marginTop: 6 } }, [
-          h(Btn, { key: 'c', variant: 'default', 'data-probe': 'stack-confirm', onClick: () => { void submitConfirm() } }, '确认这版'),
+          h(Btn, { key: 'c', tone: 'quiet', size: 'sm', 'data-probe': 'stack-confirm', onClick: () => { void submitConfirm() } }, '确认这版'),
         ])
         : null,
     ].filter(Boolean))
@@ -544,7 +555,7 @@ const headerBlock = h(TaskHeader, { S, taskId, title: detail.title || '', progre
     const rows = stageList.sort((a, b) => stageOrderIndex(a.id) - stageOrderIndex(b.id)).map((stage) => {
       const id = stage.id
       if (id === 'input') return collapsibleStage(id, t('stageInput'), inputList.length + ' 张输入' + (inputList.length === 0 ? '（还没加）' : ''), inputBody)
-      if (id === 'layers') return stageRow(S, t('stageLayers'), withCopy(layersBody, 'layers'), id)
+      if (id === 'layers') return layersStage
       if (id === 'confirm') return confirmRow
       if (id === 'export') return collapsibleStage(id, t('stageExport'), ((exported && exported.results) || []).length + ' 份导出', withCopy(exportBody, 'export'))
       if (id === 'deliver') {
@@ -583,10 +594,10 @@ const headerBlock = h(TaskHeader, { S, taskId, title: detail.title || '', progre
         ? (stage.status || 'pending') + ' · ' + list.length + ' 轮 · 最新 ' + lastResult.id
         : (stage.status || 'pending')
       const genericBody = h('div', null, [
-        h('div', { key: 's', style: { ...S.hint, color: S.text } }, detailText),
-        shown && shown.title ? h('div', { key: 'd', style: { ...S.hint, marginTop: 2 } }, shown.title) : null,
+        h('div', { key: 's', style: { ...S.type.hint, color: S.text } }, detailText),
+        shown && shown.title ? h('div', { key: 'd', style: { ...S.type.hint, marginTop: 2 } }, shown.title) : null,
         shown && Array.isArray(shown.rows) && shown.rows.length
-          ? h('div', { key: 'r', style: { ...S.hint, marginTop: 2, display: 'flex', gap: 12, flexWrap: 'wrap' } },
+          ? h('div', { key: 'r', style: { ...S.type.hint, marginTop: 2, display: 'flex', gap: 12, flexWrap: 'wrap' } },
             shown.rows.map((row, i) => h('span', { key: 'x' + i }, displayRowText(S, row))))
           : null,
         lastResult && lastResult.blockedReason
@@ -594,28 +605,28 @@ const headerBlock = h(TaskHeader, { S, taskId, title: detail.title || '', progre
           : null,
         h('div', { key: 'a', style: { ...S.actions, marginTop: 4 } }, [
           kind === 'script' && lastResult && lastResult.dir
-            ? h(Btn, { key: 'rj', variant: 'mini', onClick: () => { setViewerPath(pathToAbs(lastResult.dir + '/result.json')); } }, '看结果')
+            ? h(Btn, { key: 'rj', tone: 'quiet', size: 'sm', onClick: () => { setViewerPath(pathToAbs(lastResult.dir + '/result.json')); } }, '看结果')
             : null,
           kind === 'script'
             ? h(Btn, {
-              key: 'run', variant: 'primary', 'data-probe': 'stage-run',
-              title: '按模板里的 script 跑这一段（blocking 时未通过会阻塞导出）',
+              key: 'run', tone: 'primary', size: 'md', 'data-probe': 'stage-run',
+    title: '按模板里的脚本执行这一段（阻塞阶段未通过会阻止导出）',
               onClick: () => { void runStage(id) },
             }, '运行此段')
             : null,
           lastResult && lastResult.dir
-            ? h(Btn, { key: 'f', variant: 'mini', onClick: () => { void api.post('osopen', { path: pathToAbs(lastResult.dir), mode: 'folder' }) } }, '打开产物目录')
+            ? h(Btn, { key: 'f', tone: 'quiet', size: 'sm', onClick: () => { void api.post('osopen', { path: pathToAbs(lastResult.dir), mode: 'folder' }) } }, '打开产物目录')
             : null,
         ].filter(Boolean)),
       ].filter(Boolean))
-      return stageRow(S, label, withCopy(genericBody, id), id)
+      return collapsibleStage(id, label, detailText, withCopy(genericBody, id))
     })
     if (error !== '') rows.push(h('div', { key: 'err', style: S.error }, fill(t('failed'), { message: error })))
     rows.push(h(Modal, {
       key: 'audit-report', S, open: auditBusy || auditData !== null, size: 'standard', title: '偏移检查',
       onClose: () => { setAuditData(null); setAuditBusy(false) },
             }, [
-      h('div', { key: 'sum', style: { ...S.hint, marginBottom: 8, color: auditData && auditData.level === 'ok' ? S.keepAccent : S.text } },
+      h('div', { key: 'sum', style: { ...S.type.hint, marginBottom: 8, color: auditData && auditData.level === 'ok' ? S.keepAccent : S.text } },
         auditData ? (auditData.summary + (auditData.decisionId ? '（基线 ' + auditData.decisionId + '）' : '')) : '检查中…'),
       h('div', { key: 'list', style: { maxHeight: 360, overflow: 'auto' } }, ((auditData && auditData.items) || []).map((item, index) => h('div', {
         key: 'it-' + index,
@@ -625,8 +636,8 @@ const headerBlock = h(TaskHeader, { S, taskId, title: detail.title || '', progre
           h('span', { key: 'lv', style: { ...S.badge, color: item.level === 'error' ? S.danger : item.level === 'warn' ? S.warn : S.muted } }, item.level),
           h('span', { key: 't', style: { fontFamily: S.fontCode, fontSize: S.fontXs } }, item.type + ' · ' + item.object),
         ]),
-        h('div', { key: 'b', style: { ...S.hint, marginTop: 2 } }, '期望：' + item.expected + ' ｜ 实际：' + item.actual),
-        h('div', { key: 'hint', style: S.hint }, item.hint),
+        h('div', { key: 'b', style: { ...S.type.hint, marginTop: 2 } }, '期望：' + item.expected + ' ｜ 实际：' + item.actual),
+        h('div', { key: 'hint', style: S.type.hint }, item.hint),
       ]))),
     ]))
 
@@ -647,7 +658,7 @@ const headerBlock = h(TaskHeader, { S, taskId, title: detail.title || '', progre
   onClose: () => setDeriveTarget(null),
   onDone: (resultId) => {
       mark('derive', resultId)
-      setMessage('已生成 ' + resultId + '（clean），去「历史轮次」里勾选')
+    setMessage('已生成 ' + resultId + '（清理），去「历史轮次」里勾选')
       void load()
       if (props.onChanged) props.onChanged()
   },
@@ -698,38 +709,29 @@ rows.push(h(DeliverModal, {
     const caps = detail.capabilities || []
     const capRow = (cap) => h('div', {
       key: cap.name,
-      style: { display: 'flex', gap: 8, alignItems: 'baseline', padding: '2px 0', fontSize: S.fontXs, borderTop: S.borderWidth + ' solid ' + S.line },
+      style: { display: 'flex', gap: 8, alignItems: 'baseline', padding: '2px 0', borderTop: S.borderWidth + ' solid ' + S.line },
     }, [
-      h('span', { key: 'n', style: { fontFamily: S.fontCode, minWidth: 104, flex: '0 0 auto', color: S.text } }, cap.name),
-      h('span', { key: 'k', style: { ...S.hint, flex: '0 0 auto' } }, cap.kind === 'builtin' ? '内置' : '注册'),
-      h('span', { key: 'i', style: { ...S.hint, flex: '0 0 auto' } }, cap.input || 'layer'),
-      h('span', { key: 'p', style: { ...S.hint, flex: '1 1 auto', wordBreak: 'break-all' } }, '参数：' + (((cap.params || []).join(' / ')) || '—')),
-      cap.scriptName ? h('span', { key: 's', style: { ...S.hint, fontFamily: S.fontCode, flex: '0 0 auto' } }, cap.scriptName) : null,
+      h('span', { key: 'n', style: { ...S.type.code, minWidth: 104, flex: '0 0 auto', color: S.text } }, cap.name),
+      h('span', { key: 'k', style: { ...S.type.hint, flex: '0 0 auto' } }, cap.kind === 'builtin' ? '内置' : '注册'),
+      h('span', { key: 'i', style: { ...S.type.hint, flex: '0 0 auto' } }, ({ layer: '图层', image: '图片' }[cap.input || 'layer'] || String(cap.input || 'layer'))),
+      h('span', { key: 'p', style: { ...S.type.hint, flex: '1 1 auto', wordBreak: 'break-all' } }, '参数：' + (((cap.params || []).join(' / ')) || '—')),
+      cap.scriptName ? h('span', { key: 's', style: { ...S.type.hint, fontFamily: S.fontCode, flex: '0 0 auto' } }, cap.scriptName) : null,
     ])
     // 不用 S.row / S.stageName：那两个带固定 56px 宽，会把标题挤成竖排
     const capsBlock = h('div', {
       key: 'caps',
       style: { padding: '8px 0', borderBottom: S.borderWidth + ' solid ' + S.line2 },
     }, [
-      h('div', {
+      h(DisclosureButton, {
         key: 'n', title: capsOpen ? '收起' : '展开', 'data-probe': 'caps-toggle',
-        role: 'button', tabIndex: 0, 'aria-expanded': capsOpen ? 'true' : 'false',
-        style: {
-          display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer', flexWrap: 'wrap',
-          fontSize: S.fontSm, fontWeight: S.weightMedium, color: S.text,
-          // 点标题展开时不要顺带把下面整块文字选中
-          userSelect: 'none',
-        },
+        S, open: capsOpen,
+        style: { ...S.type.sectionTitle, padding: 0, gap: 8, userSelect: 'none' },
         onMouseDown: (event) => event.preventDefault(),
         onClick: () => setCapsOpen(!capsOpen),
-        onKeyDown: (event) => {
-          if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setCapsOpen(!capsOpen) }
-        },
       }, [
         h('span', { key: 't' }, '工作区能力（' + caps.length + '）'),
-        h('span', { key: 'k', style: { ...S.hint } },
+        h('span', { key: 'k', style: { ...S.type.hint } },
           '内置 ' + caps.filter((item) => item.kind === 'builtin').length + ' · 注册 ' + caps.filter((item) => item.kind !== 'builtin').length),
-        h(Icon, { key: 'i', S, name: capsOpen ? 'down' : 'right', size: 14, strokeWidth: 1.8, color: S.muted }),
       ]),
       capsOpen ? h('div', { key: 'b', style: { ...S.stageBody, paddingTop: 4 } }, caps.map(capRow)) : null,
     ])

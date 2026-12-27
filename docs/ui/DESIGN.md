@@ -12,6 +12,13 @@
 - **就地反馈**：操作后立即在面板内显示结果，不跳页。
 - **低噪音**：不堆装饰、不重复控件、不显示无意义的禁用按钮。
 - **可恢复**：弃用、归档、移除都不删除证据。
+- **控件先按角色选型**：动作才用 Btn；视图切换=`TabStrip`、互斥筛选=`RadioGroup`、多选=`Checkbox`、展开=`DisclosureButton`、入口=`EntryLink`。详见 [CONTROL-ROLES.md](CONTROL-ROLES.md)。
+- **文本与表面先选层级**：`S.type.*` 定排版角色，`S.surface.*` 定表面/阴影，`S.state.*` 定 hover/selected/focus。详见 [VISUAL-HIERARCHY.md](VISUAL-HIERARCHY.md)。
+- **图标先选档位**：语义图标一律走 `Icon`（16 格 SVG、currentColor）；尺寸只用 `S.icon.xs/sm/md/lg`（12/14/16/20），与同字号/控件成比例，详见 [ICON-RULES.md](ICON-RULES.md)。
+- **按钮先选 tone 再选 size**：primary=唯一实心主操作；quiet=默认无框动作；icon/danger 各有其义；size sm=24 / md≈28，不再用 20px mini 线框；详见 [BUTTON-STYLE.md](BUTTON-STYLE.md)。
+- **字段不是按钮**：`Field` / `Select` 保留 `S.line2` 浅边框、`S.card` 背景、`S.fieldH` 高度；quiet 无框只用于动作。类型/下拉选择/输入框不因共享可点击性就套 Btn；详见 [FIELD-STYLE.md](FIELD-STYLE.md)。
+- **界面主语言中文**：普通文案全部中文；`revision`→版本号、`workspace`→工作区、`agent`→智能体、`job`→作业、`NOW`→当前重点。实际物理路径、稳定编号、标准单位/格式、Git 专有词与代码标识按例外保留；详见 [COPY-LANGUAGE.md](COPY-LANGUAGE.md)。
+- **容器先分解剖**：header=身份+容器级动作，body=内容且只让 body 滚动，footer=收尾动作；不是每个容器都要三层壳，详见 [CONTAINER-ANATOMY.md](CONTAINER-ANATOMY.md)。
 
 ## 2. 页面骨架
 
@@ -21,7 +28,7 @@
 ┌────────────────────────────────────┐
 │ 标题        环境  体检  设置  刷新  │
 │ 工作区：工作区名 · 路径            │
-│ 筛选：[全部][进行中][已归档] [资产库]│
+│ 筛选：[全部][未归档][已归档] [资产库]│
 ├────────────────────────────────────┤
 │ 任务行：ID 标题      状态点  归档   │
 │ 任务行：ID 标题      状态点  归档   │
@@ -81,9 +88,9 @@
 | 区块间距 | 16px |
 | 弹窗宽度 | 560 / 640 / 760 |
 | 缩略图 | 列表 48px；详情 96px |
-| 标题字号 | `fontTitle`（16） |
-| 正文 | `fontSm`（13） |
-| 辅助信息 | `fontXs`（12） |
+| 标题字号 | `S.type.pageTitle`（20 / 600） |
+| 正文 | `S.type.body`（13） |
+| 辅助信息 | `S.type.hint`（12） |
 | 辅助色 | `muted` |
 | 分隔线 | `line` / `line2` |
 | 圆角 | `radiusSm` / `radiusXs` |
@@ -94,15 +101,17 @@
 
 ### 按钮
 
-| 类型 | 用法 |
-|---|---|
-| primary | 每个区域最多一个；详情页固定给「保存」 |
-| default | 普通动作，如「复制引用」 |
-| mini | 列表行、筛选、弹窗内紧凑动作 |
-| ghost | 任务行标题、明显无边框的导航 |
-| icon | 眼睛、关闭等纯图标动作 |
+按钮按 [BUTTON-STYLE.md](BUTTON-STYLE.md)：**先定 tone，再定 size**；旧的 `variant: default / mini / ghost` 只是 legacy 兼容名称，不是新界面的默认指引。
 
-- 破坏性/状态动作（弃用、确认）使用次级按钮。
+| tone | 用法 |
+|---|---|
+| primary | 每个区域最多一个：保存、确认等唯一前进动作 |
+| quiet | 普通动作：复制引用、状态动作、工具栏 / 行内动作 |
+| icon | 更多、关闭等独立图标动作 |
+| danger | 仅真正不可逆操作；归档 / 弃用可恢复，不用 danger |
+
+- 普通动作是 quiet + size sm；弹窗 / 表单动作是 quiet/primary + size md。
+- 破坏性/状态动作（弃用、确认）使用 quiet 次级样式，不伪装成 primary。
 - 禁用必须给出原因，或直接隐藏；不要显示“点不动的加入输入池”。
 - 关闭只保留右上 X；弹窗底部不再放第二个关闭按钮。
 
@@ -127,21 +136,23 @@
 
 ### 筛选
 
-- 状态使用分段式按钮。
+- 视图状态用 `TabStrip`（tablist/tab + aria-selected，下划线）；不用 Btn selected。
+- 互斥筛选用 `RadioGroup`（radiogroup/radio + 圆点）；多选筛选用既有自绘 `Checkbox`；不用按钮 selected 冒充。
+- 展开/收起用 `DisclosureButton`（aria-expanded）；流程、资产库等去另一界面的入口用 `EntryLink`（箭头 link 外观 + aria-haspopup）。
 - 标签、来源任务使用下拉。
-- 未使用、未命名使用可切换筛选按钮。
+- 角色表是强制约束：[CONTROL-ROLES.md](CONTROL-ROLES.md)；新的角色必须先登记，不能临时造按钮变体。
 - 筛选栏与列表之间用 8px 间距，列表行统一右侧内边距 14px。
 
 ## 5. 状态矩阵
 
 | 控件 | 默认 | 悬停 | 选中 | 禁用 | 异常 |
 |---|---|---|---|---|---|
-| 资产库标签筛选 | 全部标签 | 边框加深 | 显示当前标签 | 加载时禁用 | 显示错误行 |
-| 资产「查看」 | 次级按钮 | 加深 | — | — | — |
-| 加入输入池 | 次级按钮 | 加深 | — | 无任务或加载中隐藏/禁用 | 输入池拒绝时说明原因 |
+| 资产库标签筛选 | 全部标签（Select 字段） | 边框加深 | 显示当前标签 | 加载时禁用 | 显示错误行 |
+| 资产「查看」 | quiet | 浅底加深 | — | — | — |
+| 加入输入池 | quiet | 浅底加深 | — | 无任务或加载中隐藏/禁用 | 输入池拒绝时说明原因 |
 | 保存元数据 | primary | 加深 | — | 未修改时禁用 | 失败保留输入并提示 |
-| 确认资产 | default | 加深 | — | 处理中禁用 | 失败提示 |
-| 弃用/恢复 | default | 加深 | — | 处理中禁用 | 失败提示 |
+| 确认资产 | quiet | 浅底加深 | — | 处理中禁用 | 失败提示 |
+| 弃用/恢复 | quiet | 浅底加深 | — | 处理中禁用 | 失败提示 |
 
 ## 6. 内容与文案
 

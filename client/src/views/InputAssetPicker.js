@@ -123,18 +123,18 @@ export function InputAssetPicker(props) {
   }, [
     h('div', { key: 'top', style: { display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginBottom: S.space8 } }, [
       h('div', { key: 'q', style: { flex: '1 1 200px', minWidth: 160 } }, h(Field, {
-        S, value: query, placeholder: '搜索 id / alias / 标签 / role', 'data-probe': 'input-asset-search',
+          S, value: query, placeholder: '搜索编号 / 别名 / 标签 / 角色', 'data-probe': 'input-asset-search',
         onChange: (event) => setQuery(event.target.value), style: { width: '100%' },
       })),
-      h('span', { key: 'n', style: S.hint }, visible.length + ' / ' + assets.length + ' 个图片资产'),
-      h(Btn, { key: 'files', variant: 'mini', disabled: busy, 'data-probe': 'input-asset-open-files', onClick: () => { if (props.onOpenFiles) props.onOpenFiles() } }, '从文件导入…'),
+      h('span', { key: 'n', style: S.type.hint }, visible.length + ' / ' + assets.length + ' 个图片资产'),
+      h(Btn, { key: 'files', tone: 'quiet', size: 'sm', disabled: busy, 'data-probe': 'input-asset-open-files', onClick: () => { if (props.onOpenFiles) props.onOpenFiles() } }, '从文件导入…'),
     ]),
-    h('div', { key: 'hint', style: { ...S.hint, marginBottom: S.space8, lineHeight: S.lhBody } }, '按勾选顺序加入；最后一张会作为默认拆图层。新版本默认用 currentVersion；选旧版本会在输入池中按 assetId@version 固定。'),
-    error ? h('div', { key: 'error', style: { ...S.hint, color: S.danger, marginBottom: S.space8 } }, error) : null,
+    h('div', { key: 'hint', style: { ...S.type.hint, marginBottom: S.space8, lineHeight: S.lhBody } }, '按勾选顺序加入；最后一张会作为默认拆图层。新版本默认用当前版本；选旧版本会在输入池中固定到具体版本。'),
+    error ? h('div', { key: 'error', style: { ...S.type.hint, color: S.danger, marginBottom: S.space8 } }, error) : null,
     h('div', { key: 'list', style: { maxHeight: 420, overflow: 'auto', marginTop: S.space4 } }, busy && assets.length === 0
-      ? h('div', { key: 'loading', style: { ...S.hint, padding: '16px 0' } }, '读取资产池中…')
+      ? h('div', { key: 'loading', style: { ...S.type.hint, padding: '16px 0' } }, '读取资产池中…')
       : visible.length === 0
-        ? h('div', { key: 'empty', style: { ...S.hint, padding: '16px 0' } }, '没有匹配的图片资产；可点右上角「从文件导入…」先导入资产池。')
+        ? h('div', { key: 'empty', style: { ...S.type.hint, padding: '16px 0' } }, '没有匹配的图片资产；可点右上角「从文件导入…」先导入资产池。')
         : visible.map((asset) => {
           const versions = versionsOf(asset)
           const available = availableVersionsOf(asset)
@@ -157,15 +157,15 @@ export function InputAssetPicker(props) {
                   h(StatusBadge, { key: 'st', S, status: asset.status }),
                   h('span', { key: 'al', style: { color: S.text, overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: 190, whiteSpace: 'nowrap' } }, asset.alias || asset.name || '（未命名）'),
                 ]),
-                h('span', { key: 'd', style: S.hint }, [
+                h('span', { key: 'd', style: S.type.hint }, [
                   String(asset.w || '?') + '×' + String(asset.h || '?'),
                   'v' + String(asset.currentVersion || '?') + (versions.length > 1 ? '（' + versions.length + ' 版）' : ''),
-                  'role ' + String(asset.role || 'ref'),
+                  '角色 ' + String(asset.role || 'ref'),
                   '被 ' + String(asset.usedByCount || 0) + ' 个输入池引用',
                   asset.lastUsedAt ? '最近用于输入 ' + fmtTime(asset.lastUsedAt) : '',
                   ...(asset.tags || []).slice(0, 4),
                 ].filter(Boolean).join(' · ')),
-                existingVersions.length ? h('span', { key: 'ex', style: { ...S.hint, color: S.warn, fontSize: S.fontXs } }, '已在输入池：' + existingVersions.map((version) => 'v' + version).join('、')) : null,
+                existingVersions.length ? h('span', { key: 'ex', style: { ...S.type.hint, color: S.warn, fontSize: S.fontXs } }, '已在输入池：' + existingVersions.map((version) => 'v' + version).join('、')) : null,
               ]),
             ])),
             chosen !== undefined && available.length > 1
@@ -173,15 +173,15 @@ export function InputAssetPicker(props) {
                 S, options: available.map((version) => ({ value: String(version), label: '引用 v' + version })),
                 value: String(chosen), onChange: (value) => setVersion(asset.id, value), 'data-probe': 'input-asset-version-' + asset.id,
               }))
-              : chosen !== undefined ? h('span', { key: 'ver', style: { ...S.hint, width: 104, flex: '0 0 104px' } }, '引用 v' + String(chosen)) : null,
-            disabled && !busy && !deprecated && available.length === 0 ? h('span', { key: 'all', style: { ...S.hint, color: S.muted, flex: '0 0 auto' } }, '全部版本已在输入池') : null,
+              : chosen !== undefined ? h('span', { key: 'ver', style: { ...S.type.hint, width: 104, flex: '0 0 104px' } }, '引用 v' + String(chosen)) : null,
+            disabled && !busy && !deprecated && available.length === 0 ? h('span', { key: 'all', style: { ...S.type.hint, color: S.muted, flex: '0 0 auto' } }, '全部版本已在输入池') : null,
           ].filter(Boolean))
         })),
     h('div', { key: 'foot', style: { display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginTop: S.space8, paddingTop: S.space8, borderTop: S.borderWidth + ' solid ' + S.line } }, [
-      h('span', { key: 'picked', 'data-probe': 'input-asset-picked', style: S.hint }, pickedText ? '已选 ' + pickedAssets.length + '：' + pickedText : '尚未勾选；最后勾选的一张会成为默认拆图层'),
+      h('span', { key: 'picked', 'data-probe': 'input-asset-picked', style: S.type.hint }, pickedText ? '已选 ' + pickedAssets.length + '：' + pickedText : '尚未勾选；最后勾选的一张会成为默认拆图层'),
       h('span', { key: 'sp', style: { flex: '1 1 auto' } }),
-      h(Btn, { key: 'cancel', variant: 'mini', disabled: busy, onClick: () => { if (props.onClose) props.onClose() } }, '取消'),
-      h(Btn, { key: 'add', variant: 'primary', disabled: busy || pickedAssets.length === 0, 'data-probe': 'input-asset-add', onClick: () => { void submit() } }, busy ? '加入中…' : '加入输入池（' + pickedAssets.length + '）'),
+      h(Btn, { key: 'cancel', tone: 'quiet', size: 'md', disabled: busy, onClick: () => { if (props.onClose) props.onClose() } }, '取消'),
+      h(Btn, { key: 'add', tone: 'primary', size: 'md', disabled: busy || pickedAssets.length === 0, 'data-probe': 'input-asset-add', onClick: () => { void submit() } }, busy ? '加入中…' : '加入输入池（' + pickedAssets.length + '）'),
     ]),
   ])
 }

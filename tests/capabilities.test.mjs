@@ -9,6 +9,7 @@ import test from 'node:test'
 
 import {
   BUILTIN_CAPABILITIES,
+  publishGlobalCapability,
   readRouting,
   registerCapability,
   removeCapability,
@@ -66,6 +67,35 @@ test('注册 sprite I/O 能力：kind 契约独立于 layer-op，缺省仍为 la
   const exp = registerCapability(dir, 'sprite-export-fake', { script: './scripts/export.mjs', kind: 'sprite-export' })
   assert.equal(exp.kind, 'sprite-export')
   assert.throws(() => registerCapability(dir, 'bad-kind', { script: './x.mjs', kind: 'video' }), /kind/)
+  fs.rmSync(dir, { recursive: true, force: true })
+})
+
+test('注册 audio-pipeline：工作区音频管线 manifest 可注册/发现；不套 layer 契约，不发全局库', () => {
+  const dir = tempWorkspace()
+  fs.mkdirSync(path.join(dir, 'scripts/audio-pipeline'), { recursive: true })
+  const manifest = path.join(dir, 'scripts/audio-pipeline/manifest.json')
+  fs.writeFileSync(manifest, JSON.stringify({ id: 'ep02-audio-pipeline', kind: 'workspace-script-archive' }))
+  const decl = registerCapability(dir, 'ep02-audio-pipeline', {
+    kind: 'audio-pipeline',
+    script: './scripts/audio-pipeline/manifest.json',
+    label: 'EP02 音频管线',
+    paramsHint: { readme: 'scripts/audio-pipeline/README.md', entrypoints: ['tts/voice_index.py', 'ep02/ep02_sentence_build.py'] },
+  })
+  assert.equal(decl.kind, 'audio-pipeline')
+  assert.equal(decl.label, 'EP02 音频管线')
+  assert.equal(decl.contractVersion, 1)
+  assert.equal(decl.input, undefined)
+  assert.equal(decl.outputType, undefined)
+  const resolved = route({}, dir, 'ep02-audio-pipeline', {})
+  assert.equal(resolved.mode, 'workspace')
+  assert.match(resolved.script, /audio-pipeline[\\/]manifest\.json$/)
+  assert.deepEqual(decl.paramsHint.entrypoints, ['tts/voice_index.py', 'ep02/ep02_sentence_build.py'])
+  const routing = readRouting(dir).routing
+  assert.equal(routing['ep02-audio-pipeline'].kind, 'audio-pipeline')
+  assert.throws(
+    () => publishGlobalCapability(dir, 'ep02-audio-pipeline', { kind: 'audio-pipeline', script: manifest, label: 'EP02 音频管线' }, { dataDir: path.join(dir, 'global') }),
+    /audio-pipeline.*工作区|工作区.*音频/,
+  )
   fs.rmSync(dir, { recursive: true, force: true })
 })
 

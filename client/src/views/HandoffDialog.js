@@ -67,29 +67,29 @@ export function HandoffDialog(props) {
     ? '已确认 ' + (preview.decisionId || '') + '（当前层栈）'
     : preview.lastDecisionId ? '确认已过期（上次 ' + preview.lastDecisionId + '）' : '还没有确认'
   const footer = [
-    h(Btn, { key: 'cancel', variant: 'default', disabled: busy, onClick: props.onClose }, '取消'),
-    h(Btn, { key: 'send', variant: 'primary', disabled: busy || loading || !preview || intent.trim().length < 2, onClick: () => { void send() } }, busy ? '创建中…' : '打开新会话并发送'),
+    h(Btn, { key: 'cancel', tone: 'quiet', size: 'md', disabled: busy, onClick: props.onClose }, '取消'),
+    h(Btn, { key: 'send', tone: 'primary', size: 'md', disabled: busy || loading || !preview || intent.trim().length < 2, onClick: () => { void send() } }, busy ? '创建中…' : '打开新会话并发送'),
   ]
 
   return h(Modal, {
     S, open: true, size: 'standard', title: '让智能体接着做', onClose: () => { if (!busy) props.onClose() }, footer,
   }, [
-    h('div', { key: 'intro', style: { ...S.hint, lineHeight: S.lhBody, marginBottom: S.space8 } },
+    h('div', { key: 'intro', style: { ...S.type.hint, lineHeight: S.lhBody, marginBottom: S.space8 } },
       '新会话会带入当前任务、工作区和下面的意图。请先确认状态摘要；它不会自动执行任何操作。'),
-    loading ? h('div', { key: 'loading', style: S.hint }, '读取当前任务状态…') : null,
+    loading ? h('div', { key: 'loading', style: S.type.hint }, '读取当前任务状态…') : null,
     preview ? h('div', { key: 'summary', style: { border: S.borderWidth + ' solid ' + S.line2, borderRadius: S.radiusSm, padding: S.space8, display: 'flex', flexDirection: 'column', gap: 4 } }, [
-      h('div', { key: 'title', style: { fontWeight: S.weightMedium } }, preview.taskId + ' · ' + preview.title),
-      h('div', { key: 'keep', style: S.hint }, (preview.subjectLine || ('当前保留 ' + preview.keepCount + ' 层')) + ' · ' + stateText),
-      h('div', { key: 'change', style: S.hint }, changes),
+      h('div', { key: 'title', style: S.type.bodyStrong }, preview.taskId + ' · ' + preview.title),
+      h('div', { key: 'keep', style: S.type.hint }, (preview.subjectLine || ('当前保留 ' + preview.keepCount + ' 层')) + ' · ' + stateText),
+      h('div', { key: 'change', style: S.type.hint }, changes),
       preview.warnings.length ? h('div', { key: 'warn', style: S.warnLine }, preview.warnings.join(' / ')) : null,
     ]) : null,
     preview ? h('div', { key: 'quick', style: { display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: S.space8 } }, [
-      h('span', { key: 'l', style: S.hint }, '快捷写法：'),
-      h(Btn, { key: 'keep-current', variant: 'mini', disabled: busy, onClick: () => quick('请先读当前任务状态，按我在面板上的调整继续；如果有歧义先问我。') }, '按我当前调整继续'),
-      h(Btn, { key: 'continue-stage', variant: 'mini', disabled: busy, onClick: () => quick('请先读当前任务状态，接着当前阶段继续推进。') }, '继续当前阶段'),
+      h('span', { key: 'l', style: S.type.hint }, '快捷写法：'),
+      h(Btn, { key: 'keep-current', tone: 'quiet', size: 'sm', disabled: busy, onClick: () => quick('请先读当前任务状态，按我在面板上的调整继续；如果有歧义先问我。') }, '按我当前调整继续'),
+      h(Btn, { key: 'continue-stage', tone: 'quiet', size: 'sm', disabled: busy, onClick: () => quick('请先读当前任务状态，接着当前阶段继续推进。') }, '继续当前阶段'),
     ]) : null,
     h('div', { key: 'intent', style: { marginTop: S.space8 } }, [
-      h('div', { key: 'l', style: { ...S.hint, marginBottom: 4 } }, '接下来想做什么（必填）'),
+      h('div', { key: 'l', style: { ...S.type.label, marginBottom: 4 } }, '接下来想做什么（必填）'),
       h(Field, {
         S, as: 'textarea', value: intent, disabled: busy || !preview,
         placeholder: '例如：按我现在的位置继续清理 / 我想把图层 2 重新做一遍 / 先只看看有什么变化，不要改文件',
@@ -97,6 +97,6 @@ export function HandoffDialog(props) {
         style: { width: '100%', minHeight: 84 },
       }),
     ]),
-    msg !== '' ? h('div', { key: 'msg', style: { ...S.hint, marginTop: S.space8, color: S.danger, lineHeight: S.lhBody } }, msg) : null,
+    msg !== '' ? h('div', { key: 'msg', style: { ...S.type.hint, marginTop: S.space8, color: S.danger, lineHeight: S.lhBody } }, msg) : null,
   ].filter(Boolean))
 }

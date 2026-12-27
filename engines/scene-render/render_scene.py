@@ -60,13 +60,20 @@ FONT_CANDIDATES = {
 _font_cache = {}
 
 
-def font_for(op):
+def font_for(op, font_files=None):
     family = str(op.get("font") or "sans-serif")
     weight = str(op.get("weight") or "normal")
     size = max(1, int(round(float(op.get("size") or 16))))
     key = (family, weight, size)
     if key in _font_cache:
         return _font_cache[key]
+    if family.startswith("asset:"):
+        path = (font_files or {}).get(family)
+        if not path:
+            raise RuntimeError("自定义字体文件未提供：" + family)
+        font = ImageFont.truetype(str(path), size)
+        _font_cache[key] = font
+        return font
     font_dirs = []
     windir = os.environ.get("WINDIR")
     if windir:
@@ -138,7 +145,7 @@ def _draw_paint(base, paint, painter, state=None, bounds=None):
     base.alpha_composite(layer)
 
 
-def draw_code_ops(base, ops):
+def draw_code_ops(base, ops, font_files=None):
     if not ops:
         return
     # One reusable alpha layer / ImageDraw for the whole frame (see _draw_paint).
@@ -197,7 +204,7 @@ def draw_code_ops(base, ops):
                 xs = [p[0] for p in points]; ys = [p[1] for p in points]
                 paint(stroke, lambda d, p, points=points, width=width: d.line(points, fill=p, width=width, joint="curve"), bounds_of(min(xs), min(ys), max(xs), max(ys), width + 4))
         elif kind == "text":
-            font = font_for(op)
+            font = font_for(op, font_files)
             color = paint_color(op.get("color") or "#ffffff", alpha)
             anchor = {"left": "lt", "center": "mt", "right": "rt"}.get(str(op.get("align") or "left"), "lt")
             lines = str(op.get("text") or "").split("\n")
@@ -377,7 +384,7 @@ def draw_visual_frame(plan, frame, cache):
             # nothing to this frame, same as the Canvas getImageData result.
             pass
     code_draws = plan.get("codeDraws") or []
-    draw_code_ops(base, code_draws[frame] if 0 <= frame < len(code_draws) else [])
+    draw_code_ops(base, code_draws[frame] if 0 <= frame < len(code_draws) else [], plan.get("fontFiles") or {})
     return base.convert("RGB")
 
 

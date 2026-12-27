@@ -28,7 +28,7 @@ export function InputPool(props) {
   }, [moreId])
 
   const menuButton = (key, label, probe, title, onClick) => h(Btn, {
-    key, variant: 'mini', 'data-probe': probe, title,
+    key, tone: 'quiet', size: 'sm', 'data-probe': probe, title,
     style: { justifyContent: 'flex-start', width: '100%' },
     onClick: () => { if (onClick) onClick() },
   }, label)
@@ -49,14 +49,14 @@ export function InputPool(props) {
       h('div', { key: 'i', style: { minWidth: 0, flex: '1 1 auto' } }, [
         h('div', {
           key: 'n',
-          style: { fontSize: S.fontSm, color: itemDirty || item.assetStatus === 'deprecated' ? S.warn : S.text, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' },
+          style: { ...S.type.bodyStrong, color: itemDirty || item.assetStatus === 'deprecated' ? S.warn : S.text, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' },
         }, (item.name || item.path) + (itemDirty ? ' · 未提交' : '')),
-        h('div', { key: 'r', style: S.hint },
+        h('div', { key: 'r', style: S.type.hint },
           (item.assetStatus === 'deprecated' ? '已弃用 · 引用保留 · ' : '') + item.id + (item.assetId ? ' · ' + item.assetId + '@v' + item.assetVersion : '') + ' · ' + item.role + (item.supersededBy ? ' · 已换版' : '') + ' · ' + String(item.sha256 || '').slice(0, 8)
           + (item.id === defaultInputId ? ' · 默认拆这张' : '')),
       ]),
       h(Btn, {
-        key: 'imp', variant: 'mini', 'data-probe': 'input-import', title: '把这张图复制成一个新轮次（op=import），可在层栈里勾选/导出',
+    key: 'imp', tone: 'quiet', size: 'sm', 'data-probe': 'input-import', title: '把这张图复制成一个新轮次（导入），可在层栈里勾选、导出',
         onClick: () => { if (props.onImport) props.onImport(item) },
       }, '加入层栈'),
       h('div', {
@@ -64,7 +64,7 @@ export function InputPool(props) {
         ref: open ? moreRef : null,
       }, [
         h(Btn, {
-          key: 'more-btn', variant: 'mini', 'data-probe': 'input-more',
+          key: 'more-btn', tone: 'quiet', size: 'sm', 'data-probe': 'input-more',
           title: '更多输入动作',
           onClick: (event) => { if (event) event.stopPropagation(); setMoreId(open ? '' : item.id) },
         }, '更多'),
@@ -73,8 +73,7 @@ export function InputPool(props) {
           style: {
             position: 'absolute', right: 0, top: '100%', marginTop: 4, zIndex: 30,
             minWidth: 132, padding: S.space4, display: 'flex', flexDirection: 'column', gap: S.space4,
-            background: S.float, border: S.borderWidth + ' solid ' + S.line2, borderRadius: S.radiusSm,
-            boxShadow: S.elevationPanel,
+            ...S.surface.floating, borderRadius: S.radiusSm,
           },
           onClick: (event) => event.stopPropagation(),
         }, [
@@ -92,22 +91,22 @@ export function InputPool(props) {
   }
 
   const header = h('div', { key: 'ih', style: { display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 } }, [
-    h('span', { key: 't', style: { ...S.hint, color: S.text, fontWeight: S.weightMedium } }, '输入池 · ' + inputs.length + ' 张'),
-    h('span', { key: 'h', style: S.hint }, '拆层时用 inputId 指定用哪张'),
+    h('span', { key: 't', style: S.type.sectionTitle }, '输入池 · ' + inputs.length + ' 张'),
+        h('span', { key: 'h', style: S.type.hint }, '拆层时用它指定使用哪张输入图片'),
     h('span', { key: 'sp', style: { flex: '1 1 auto' } }),
     h('label', {
       key: 'center',
-      style: { display: 'flex', alignItems: 'center', gap: 4, fontSize: S.fontSm, color: S.text },
+      style: { ...S.type.body, display: 'flex', alignItems: 'center', gap: 4 },
       title: '导入层默认落在 (0,0)；勾选后放在画布中央（只是初值，之后可拖）',
     }, [
       h(Checkbox, { key: 'c', S, checked: props.importCenter === true, onChange: () => { if (props.onToggleImportCenter) props.onToggleImportCenter() }, 'data-probe': 'input-center' }),
       h('span', { key: 't' }, '导入居中'),
     ]),
-    h(Btn, { key: 'add', variant: 'mini', title: '从资产池选择输入；也可从文件导入', 'data-probe': 'input-add', onClick: () => { if (props.onAdd) props.onAdd() } }, '添加资产…'),
+    h(Btn, { key: 'add', tone: 'quiet', size: 'sm', title: '从资产池选择输入；也可从文件导入', 'data-probe': 'input-add', onClick: () => { if (props.onAdd) props.onAdd() } }, '添加资产…'),
   ])
 
-  const rows = inputs.length ? inputs.map(row) : [h('div', { key: 'none', style: S.hint }, t('noRef'))]
+  const rows = inputs.length ? inputs.map(row) : [h('div', { key: 'none', style: S.type.hint }, t('noRef'))]
   return h('div', null, [header].concat(rows).concat([
-    props.message !== '' ? h('div', { key: 'm', style: { ...S.hint, marginTop: 4 } }, props.message) : null,
+    props.message !== '' ? h('div', { key: 'm', style: { ...S.type.hint, marginTop: 4 } }, props.message) : null,
   ].filter(Boolean)))
 }

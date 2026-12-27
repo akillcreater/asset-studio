@@ -30,17 +30,17 @@ export function TaskJobs(props) {
       key: 'h',
       style: { display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 },
     }, [
-      h('span', { key: 't', style: { fontSize: S.fontSm, fontWeight: S.weightMedium, color: S.text, flex: '1 1 auto' } }, '异步任务（' + jobs.length + '）'),
+      h('span', { key: 't', style: { ...S.type.sectionTitle, flex: '1 1 auto' } }, '异步任务（' + jobs.length + '）'),
       typeof props.onOpenQueue === 'function'
-        ? h(Btn, { key: 'q', variant: 'mini', onClick: props.onOpenQueue }, '队列面板')
+        ? h(Btn, { key: 'q', tone: 'quiet', size: 'sm', onClick: props.onOpenQueue }, '队列面板')
         : null,
       typeof props.onOpenBatch === 'function'
-        ? h(Btn, { key: 'b', variant: 'mini', 'data-probe': 'task-batch-open', onClick: props.onOpenBatch }, '批量计划…')
+        ? h(Btn, { key: 'b', tone: 'quiet', size: 'sm', 'data-probe': 'task-batch-open', onClick: props.onOpenBatch }, '批量计划…')
         : null,
     ]),
     h('div', { key: 'l' }, jobs.map((job) => {
       const kind = String(job.kind || '')
-      const kindLabel = KIND_LABELS[kind] || kind || 'job'
+      const kindLabel = KIND_LABELS[kind] || kind || '作业'
       const statusLabel = STATUS_LABELS[job.status] || String(job.status || '')
       const color = job.status === 'failed' || job.status === 'interrupted'
         ? S.danger
@@ -51,15 +51,15 @@ export function TaskJobs(props) {
         style: { padding: '3px 0', borderTop: S.borderWidth + ' solid ' + S.line },
       }, [
         h('div', { key: 'r', style: { display: 'flex', gap: 8, alignItems: 'baseline', flexWrap: 'wrap' } }, [
-          h('span', { key: 'id', style: { fontFamily: S.fontCode, fontSize: S.fontXs, color: S.text } }, String(job.id || '')),
-          h('span', { key: 'kind', style: { ...S.hint, flex: '0 0 auto' } }, kindLabel + (job.capability && kind === 'capability' ? ' · ' + job.capability : '')),
+          h('span', { key: 'id', style: { ...S.type.code, color: S.text } }, String(job.id || '')),
+          h('span', { key: 'kind', style: { ...S.type.hint, flex: '0 0 auto' } }, kindLabel + (job.capability && kind === 'capability' ? ' · ' + job.capability : '')),
           h('span', { key: 'status', style: { fontSize: S.fontXs, color, flex: '0 0 auto' } }, statusLabel),
-          job.phase ? h('span', { key: 'phase', style: { ...S.hint, flex: '0 0 auto' } }, String(job.phase)) : null,
-          job.resultId ? h('span', { key: 'result', style: { ...S.hint, fontFamily: S.fontCode, flex: '0 0 auto' } }, '→ ' + String(job.resultId)) : null,
-          job.retryOf ? h('span', { key: 'retry', style: { ...S.hint, fontFamily: S.fontCode, flex: '0 0 auto' } }, '← ' + String(job.retryOf)) : null,
-          h('span', { key: 'time', style: { ...S.hint, flex: '1 1 auto', textAlign: 'right' } }, job.createdAt ? fmtTime(job.createdAt) : ''),
+          job.phase ? h('span', { key: 'phase', style: { ...S.type.hint, flex: '0 0 auto' } }, String(job.phase)) : null,
+          job.resultId ? h('span', { key: 'result', style: { ...S.type.hint, fontFamily: S.fontCode, flex: '0 0 auto' } }, '→ ' + String(job.resultId)) : null,
+          job.retryOf ? h('span', { key: 'retry', style: { ...S.type.hint, fontFamily: S.fontCode, flex: '0 0 auto' } }, '← ' + String(job.retryOf)) : null,
+          h('span', { key: 'time', style: { ...S.type.hint, flex: '1 1 auto', textAlign: 'right' } }, job.createdAt ? fmtTime(job.createdAt) : ''),
         ]),
-        errorText ? h('div', { key: 'e', style: { ...S.hint, color: S.danger, wordBreak: 'break-all' } }, errorText) : null,
+        errorText ? h('div', { key: 'e', style: { ...S.type.hint, color: S.danger, wordBreak: 'break-all' } }, errorText) : null,
       ])
     })),
   ])

@@ -162,7 +162,7 @@ export function PositionModal(props) {
   } finally { setSaving(false) }
 }
 
-const field = (label, key) => h('label', { key, style: { ...S.hint, display: 'flex', alignItems: 'center', gap: 4 } }, label,
+const field = (label, key) => h('label', { key, style: { ...S.type.label, display: 'flex', alignItems: 'center', gap: 4 } }, label,
     h(Field, {
       style: { width: 64 }, value: String(bbox ? bbox[key] : ''),
       onChange: (event) => {
@@ -208,11 +208,11 @@ const field = (label, key) => h('label', { key, style: { ...S.hint, display: 'fl
     S, open, size: 'canvas', resizeKey: 'position', title: '摆放 · ' + (targetKey || '（先选一层）'),
     onClose: props.onClose,
     footer: [
-      h(Btn, { key: 'save', variant: 'primary', disabled: saving, onClick: () => { void save() } }, saving ? '保存中…' : '保存位置'),
+      h(Btn, { key: 'save', tone: 'primary', size: 'md', disabled: saving, onClick: () => { void save() } }, saving ? '保存中…' : '保存位置'),
     ],
   }, [
     h('div', { key: 'position-body', style: { display: 'flex', flexDirection: 'column', gap: S.space8, height: '100%', minHeight: 0 } }, [
-      h('div', { key: 'tip', style: { ...S.hint, lineHeight: 1.6 } },
+      h('div', { key: 'tip', style: { ...S.type.hint, lineHeight: 1.6 } },
         '拖动虚线框定位这一层；画布 ' + canvasSize.w + '×' + canvasSize.h + '，实际尺寸 ' + (bbox ? bbox.w + '×' + bbox.h : '?')),
       bbox && bbox.w >= canvasSize.w && bbox.h >= canvasSize.h
         ? h('div', { key: 'fulltip', style: S.warnLine }, '这一层与画布同尺寸，没有可移动的余量；等裁剪成实际尺寸后才能拖动定位')
@@ -236,7 +236,7 @@ const field = (label, key) => h('label', { key, style: { ...S.hint, display: 'fl
             },
           }, [
             h(Thumb, { key: 't', src: loaded ? loaded.url : '', S, style: { width: 24, height: 24, flex: '0 0 24px', objectFit: 'contain', background: S.checkerSmall } }),
-            h('span', { key: 'k', style: { fontFamily: S.fontCode, fontSize: S.fontXs } }, itemKey),
+            h('span', { key: 'k', style: S.type.code }, itemKey),
           ])
         })),
         h('div', { key: 'board', ref: boardRef, style: { flex: '1 1 auto', minWidth: 0, minHeight: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' } }, [
@@ -253,9 +253,9 @@ const field = (label, key) => h('label', { key, style: { ...S.hint, display: 'fl
       ]),
       h('div', { key: 'num', style: { ...S.actions, gap: 12 } }, [
         field('x', 'x'), field('y', 'y'),
-        h(Btn, { key: 'center', variant: 'mini', onClick: () => setBbox((current) => current ? { ...current, x: Math.round((canvasSize.w - current.w) / 2), y: Math.round((canvasSize.h - current.h) / 2) } : current) }, '居中'),
-        keeps.length >= 2 ? h(Btn, { key: 'all-center', variant: 'mini', disabled: saving, onClick: () => { void centerGroup() } }, '整组居中') : null,
-        h(Btn, { key: 'reset', variant: 'mini', onClick: () => setBbox((current) => current ? { ...current, x: 0, y: 0 } : current) }, '重置到左上'),
+        h(Btn, { key: 'center', tone: 'quiet', size: 'sm', onClick: () => setBbox((current) => current ? { ...current, x: Math.round((canvasSize.w - current.w) / 2), y: Math.round((canvasSize.h - current.h) / 2) } : current) }, '居中'),
+        keeps.length >= 2 ? h(Btn, { key: 'all-center', tone: 'quiet', size: 'sm', disabled: saving, onClick: () => { void centerGroup() } }, '整组居中') : null,
+        h(Btn, { key: 'reset', tone: 'quiet', size: 'sm', onClick: () => setBbox((current) => current ? { ...current, x: 0, y: 0 } : current) }, '重置到左上'),
       ]),
       msg !== '' ? h('div', { key: 'm', style: S.warnLine }, msg) : null,
     ]),

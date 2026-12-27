@@ -205,9 +205,9 @@ function Modal(props) {
     h('span', { key: 't', className: 'dshas-modal__title' }, props.title || ''),
     props.headerExtra ? h('span', { key: 'x', style: { flex: '0 0 auto' } }, props.headerExtra) : null,
     h(Btn, {
-      key: 'c', variant: 'icon', 'aria-label': '关闭',
+      key: 'c', tone: 'icon', 'aria-label': '关闭',
       onClick: props.onClose,
-    }, h(Icon, { S, name: 'close' })),
+    }, h(Icon, { S, name: 'close', size: S.icon.md })),
   ])
   const body = h('div', {
     key: 'b',
@@ -263,6 +263,11 @@ function Select(props) {
   const rootRef = React.useRef(null)
   const options = props.options || []
   const current = options.find((option) => option.value === props.value)
+  const hasDescription = options.some((option) => Boolean(option.description))
+  const fullTitle = (option) => option.title || [option.label, option.description].filter(Boolean).join('\n')
+  const popupSizing = props.popupMinWidth !== undefined
+    ? { left: 0, right: 'auto', width: 'max-content', minWidth: props.popupMinWidth, maxWidth: props.popupMaxWidth || 'calc(100vw - 32px)' }
+    : { left: 0, right: 0 }
 
   React.useEffect(() => {
     if (!open) return undefined
@@ -304,25 +309,26 @@ function Select(props) {
       }
     },
   }, [
-    h('span', {
-      key: 'l',
-      style: { flex: '1 1 auto', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: current ? S.text : S.muted },
-    }, current ? current.label : (props.placeholder || '')),
-    h(Icon, { key: 'c', S, name: 'chevron', color: S.muted, size: 12 }),
+    h(Tip, {
+      key: 'l', S, text: current ? fullTitle(current) : '', focusable: false, overflowOnly: true,
+      style: { flex: '1 1 auto', minWidth: 0 }, childStyle: { display: 'flex', flex: '1 1 auto', minWidth: 0 },
+    }, h('span', { 'data-tip-line': '1', style: { flex: '1 1 auto', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: current ? S.text : S.muted } }, current ? current.label : (props.placeholder || ''))),
+        h(Icon, { key: 'c', S, name: 'chevron', color: S.muted, size: S.icon.xs }),
   ])
 
   const popup = open ? h('div', {
     role: 'listbox',
     style: {
-      position: 'absolute', top: 'calc(100% + 4px)', left: 0, right: 0, zIndex: 30,
-      maxHeight: 240, ...S.scrollBox, padding: 4,
+      position: 'absolute', top: 'calc(100% + 4px)', zIndex: 30, ...popupSizing,
+      maxHeight: hasDescription ? 360 : 240, ...S.scrollBox, padding: 4,
       background: S.float, color: S.text, border: 'none',
       borderRadius: S.radiusMd, boxShadow: S.elevationProminent, '--dsw-elevation-stroke-color': S.line2,
     },
   }, options.map((option, index) => {
     const selected = option.value === props.value
+    const described = Boolean(option.description)
     const itemStyle = {
-      display: 'flex', alignItems: 'center', gap: 8, height: 28, padding: '0 8px',
+      display: 'flex', alignItems: 'center', gap: 8, minHeight: 28, height: described ? 'auto' : 28, padding: described ? '5px 8px' : '0 8px',
       borderRadius: S.radiusSm, cursor: 'pointer',
       background: hoverIndex === index ? S.hover : 'transparent',
       color: selected ? S.text : S.text, fontSize: S.fontSm, fontWeight: selected ? S.weightMedium : S.weightRegular,
@@ -335,8 +341,14 @@ function Select(props) {
       onClick: () => { setOpen(false); if (props.onChange) props.onChange(option.value) },
       style: itemStyle,
     }, [
-      h('span', { key: 't', style: { flex: '1 1 auto', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, option.label),
-      selected ? h(Icon, { key: 'ok', S, name: 'check', color: S.accent, size: 14 }) : null,
+      h(Tip, {
+        key: 't', S, text: fullTitle(option), focusable: false, overflowOnly: true,
+        style: { flex: '1 1 auto', minWidth: 0 }, childStyle: { display: 'flex', flex: '1 1 auto', minWidth: 0 },
+      }, h('span', { style: { flex: '1 1 auto', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 1, overflow: 'hidden' } }, [
+        h('span', { key: 'l', 'data-tip-line': '1', style: { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, option.label),
+        described ? h('span', { key: 'd', 'data-tip-line': '1', style: { ...S.type.hint, lineHeight: S.lhTight, fontWeight: S.weightRegular, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, option.description) : null,
+      ])),
+      selected ? h(Icon, { key: 'ok', S, name: 'check', color: S.accent, size: S.icon.sm }) : null,
     ])
   })) : null
 
@@ -352,22 +364,25 @@ const fmtTime = (iso) => {
   try { return new Date(iso).toLocaleString('zh-CN', { hour12: false }) } catch (error) { return String(iso) }
 }
 
-/** 极简图标：只保留需要的几个 12/16px 线性图标（与宿主同一套描边风格）。 */
+/** B-93 图标原语：一个 16 格 SVG 线性库，尺寸只能从 S.icon.xs/sm/md/lg 取（见 docs/ui/ICON-RULES.md）。 */
 function Icon(props) {
   const S = props.S || getStyles()
-  const size = props.size || 16
-  const strokeWidth = props.strokeWidth || 1.7
-  const stroke = props.color || S.muted
+  const size = props.size || (S.icon && S.icon.md) || 16
+  const numericSize = Number(size) || 16
+  const strokeWidth = props.strokeWidth || (numericSize <= 12 ? 2 : numericSize <= 14 ? 1.8 : numericSize <= 16 ? 1.7 : 1.5)
+  const stroke = props.color || 'currentColor'
   const paths = {
     close: 'M4 4l8 8M12 4l-8 8',
     folder: 'M2 4h4l1.5 2H14v6.5H2z',
     image: 'M2.5 3.5h11v9h-11zM5 7l2 2 2.5-3 3 3.5',
     check: 'M3 8.5l3.2 3.2L13 5',
     chevron: 'M4.5 6.5L8 10l3.5-3.5',
-    down: 'M4 6l4 4 4-4',
-    right: 'M6 4 10 8l-4 4',
-    up: 'M4 10l4-4 4 4',
-    left: 'M10 4 6 8l4 4',
+    down: 'M4 6l4 4 4-4', right: 'M6 4 10 8l-4 4', up: 'M4 10l4-4 4 4', left: 'M10 4 6 8l4 4',
+    'chevron-down': 'M4 6l4 4 4-4', 'chevron-right': 'M6 4 10 8l-4 4', 'chevron-up': 'M4 10l4-4 4 4', 'chevron-left': 'M10 4 6 8l4 4',
+    'arrow-left': 'M7 3L2 8l5 5M2 8h12', search: 'M7 3.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7M9.7 9.7L13 13',
+    warning: 'M8 2.3L14 13H2zM8 6v3.2M8 11.3h.01', info: 'M8 2a6 6 0 1 0 0 12 6 6 0 0 0 0-12M8 7v4M8 5h.01',
+    more: 'M3 8h.01M8 8h.01M13 8h.01',
+    'check-square': 'M2.5 2.5h11v11h-11zM5 8l2.1 2.1L11.5 6',
     grip: 'M6 4h.01M10 4h.01M6 8h.01M10 8h.01M6 12h.01M10 12h.01',
     locate: 'M8 2v2M8 12v2M2 8h2M12 8h2M8 5.5A2.5 2.5 0 1 0 8 10.5 2.5 2.5 0 0 0 8 5.5Z',
     trash: 'M3 4.5h10M6 4.5V3h4v1.5M4.5 4.5l.6 8h5.8l.6-8',
@@ -422,7 +437,25 @@ let BASE_S = null
 function Tip(props) {
   const S = props.S || getStyles()
   const [pos, setPos] = React.useState(null)
+  const [overflow, setOverflow] = React.useState(false)
+  const rootRef = React.useRef(null)
+  React.useEffect(() => {
+    if (!props.overflowOnly) { if (overflow) setOverflow(false); return undefined }
+    const measure = () => {
+      const root = rootRef.current
+      if (!root) return
+      const lines = Array.from(root.querySelectorAll('[data-tip-line]'))
+      setOverflow(lines.length > 0
+        ? lines.some((line) => line.scrollWidth > line.clientWidth + 1 || line.scrollHeight > line.clientHeight + 1)
+        : root.scrollWidth > root.clientWidth + 1)
+    }
+    measure()
+    window.addEventListener('resize', measure)
+    return () => window.removeEventListener('resize', measure)
+  }, [props.overflowOnly, props.text])
+  const tipText = props.overflowOnly ? (overflow ? props.text : '') : props.text
   const show = (event) => {
+    if (!tipText) return
     const rect = event.currentTarget.getBoundingClientRect()
     const width = Math.min(560, Math.max(320, Math.min(rect.width + 120, 560)))
     setPos({ left: Math.max(8, Math.min(rect.left, window.innerWidth - width - 12)), top: rect.bottom + 6, width })
@@ -436,18 +469,19 @@ function Tip(props) {
       borderRadius: S.radiusSm, padding: '6px 8px', fontSize: S.fontXs, lineHeight: S.lhBody,
       color: S.text, whiteSpace: 'pre-wrap', wordBreak: 'break-all', pointerEvents: 'none',
     },
-  }, props.text)
+  }, tipText)
   const child = h('span', {
-    style: { display: 'inline-flex', minWidth: 0, maxWidth: '100%' },
+    style: { display: 'inline-flex', minWidth: 0, maxWidth: '100%', ...(props.childStyle || {}) },
     onMouseEnter: show, onMouseLeave: hide, onFocus: show, onBlur: hide,
-    tabIndex: props.text ? 0 : undefined,
+    tabIndex: props.focusable === false ? undefined : (tipText ? 0 : undefined),
   }, props.children)
-  return h('span', { style: { display: 'inline-flex', minWidth: 0, maxWidth: '100%', position: 'relative' } }, [child, bubble])
+  return h('span', { ref: rootRef, style: { display: 'inline-flex', minWidth: 0, maxWidth: '100%', position: 'relative', ...(props.style || {}) } }, [child, bubble])
 }
 
 function Checkbox(props) {
   const S = props.S || getStyles()
   const checked = props.checked === true
+  const indeterminate = props.indeterminate === true
   const disabled = props.disabled === true
   const [hover, setHover] = React.useState(false)
   const [focused, setFocused] = React.useState(false)
@@ -457,9 +491,9 @@ function Checkbox(props) {
   const box = {
     width: 16, height: 16, flex: '0 0 auto', boxSizing: 'border-box',
     display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-    border: (checked ? 1 : S.borderWidth) + ' solid ' + (checked ? S.accent : (hover ? S.line3 : S.line2)),
+    border: ((checked || indeterminate) ? 1 : S.borderWidth) + ' solid ' + ((checked || indeterminate) ? S.accent : (hover ? S.line3 : S.line2)),
     borderRadius: S.radiusXs,
-    background: checked ? S.accent : 'transparent',
+    background: (checked || indeterminate) ? S.accent : 'transparent',
     color: S.onAccent,
     outline: focused && keyboard ? S.focusWidth + ' solid ' + S.focusColor : 'none',
     outlineOffset: 1,
@@ -468,7 +502,8 @@ function Checkbox(props) {
   }
   return h('span', {
     role: 'checkbox',
-    'aria-checked': checked ? 'true' : 'false',
+    'aria-checked': checked ? 'true' : (indeterminate ? 'mixed' : 'false'),
+    'aria-label': props['aria-label'] || props.ariaLabel || undefined,
     'aria-disabled': disabled ? 'true' : 'false',
     tabIndex: disabled ? -1 : 0,
     onClick: toggle,
@@ -483,23 +518,119 @@ function Checkbox(props) {
   }, [
     h('span', { key: 'b', style: box }, checked
       ? h('svg', { key: 'c', width: 12, height: 12, viewBox: '0 0 16 16', fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' }, h('path', { d: 'M3 8.5l3.2 3.2L13 5' }))
-      : null),
+      : (indeterminate ? h('span', { key: 'm', style: { width: 8, height: 2, borderRadius: S.radiusXs, background: 'currentColor' } }) : null)),
     props.children || props.label ? h('span', { key: 'l' }, props.children || props.label) : null,
   ].filter(Boolean))
+}
+
+/**
+ * B-91 控件角色约束：视图切换（tablist/tab）——选中态是下划线，不是“按下的按钮”。
+ * options：[{value,label,probe?}]；左右方向键切换。
+ */
+function TabStrip(props) {
+  const options = Array.isArray(props.options) ? props.options : []
+  const value = String(props.value)
+  const move = (event, delta) => {
+    const at = options.findIndex((option) => String(option.value) === value)
+    if (at < 0 || options.length === 0) return
+    const next = (at + delta + options.length) % options.length
+    event.preventDefault()
+    if (props.onChange) props.onChange(options[next].value)
+    const tabs = event.currentTarget && event.currentTarget.parentElement ? event.currentTarget.parentElement.querySelectorAll('[role="tab"]') : null
+    if (tabs && tabs[next] && tabs[next].focus) tabs[next].focus()
+  }
+  return h('div', { role: 'tablist', 'aria-label': props.label || '视图', className: 'dshas-tabstrip', style: props.style || {} },
+    options.map((option) => h('button', {
+      key: String(option.value), type: 'button', role: 'tab', className: 'dshas-tabstrip__item',
+      'aria-selected': String(option.value) === value ? 'true' : 'false', 'data-probe': option.probe,
+      onClick: () => { if (props.onChange) props.onChange(option.value) },
+      onKeyDown: (event) => {
+        if (event.key === 'ArrowRight') move(event, 1)
+        else if (event.key === 'ArrowLeft') move(event, -1)
+        else if (event.key === 'Home' && options.length) { event.preventDefault(); if (props.onChange) props.onChange(options[0].value) }
+        else if (event.key === 'End' && options.length) { event.preventDefault(); if (props.onChange) props.onChange(options[options.length - 1].value) }
+      },
+    }, option.label)))
+}
+
+/**
+ * B-91 控件角色约束：互斥筛选（radiogroup/radio）——有圆点，不是 Btn selected。
+ * options：[{value,label}]；label 同时给可见文本与 aria-label，probePrefix 生成 data-probe。
+ */
+function RadioGroup(props) {
+  const S = props.S || getStyles()
+  const options = Array.isArray(props.options) ? props.options : []
+  const value = String(props.value)
+  const move = (event, delta) => {
+    const at = options.findIndex((option) => String(option.value) === value)
+    if (at < 0 || options.length === 0) return
+    const next = (at + delta + options.length) % options.length
+    event.preventDefault()
+    if (props.onChange) props.onChange(options[next].value)
+    const radios = event.currentTarget && event.currentTarget.parentElement ? event.currentTarget.parentElement.querySelectorAll('[role="radio"]') : null
+    if (radios && radios[next] && radios[next].focus) radios[next].focus()
+  }
+  return h('div', { role: 'radiogroup', 'aria-label': props.ariaLabel || props.label || '', className: 'dshas-radio-group', style: props.style || {} }, [
+    props.label ? h('span', { key: 'lab', 'aria-hidden': 'true', style: { ...S.type.label, minWidth: 32, flex: '0 0 auto' } }, props.label) : null,
+    ...options.map((option) => {
+      const checked = String(option.value) === value
+      return h('button', {
+        key: String(option.value), type: 'button', role: 'radio', className: 'dshas-radio',
+        'aria-checked': checked ? 'true' : 'false', 'data-probe': props.probePrefix ? props.probePrefix + '-' + option.value : option.probe,
+        tabIndex: checked ? 0 : -1,
+        onClick: () => { if (props.onChange) props.onChange(option.value) },
+        onKeyDown: (event) => {
+          if (event.key === 'ArrowRight' || event.key === 'ArrowDown') move(event, 1)
+          else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') move(event, -1)
+        },
+      }, [
+        h('span', { key: 'mark', className: 'dshas-radio__mark', 'aria-hidden': 'true' }, checked ? h('span', { key: 'dot', className: 'dshas-radio__dot' }) : null),
+        h('span', { key: 'text' }, option.label),
+      ])
+    }),
+  ])
+}
+
+/** B-91：展开/收起入口（aria-expanded）；与普通动作按钮视觉分离，不传 selected。 */
+function DisclosureButton(props) {
+  const S = props.S || getStyles()
+  const { S: _S, open, children, disabled, onClick, style, ...rest } = props
+  const turnedOff = disabled === true
+  return h('button', {
+    ...rest, type: 'button', className: ['dshas-disclosure', props.className].filter(Boolean).join(' '),
+    'aria-expanded': open === true ? 'true' : 'false', disabled: turnedOff || undefined, style: style || {},
+    onClick: (event) => { if (!turnedOff && onClick) onClick(event) },
+  }, [h('span', { key: 'text' }, children), h('span', { key: 'caret', className: 'dshas-disclosure__caret' }, h(Icon, { S, name: 'chevron-down', size: (S.icon && S.icon.xs) || 12 }))])
+}
+
+/** B-91：去另一个界面/弹层的入口（link 外观的 button；仍可带 aria-haspopup）。 */
+function EntryLink(props) {
+  const S = props.S || getStyles()
+  const { S: _S, children, disabled, onClick, style, ...rest } = props
+  const turnedOff = disabled === true
+  return h('button', {
+    ...rest, type: 'button', className: ['dshas-entrylink', props.className].filter(Boolean).join(' '),
+    disabled: turnedOff || undefined, style: style || {},
+    onClick: (event) => { if (!turnedOff && onClick) onClick(event) },
+  }, [h('span', { key: 'text' }, children), h('span', { key: 'arrow', className: 'dshas-entrylink__arrow' }, h(Icon, { S, name: 'chevron-right', size: (S.icon && S.icon.sm) || 14 }))])
 }
 
 function Btn(props) {
   const S = props.S || getStyles()
   const variant = props.variant || 'default'
   const disabled = props.disabled === true
-  const { S: _S, variant: _v, style, children, selected, type: _type, onClick, onKeyDown, ...rest } = props
-  const mini = variant === 'mini' || variant === 'keepOn'
-  const icon = variant === 'icon'
-  const bare = variant === 'bare'
+  const tone = props.tone ? String(props.tone) : ''
+  const size = props.size ? String(props.size) : ''
+  const { S: _S, variant: _v, tone: _tone, size: _size, style, children, selected, type: _type, onClick, onKeyDown, ...rest } = props
+  const mini = size === 'sm' || (!size && (variant === 'mini' || variant === 'keepOn'))
+  const icon = tone === 'icon' || (!tone && variant === 'icon')
+  const bare = !tone && variant === 'bare'
+  const toneClass = tone === 'quiet' ? 'quiet' : tone === 'primary' ? 'primary' : tone === 'icon' ? 'icon' : tone === 'danger' ? 'danger' : ''
+  const styleKind = toneClass || variant
   const base = {
     boxSizing: 'border-box',
     display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 4,
-    height: bare ? 'auto' : icon ? S.controlHIcon : mini ? S.controlHMini : S.controlH,
+    height: bare ? 'auto' : icon ? S.controlHIcon : (size === 'sm' ? (S.controlHSm || '24px') : mini ? S.controlHMini : S.controlH),
     width: icon ? 24 : 'auto',
     padding: bare ? 0 : icon ? 0 : mini ? '0 8px' : '0 12px',
     flex: '0 0 auto', whiteSpace: 'nowrap',
@@ -516,7 +647,7 @@ function Btn(props) {
   }
   return h('div', {
     ...rest,
-    className: ['dshas-btn', 'dshas-btn--' + variant, props.className].filter(Boolean).join(' '),
+    className: ['dshas-btn', 'dshas-btn--' + styleKind, props.className].filter(Boolean).join(' '),
     role: 'button',
     tabIndex: disabled ? -1 : 0,
     'aria-disabled': disabled ? 'true' : 'false',
@@ -545,4 +676,4 @@ function Spinner(props) {
   ])
 }
 
-export { BASE_S, Spinner, Btn, Checkbox, Segmented, Range, Tip, Field, Icon, MODALITY, Modal, Select, fmtTime, installModality, setModality, useModality, useStoredSize, useModalStackLayer }
+export { BASE_S, Spinner, Btn, Checkbox, Segmented, TabStrip, RadioGroup, DisclosureButton, EntryLink, Range, Tip, Field, Icon, MODALITY, Modal, Select, fmtTime, installModality, setModality, useModality, useStoredSize, useModalStackLayer }

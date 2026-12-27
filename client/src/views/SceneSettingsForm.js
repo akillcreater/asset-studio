@@ -94,7 +94,7 @@ export function SceneSettingsForm(props) {
   }
 
   const field = (key, label, value, onChange, attrs) => h('div', { key, style: { display: 'flex', flexDirection: 'column', gap: 3, minWidth: 0 } }, [
-    h('span', { key: 'l', style: S.hint }, label),
+    h('span', { key: 'l', style: S.type.label }, label),
     h(Field, { S, value, onChange: (event) => { onChange(event.target.value); setMsg(''); setErr('') }, ...attrs }),
   ])
 
@@ -102,11 +102,11 @@ export function SceneSettingsForm(props) {
     'data-probe': 'scene-settings', style: { borderTop: S.borderWidth + ' solid ' + S.line, paddingTop: S.space8, display: 'flex', flexDirection: 'column', gap: S.space8 },
   }, [
     h('div', { key: 'title-row', style: { display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' } }, [
-      h('span', { key: 'title', style: { fontSize: S.fontSm, fontWeight: S.weightMedium, color: S.text } }, '场景设置'),
-      h('span', { key: 'hint', style: S.hint }, '画布 / 帧率 / 时长 / 背景'),
+      h('span', { key: 'title', style: S.type.bodyStrong }, '场景设置'),
+      h('span', { key: 'hint', style: S.type.hint }, '画布 / 帧率 / 时长 / 背景'),
       h('span', { key: 'sp', style: { flex: '1 1 auto' } }),
-      h(Btn, { key: 'reset', variant: 'mini', disabled: busy || props.disabled || !changed, onClick: reset }, '恢复'),
-      h(Btn, { key: 'apply', variant: 'default', disabled: busy || props.disabled || !valid || !changed, 'data-probe': 'scene-settings-apply', onClick: () => { void apply() } }, busy ? '应用中…' : '应用设置'),
+      h(Btn, { key: 'reset', tone: 'quiet', size: 'sm', disabled: busy || props.disabled || !changed, onClick: reset }, '恢复'),
+      h(Btn, { key: 'apply', tone: 'quiet', size: 'md', disabled: busy || props.disabled || !valid || !changed, 'data-probe': 'scene-settings-apply', onClick: () => { void apply() } }, busy ? '应用中…' : '应用设置'),
     ]),
     h('div', { key: 'grid', style: { display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: S.space8 } }, [
       field('w', '画布宽（16–8192）', w, setW, { type: 'number', min: 16, max: 8192, 'data-probe': 'scene-setting-width', placeholder: '1920' }),
@@ -115,7 +115,7 @@ export function SceneSettingsForm(props) {
       field('dur', '总帧数（1–100000）', durationValue, setDurationValue, { type: 'number', min: 1, max: 100000, 'data-probe': 'scene-setting-duration', placeholder: '120' }),
     ]),
     h('div', { key: 'bgrow', style: { display: 'flex', flexDirection: 'column', gap: 3 } }, [
-      h('span', { key: 'l', style: S.hint }, '背景（transparent 或 #rrggbb）'),
+      h('span', { key: 'l', style: S.type.label }, '背景（transparent 或 #rrggbb）'),
       h('div', { key: 'bg-line', style: { display: 'flex', alignItems: 'center', gap: 6 } }, [
         h(Field, {
           S, value: backgroundValue, 'data-probe': 'scene-setting-background', placeholder: 'transparent 或 #000000',
@@ -124,9 +124,9 @@ export function SceneSettingsForm(props) {
         h('span', { key: 'swatch', title: '背景色预览', style: { width: 24, height: 24, flex: '0 0 auto', borderRadius: S.radiusSm, border: S.borderWidth + ' solid ' + S.line2, background: nextBackground === 'transparent' ? S.checkerSmall : (nextBackground || 'transparent') } }),
       ]),
     ]),
-    h('div', { key: 'note', style: { ...S.hint, lineHeight: S.lhBody, color: S.warn } }, '改动画布或场景规格后，旧确认/导出/交付会过期；画布不缩放已有 clip，超出部分会被裁剪。'),
-    !valid ? h('div', { key: 'invalid', style: { ...S.hint, color: S.danger } }, '画布 16–8192 整数；fps 1–120 整数；总帧数 1–100000 整数；背景仅 transparent 或 #rrggbb。') : null,
-    err ? h('div', { key: 'err', style: { ...S.hint, color: S.danger, lineHeight: S.lhBody } }, err) : null,
-    msg ? h('div', { key: 'msg', style: { ...S.hint, color: S.ok, lineHeight: S.lhBody } }, msg) : null,
+    h('div', { key: 'note', style: { ...S.type.hint, lineHeight: S.lhBody, color: S.warn } }, '改动画布或场景规格后，旧确认/导出/交付会过期；画布不缩放已有 clip，超出部分会被裁剪。'),
+    !valid ? h('div', { key: 'invalid', style: { ...S.type.hint, color: S.danger } }, '画布 16–8192 整数；fps 1–120 整数；总帧数 1–100000 整数；背景仅 transparent 或 #rrggbb。') : null,
+    err ? h('div', { key: 'err', style: { ...S.type.hint, color: S.danger, lineHeight: S.lhBody } }, err) : null,
+    msg ? h('div', { key: 'msg', style: { ...S.type.hint, color: S.ok, lineHeight: S.lhBody } }, msg) : null,
   ].filter(Boolean))
 }

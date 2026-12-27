@@ -19,6 +19,7 @@ import { createPanel } from './containers/Panel.js'
 import { debug, info, warn } from './trace.js'
 import { PreviewToolbar } from './views/PreviewToolbar.js'
 import { NewTaskDialog } from './views/NewTaskDialog.js'
+import { SpriteImportCapabilityDialog } from './views/SpriteImportCapabilityDialog.js'
 import { ExportSection } from './views/ExportSection.js'
 import { DeliverSection } from './views/DeliverSection.js'
 import { InputPool } from './views/InputPool.js'
@@ -31,6 +32,18 @@ import { TaskCard } from './views/TaskCard.js'
 import { TaskHeader } from './views/TaskHeader.js'
 import { StageSection } from './views/StageSection.js'
 import { SpriteTaskView } from './views/SpriteTaskView.js'
+import { AudioTaskView } from './views/AudioTaskView.js'
+import { ProjectBoard } from './views/ProjectBoard.js'
+import { VirtualList } from './views/VirtualList.js'
+import { SceneCodeLayers } from './views/SceneCodeLayers.js'
+import { SceneMaterialLibrary } from './views/SceneMaterialLibrary.js'
+import { SceneMaterialCreateDialog } from './views/SceneMaterialCreateDialog.js'
+import { SceneActorPanel } from './views/SceneActorPanel.js'
+import { SceneClipsPanel, SceneContentTabs, SceneGroupsPanel } from './views/SceneContentTabs.js'
+import { FlowBoard } from './views/FlowBoard.js'
+import { TaskSearchPanel } from './views/TaskSearchPanel.js'
+import { TaskBulkBar } from './views/TaskBulkBar.js'
+import { formatJavaScriptPreview } from './views/code-format.js'
 import { SceneSettingsForm } from './views/SceneSettingsForm.js'
 import { InputAssetPicker } from './views/InputAssetPicker.js'
 import { StackToolbar } from './views/StackToolbar.js'
@@ -47,7 +60,7 @@ import { ResourcePicker } from './views/ResourcePicker.js'
 import { HistoryCardHeader } from './views/HistoryCardHeader.js'
 import { StackView } from './views/StackView.js'
 import { ReviewView } from './views/ReviewView.js'
-import { Field, useStoredSize, Modal, Select, fmtTime, Icon, useModality, Btn, Tip, Segmented, Checkbox, Spinner } from './controls.js'
+import { Field, useStoredSize, Modal, Select, fmtTime, Icon, useModality, Btn, Tip, Segmented, Checkbox, Spinner, TabStrip, RadioGroup, DisclosureButton, EntryLink } from './controls.js'
 export function createPluginBody() {
     // 包名由构建注入（改包名只需改 package.json + cordis.patch.yml）
   const VARIANT = typeof __VARIANT__ === 'object' && __VARIANT__ !== null ? __VARIANT__ : { id: 'stable', kind: 'asset-studio', singletonKey: '__dsh_asset_studio__' }
@@ -103,7 +116,16 @@ export function createPluginBody() {
     /* ---------------- 数据 ---------------- */
 
     const api = {
-      workspace: (session) => fetch(ROUTE + '?op=workspace&session=' + encodeURIComponent(session), { cache: 'no-store' }).then((r) => r.json()),
+      workspace: async (session) => {
+        const started = (typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now())
+        const response = await fetch(ROUTE + '?op=workspace&session=' + encodeURIComponent(session), { cache: 'no-store' })
+        const body = await response.json()
+        try {
+          const ms = (typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now()) - started
+          mark('perf:workspace', JSON.stringify({ kind: 'fetch', ms: Math.round(ms * 10) / 10, bytes: Number(response.headers.get('content-length') || 0), http: response.status, ok: response.ok }))
+        } catch (failure) { /* 观测不影响响应 */ }
+        return body
+      },
       task: (session, taskId) => fetch(ROUTE + '?op=task&session=' + encodeURIComponent(session) + '&taskId=' + encodeURIComponent(taskId), { cache: 'no-store' }).then((r) => r.json()),
       post: (op, payload) => fetch(ROUTE + '?op=' + op, {
         method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload),
@@ -331,7 +353,7 @@ export function createPluginBody() {
     }
 
     // 供离线渲染冒烟使用（tmp/render_probe.cjs）：不参与插件运行时
-const __internals = { Btn, Boundary, EnvModal, Field, FlowModal, flowDetailRows, flowNodes, Icon, Lightbox, Modal, Panel, PaneBody, ResourcePicker, ReviewView, EyeIcon, Select, TaskDetail, Thumb, ExportDirControl, ExportDirHistory, ExportHistoryPanel, StageSection, SpriteTaskView, SceneSettingsForm, InputAssetPicker, makeStyles, TOKENS }
+const __internals = { Btn, Boundary, EnvModal, Field, FlowModal, flowDetailRows, flowNodes, Icon, Lightbox, Modal, Panel, PaneBody, ResourcePicker, ReviewView, EyeIcon, Select, TaskDetail, Thumb, ExportDirControl, ExportDirHistory, ExportHistoryPanel, StageSection, SpriteTaskView, AudioTaskView, ProjectBoard, VirtualList, SceneCodeLayers, SceneMaterialLibrary, SceneMaterialCreateDialog, SceneActorPanel, SceneClipsPanel, SceneContentTabs, SceneGroupsPanel, FlowBoard, TaskSearchPanel, TaskBulkBar, TabStrip, RadioGroup, DisclosureButton, EntryLink, formatJavaScriptPreview, SceneSettingsForm, InputAssetPicker, SpriteImportCapabilityDialog, makeStyles, TOKENS }
 
     return {
       __internals,

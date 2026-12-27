@@ -23,11 +23,27 @@
 
 ## 代码层（必须看 Cookbook §3）
 
+- 导演台 layers 段把每个 codeLayer 显示成独立卡片：绘制顺序、本帧生效/未覆盖/有问题、帧范围、文件名、sha 短码、行数、参数键与 problems；可跳到起始帧，`查看源码` 复用只读 TextViewer 弹窗（同查看 JSON 文件）。JS 源码默认 Prettier 格式化显示，可切换「显示原始」；格式化只是显示层预览，不改 `code`/文件/sha（只读展示，不改变 scene op 契约）
 - `code` 是函数体，收 `args:{frame,localFrame,fps,width,height,durationFrames,layerId,params}`；返回 ops 数组或 `{ops:[...]}`；≤2000 ops/帧；不要 `Math.random/Date.now`，用 `args.localFrame`
 - 支持 rect/circle/line/polygon/polyline/text；颜色只 `#rrggbb`/`#rrggbbaa`；shape 至少 fill 或 stroke（stroke-only 合法）；alpha 0–1 乘颜色 alpha
 - **alpha 在 Canvas 与 Pillow 均 source-over 混合**
 - **add/update code layer 写入前逐帧执行校验**：语法/运行错/op 无效会立即拒绝，revision 不动、旧代码不被覆盖
-- text：`{type:"text",x,y,text,size,color,font?:"sans-serif"|"serif"|"monospace",weight?:"normal"|"bold",align?:"left"|"center"|"right"}`；y 是 top，多行行距1.2×size；x 按 align 锚定。中文标题用 code text，不要交给生图模型
+- text：`{type:"text",x,y,text,size,color,font?:"sans-serif"|"serif"|"monospace"|"asset:as-0001@v1",weight?:"normal"|"bold",align?:"left"|"center"|"right"}`；y 是 top，多行行距1.2×size；x 按 align 锚定。中文标题用 code text，不要交给生图模型；自定义 TTF/OTF 先用 asset_import 入池再用 `font:"asset:as-0001@v1"`
+
+## 导演台素材库（v0：纯代码；5.41.26；5.41.29 管理 UI）
+
+- `scene_material({action:"create", taskId, layerIds?, name, tags?, groupIds?})` 从场景 codeLayers 快照（省略 layerIds = 全部；顺序=绘制顺序；startFrame 以选中层最早帧为素材原点）建 **draft**；素材有稳定 `materialId@version`、canvas 使用条件
+- `scene_material({action:"confirm", materialId, note})` 显式确认后才变 **approved**（note 是确认依据）；`update` 改 name/note/tags/groupIds；`new_version` 起草新版本（当前变 draft，重新 confirm）；`deprecate` 下架
+- 引入：`scene_material({action:"insert", taskId, materialId, version?, atFrame?, expectedSceneRevision?})` 只接受 approved 当前版本 + 同画布（requirements.canvas 精确匹配）；复制源码成新 code layer（新 layerId/独立文件，带 material provenance），**不改 scene.durationFrames、不裁剪**；超出场景结尾返回 `overflowFrames`，需显式 `set_scene durationFrames`
+- 常驻状态检查：`scene_get` / `scene_status` / `scene_apply` 回执 / 导演台顶部都有 `warnings`（只读、**不阻断确认、不进 digest**）：`material-out-of-range`（附 `endFrame`/`requiredDurationFrames`/`overflowFrames`，建议显式 set_scene 时长）、`material-canvas-mismatch`、`material-missing` / `material-version-missing` / `material-version-not-approved` / `material-deprecated`、`material-instance-incomplete`、`material-code-modified`。每条含 code / target(instanceId,materialId,materialVersion,layerIds) / message / suggestedFix；warning 消失需真正修复（如显式调时长、换素材、补/移层），不会自动改 scene
+- 分类群组不是 scene.groups：`scene_material_group({action:"list|create|update|delete", ...})`，用 groupIds 关联；tags 是自由标签；v0 不接资产依赖/回收保护
+- 导演台 UI（5.41.29）：代码层卡片点「选为素材」选 1..N 层 →「存为素材草稿」填名称/说明/标签/群组（顺序=场景绘制顺序）；「导演台素材库」弹窗有 待确认/可用/已下架 页签，详情内可改名/说明/标签/群组、填 note 确认、选当前场景代码层发新版本（内嵌表单，不再叠 Modal）、两次点击下架；群组管理可新建/改名/删除。智能体 tools 与 UI 共用同一份素材库，仍可继续用 tools
+
+### 编排布局（5.41.30）
+
+- 顶层 workflow 顺序保持：**素材 → 编排 → 确认 → 导出 → 交付**（素材区默认折叠，仅编排默认展开）。
+- `编排` 内部顺序：**屏幕预览 + clip 检查器 → 播放/帧控件 → scrub → 时间轴 → Tabs**。Tabs：`片段`（视觉/音频 clip，折叠分组）/ `代码层`（带 warnings 警告数）/ `演员`（状态机、事件、口型）/ `分组`（有分组才显示）。切换 Tabs 不重置播放头/选中 clip。
+- `导演台素材库` 全局入口在编排 StageSection 头部工具区；`代码层` tab 顶部有次级「从素材库引入代码层」。
 
 ## 动作脚本（必须看 Cookbook §4）
 

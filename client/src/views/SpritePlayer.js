@@ -74,7 +74,7 @@ export function SpritePlayer(props) {
     if (image) ctx.drawImage(image, 0, 0, width, height)
   }, [at, loadedKey, framesKey, frame.w, frame.h])
 
-  if (frames.length === 0) return h('div', { style: S.hint }, '没有帧数据')
+  if (frames.length === 0) return h('div', { style: S.type.hint }, '没有帧数据')
   const missing = frame.exists === false || !frame.abs
   const ready = loadedKey === framesKey
   return h('div', { key: 'sprite-player', style: { display: 'flex', flexDirection: 'column', gap: S.space8 } }, [
@@ -89,29 +89,29 @@ export function SpritePlayer(props) {
         'aria-label': '精灵第 ' + at + ' 帧预览',
         style: { maxWidth: '100%', maxHeight: 320, display: 'block', visibility: missing || !ready ? 'hidden' : 'visible' },
       }),
-      missing ? h('div', { key: 'missing', style: { position: 'absolute', ...S.hint } }, '帧文件不存在：' + String(frame.assetId || '')) : null,
-      !ready && !missing ? h('div', { key: 'loading', style: { position: 'absolute', ...S.hint } }, '加载帧…') : null,
+      missing ? h('div', { key: 'missing', style: { position: 'absolute', ...S.type.hint } }, '帧文件不存在：' + String(frame.assetId || '')) : null,
+      !ready && !missing ? h('div', { key: 'loading', style: { position: 'absolute', ...S.type.hint } }, '加载帧…') : null,
     ].filter(Boolean)),
     h('div', { key: 'controls', style: { ...S.actions, alignItems: 'center' } }, [
       h(Btn, {
-        key: 'play', variant: 'mini',
+        key: 'play', tone: 'quiet', size: 'sm',
         onClick: () => {
           if (index === frames.length - 1 && !playing && !loop) setIndex(0)
           setPlaying(!playing)
         },
       }, playing ? '暂停' : '播放'),
-      h(Btn, { key: 'prev', variant: 'mini', onClick: () => { setPlaying(false); setIndex((at - 1 + frames.length) % frames.length) } }, '上一帧'),
-      h(Btn, { key: 'next', variant: 'mini', onClick: () => { setPlaying(false); setIndex((at + 1) % frames.length) } }, '下一帧'),
-      h('span', { key: 'meta', style: S.hint }, '帧 ' + (at + 1) + '/' + frames.length + ' · ' + fps + ' fps · ' + (loop ? '循环' : '单次')),
+      h(Btn, { key: 'prev', tone: 'quiet', size: 'sm', onClick: () => { setPlaying(false); setIndex((at - 1 + frames.length) % frames.length) } }, '上一帧'),
+      h(Btn, { key: 'next', tone: 'quiet', size: 'sm', onClick: () => { setPlaying(false); setIndex((at + 1) % frames.length) } }, '下一帧'),
+      h('span', { key: 'meta', style: S.type.hint }, '帧 ' + (at + 1) + '/' + frames.length + ' · ' + fps + ' fps · ' + (loop ? '循环' : '单次')),
     ]),
     h('div', { key: 'frames', style: { display: 'flex', gap: 4, flexWrap: 'wrap' } }, frames.map((row, i) => h(Btn, {
-      key: 'f' + i, variant: 'mini', selected: i === at,
+      key: 'f' + i, tone: 'quiet', size: 'sm', selected: i === at,
       title: '查看第 ' + i + ' 帧',
       onClick: () => { setPlaying(false); setIndex(i) },
     }, String(i)))),
-    h('div', { key: 'detail', style: { ...S.hint, lineHeight: S.lhBody } }, [
+    h('div', { key: 'detail', style: { ...S.type.hint, lineHeight: S.lhBody } }, [
       h('div', { key: 'idx' }, '当前帧 index ' + String(frame.index) + ' · ' + String(frame.w || '?') + '×' + String(frame.h || '?')),
-      h('div', { key: 'sha', style: { fontFamily: S.fontCode, wordBreak: 'break-all' } }, 'sha256 ' + String(frame.sha256 || '—')),
+      h('div', { key: 'sha', style: { ...S.type.code, wordBreak: 'break-all' } }, 'sha256 ' + String(frame.sha256 || '—')),
       frame.assetId ? h('div', { key: 'ref' }, '帧资产 ' + String(frame.assetId) + ' @v' + String(frame.assetVersion)) : null,
     ].filter(Boolean)),
   ])

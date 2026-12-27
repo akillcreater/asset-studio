@@ -14,6 +14,7 @@ import {
   applySceneOps, confirmSceneDeliverable, initialScene, sceneDeliverableState, sceneRenderPlan, sceneTaskView,
 } from '../lib/domain/scene-deliverable.js'
 import { lipLabelsOf, mouthAnchorAt } from '../lib/domain/scene-mouth.js'
+import { analyzeSceneReview } from '../lib/domain/scene-review.js'
 
 installEngineRunner()
 const PYTHON = resolvePython(getConfig())
@@ -69,6 +70,27 @@ function spriteBundle(ws) {
   }))
   return importSpriteBundle(ws, bundle)
 }
+
+test('口型轨调参：thresholds 映射、minHoldFrames 合并短抖动，手动 labels 不受影响', () => {
+  assert.deepEqual(
+    lipLabelsOf({ levels: [0.05, 0.15, 0.7], thresholds: [0.1, 0.5] }),
+    ['closed', 'half', 'open'],
+  )
+  const levels = [0.10, 0.10, 0.10, 0.80, 0.80, 0.30, 0.30, 0.30, 0.10, 0.10, 0.10, 0.10, 0.05]
+  const base = { levels, thresholds: [0.2, 0.6] }
+  assert.deepEqual(lipLabelsOf(base), [
+    'closed', 'closed', 'closed', 'open', 'open', 'half', 'half', 'half', 'closed', 'closed', 'closed', 'closed', 'closed',
+  ])
+  assert.deepEqual(lipLabelsOf({ ...base, minHoldFrames: 3 }), [
+    'closed', 'closed', 'closed', 'closed', 'closed', 'half', 'half', 'half', 'closed', 'closed', 'closed', 'closed', 'closed',
+  ])
+  assert.deepEqual(lipLabelsOf({ ...base, minHoldFrames: 4 }), Array(13).fill('closed'))
+  assert.deepEqual(lipLabelsOf({ labels: ['closed', 'open', 'half'], minHoldFrames: 20 }), ['closed', 'open', 'half'])
+  assert.deepEqual(
+    lipLabelsOf({ levels: [0.05, 0.15, 0.7], thresholds: [0.1, 0.5], labelMap: { low: 'c', mid: 's', high: 'o' } }),
+    ['c', 's', 'o'],
+  )
+})
 
 test('口型通道：analyze_lips 音量包络 → mouthKeys；手动 labels；mouth patch 进入 renderPlan 并随 slot/transform 定位', async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ls-mouth-'))
@@ -194,6 +216,135 @@ test('口型通道：analyze_lips 音量包络 → mouthKeys；手动 labels；m
     await confirmSceneDeliverable({ workspaceDir: dir, task: taskNow, note: '口型确认', by: 'test' })
     taskNow = getTask(dir, task.id)
     assert.equal(sceneDeliverableState(taskNow, dir).confirmed, true)
+
+    // 5.41.1：可调频（fps）/幅（thresholds）/最短保持（minHoldFrames）；不重跑音频也可 update。
+    await applySceneOps({
+      workspaceDir: dir, task: taskNow, expectedSceneRevision: taskNow.scene.revision,
+      ops: [{ op: 'analyze_lips', audioClipId, trackId: 'lip-1', fps: 30, thresholds: [0.2, 0.55], minHoldFrames: 4 }],
+      cfg: { python: PYTHON },
+    })
+    taskNow = getTask(dir, task.id)
+    view = sceneTaskView(taskNow, dir)
+    let tuned = view.lipTracks.find((item) => item.trackId === 'lip-1')
+    assert.equal(tuned.fps, 30)
+    assert.deepEqual(tuned.thresholds, [0.2, 0.55])
+    assert.equal(tuned.minHoldFrames, 4)
+    assert.ok(tuned.levels.length >= 55 && tuned.levels.length <= 65, 'fps=30 时 2s 音频应约 60 格')
+
+    const beforeTune = sceneDeliverableState(taskNow, dir).digest
+    await applySceneOps({
+      workspaceDir: dir, task: taskNow, expectedSceneRevision: taskNow.scene.revision,
+      ops: [{ op: 'update_lip_track', trackId: 'lip-1', thresholds: [0.15, 0.5], minHoldFrames: 3 }],
+    })
+    taskNow = getTask(dir, task.id)
+    view = sceneTaskView(taskNow, dir)
+    tuned = view.lipTracks.find((item) => item.trackId === 'lip-1')
+    assert.deepEqual(tuned.thresholds, [0.15, 0.5])
+    assert.equal(tuned.minHoldFrames, 3)
+    assert.notEqual(sceneDeliverableState(taskNow, dir).digest, beforeTune)
+
+    await assert.rejects(
+      () => applySceneOps({
+        workspaceDir: dir, task: taskNow, expectedSceneRevision: taskNow.scene.revision,
+        ops: [{ op: 'update_lip_track', trackId: 'lip-1', thresholds: [0.7, 0.2] }],
+      }),
+      /low < high/,
+    )
+    await assert.rejects(
+      () => applySceneOps({
+        workspaceDir: dir, task: taskNow, expectedSceneRevision: taskNow.scene.revision,
+        ops: [{ op: 'update_lip_track', trackId: 'lip-manual', thresholds: [0.1, 0.4] }],
+      }),
+      /只能调自动 levels/,
+    )
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('analyze_lips labelMap：c/s/m/o 自定义嘴形可驱动；无交集不再静默成功；levels 源长给提示', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ls-mouth-map-'))
+  try {
+    fs.mkdirSync(path.join(dir, '.assetstudio'), { recursive: true })
+    fs.writeFileSync(path.join(dir, '.assetstudio', 'workspace.json'), JSON.stringify({
+      schemaVersion: 9, revision: 1, workspaceId: 'ws-mouth-map', name: 'mouth-map-test', git: { enabled: false }, tasks: [],
+    }))
+    const body = spriteBundle(dir)
+    const audioPath = path.join(dir, 'voice.wav')
+    fs.writeFileSync(audioPath, makeWav())
+    const audio = importAsset(dir, audioPath, { alias: 'voice-map' })
+    const shapes = {}
+    for (const name of ['c', 's', 'm', 'o']) {
+      const file = path.join(dir, 'mouth-' + name + '.png')
+      fs.writeFileSync(file, png(4, 2, [80, 80, 80, 255]))
+      shapes[name] = { assetId: importAsset(dir, file, { alias: 'mouth-map-' + name }).asset.id }
+    }
+    const task = createTask(dir, {
+      title: '口型 labelMap', createdBy: 'test', canvas: { w: 16, h: 16 }, deliverableKind: 'scene',
+      scene: initialScene({ fps: 24, durationFrames: 48 }),
+    }).task
+    let taskNow = getTask(dir, task.id)
+    await applySceneOps({
+      workspaceDir: dir, task: taskNow, expectedSceneRevision: 0,
+      ops: [
+        { op: 'add_clip', assetId: audio.asset.id, startFrame: 0, durationFrames: 30 },
+        { op: 'set_actor', actorId: 'ace', initialState: 'idle', states: { idle: { assetId: body.asset.id } }, transitions: [], mouth: { slot: { x: 1, y: 2 }, default: 'c', shapes } },
+        { op: 'add_actor_clip', actorId: 'ace', startFrame: 0, durationFrames: 30 },
+      ],
+    })
+    taskNow = getTask(dir, task.id)
+    let view = sceneTaskView(taskNow, dir)
+    const audioClipId = view.audioClips[0].clipId
+    await applySceneOps({
+      workspaceDir: dir, task: taskNow, expectedSceneRevision: 1,
+      ops: [{ op: 'analyze_lips', audioClipId }], cfg: { python: PYTHON },
+    })
+    taskNow = getTask(dir, task.id)
+    view = sceneTaskView(taskNow, dir)
+    const auto = view.lipTracks[0]
+    assert.ok(lipLabelsOf(auto).includes('closed'))
+    assert.match(view.lipTracks[0].levelsNotice, /当前 clip 可听窗口约 0–75 格/)
+    await applySceneOps({
+      workspaceDir: dir, task: taskNow, expectedSceneRevision: 2,
+      ops: [{ op: 'update_actor_clip', actorClipId: view.actorClips[0].actorClipId, patch: { lipTrackId: auto.trackId } }],
+    })
+    taskNow = getTask(dir, task.id)
+    view = sceneTaskView(taskNow, dir)
+    // 默认 closed/half/open 与 c/s/m/o 无交集：必须报 problem，且嘴巴此刻全回退 c。
+    assert.ok(view.problems.some((p) => p.clipId === auto.trackId && /无交集/.test(p.message)))
+    assert.ok(view.actorClips[0].mouthKeys.every((key) => key === 'c'))
+    assert.match(analyzeSceneReview(view).warnings.find((w) => w.id === 'problems')?.message || '', /无交集/)
+
+    await applySceneOps({
+      workspaceDir: dir, task: taskNow, expectedSceneRevision: 3,
+      ops: [{ op: 'analyze_lips', audioClipId, trackId: auto.trackId, labelMap: { low: 'c', mid: 's', high: 'o' } }],
+      cfg: { python: PYTHON },
+    })
+    taskNow = getTask(dir, task.id)
+    view = sceneTaskView(taskNow, dir)
+    const mapped = view.lipTracks.find((track) => track.trackId === auto.trackId)
+    assert.deepEqual(mapped.labelMap, { low: 'c', mid: 's', high: 'o' })
+    assert.deepEqual(Array.from(new Set(lipLabelsOf(mapped))), ['c', 's', 'o'])
+    assert.ok(!view.problems.some((p) => /无交集/.test(p.message)))
+    assert.ok(view.actorClips[0].mouthKeys.includes('s'))
+    assert.ok(view.actorClips[0].mouthKeys.includes('o'))
+    assert.ok(analyzeSceneReview(view).warnings.some((w) => w.id === 'lip-levels:' + auto.trackId))
+
+    // thresholds 调参后仍保留 labelMap
+    await applySceneOps({
+      workspaceDir: dir, task: taskNow, expectedSceneRevision: 4,
+      ops: [{ op: 'update_lip_track', trackId: auto.trackId, thresholds: [0.2, 0.5] }],
+    })
+    taskNow = getTask(dir, task.id)
+    view = sceneTaskView(taskNow, dir)
+    assert.deepEqual(view.lipTracks.find((track) => track.trackId === auto.trackId).labelMap, { low: 'c', mid: 's', high: 'o' })
+    await assert.rejects(
+      () => applySceneOps({
+        workspaceDir: dir, task: taskNow, expectedSceneRevision: 5,
+        ops: [{ op: 'analyze_lips', audioClipId, trackId: auto.trackId, labelMap: { low: 'c', mid: 's' } }], cfg: { python: PYTHON },
+      }),
+      /labelMap\.high/,
+    )
   } finally {
     fs.rmSync(dir, { recursive: true, force: true })
   }

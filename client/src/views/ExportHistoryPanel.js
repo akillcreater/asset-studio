@@ -40,14 +40,14 @@ export function ExportPicker(props) {
   if (options.length <= 1) return null
   return h('div', { key: 'pick', style: { display: 'flex', flexDirection: 'column', gap: 4, marginBottom: 6 } }, [
     h('div', { key: 'row', style: { display: 'flex', alignItems: 'center', gap: 8 } }, [
-      h('span', { key: 'l', style: { ...S.hint, flex: '0 0 auto' } }, '交付哪一份导出'),
+      h('span', { key: 'l', style: { ...S.type.hint, flex: '0 0 auto' } }, '交付哪一份导出'),
       h(Select, {
         S, options, value: props.value,
         onChange: (value) => { if (props.onChange) props.onChange(value) },
         style: { flex: '1 1 auto', minWidth: 0, maxWidth: 260 },
       }),
     ]),
-    h('span', { key: 'n', style: { ...S.hint, marginLeft: 2 } }, props.note || ('共 ' + options.length + ' 份，默认最新')),
+    h('span', { key: 'n', style: { ...S.type.hint, marginLeft: 2 } }, props.note || ('共 ' + options.length + ' 份，默认最新')),
   ])
 }
 
@@ -108,15 +108,15 @@ export function ExportHistoryPanel(props) {
         h('span', { key: 'state', style: { ...S.badge, color: valid ? S.ok : S.warn, borderColor: valid ? S.ok : S.warn } }, valid ? '当前有效' : '已过期'),
         delivered ? h('span', { key: 'deliv', style: { ...S.badge, color: S.ok, borderColor: S.ok } }, '已交付') : null,
         h('span', { key: 'gap', style: { flex: '1 1 auto' } }),
-        result.dir ? h(Btn, { key: 'folder', variant: 'mini', 'data-probe': 'export-history-folder-' + String(result.id || ''), onClick: openFolder }, '文件夹') : null,
+        result.dir ? h(Btn, { key: 'folder', tone: 'quiet', size: 'sm', 'data-probe': 'export-history-folder-' + String(result.id || ''), onClick: openFolder }, '文件夹') : null,
       ]),
       (summary || result.createdAt || result.at)
-        ? h('div', { key: 'meta', style: { ...S.hint, marginTop: 2 } }, [summary, summary && (result.createdAt || result.at) ? ' · ' : '', fmtTime(result.createdAt || result.at || '')].filter(Boolean).join(''))
+        ? h('div', { key: 'meta', style: { ...S.type.hint, marginTop: 2 } }, [summary, summary && (result.createdAt || result.at) ? ' · ' : '', fmtTime(result.createdAt || result.at || '')].filter(Boolean).join(''))
         : null,
     ])
   })
   return h('div', { key: 'export-history', 'data-probe': 'export-history', style: { display: 'flex', flexDirection: 'column', gap: 4 } }, [
-    h('div', { key: 'title', style: { ...S.hint, color: S.text, fontWeight: S.weightMedium } }, '历史导出（' + exports.length + '）'),
+    h('div', { key: 'title', style: { ...S.type.hint, color: S.text, fontWeight: S.weightMedium } }, '历史导出（' + exports.length + '）'),
     h(ExportPicker, {
       key: 'export-picker',
       S, options: pickerOptions, value: selectedId,

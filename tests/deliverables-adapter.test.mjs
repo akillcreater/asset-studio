@@ -45,13 +45,15 @@ test('deliverable adapter：未注册的 kind 给出明确错误', () => {
 
 test('deliverable types catalog：UI 可选类型来自 adapter.create，不再写死两套分支', () => {
   const base = listDeliverableTypes()
-  assert.deepEqual(base.map((item) => item.kind), ['layer-stack', 'sprite', 'scene'])
+  assert.deepEqual(base.map((item) => item.kind), ['layer-stack', 'sprite', 'scene', 'audio'])
   assert.equal(base[0].label, '图层素材')
   assert.equal(base[1].label, '精灵动画')
   assert.equal(base[0].form, 'layer-stack')
   assert.equal(base[1].form, 'sprite')
   assert.equal(base[2].label, '导演台 · 场景')
   assert.equal(base[2].form, 'scene')
+  assert.equal(base[3].label, '音频任务')
+  assert.equal(base[3].form, 'audio')
   const noop = { state: () => ({ confirmed: false }), digest: () => '', snapshot: () => [], confirm: () => ({}), export: () => ({}), deliver: () => ({}) }
   registerDeliverableAdapter('test-newform', { ...noop, label: '测试', create: { group: '未来', label: '测试资产', description: '目录测试', form: 'future' } })
   try {

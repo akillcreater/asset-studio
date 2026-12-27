@@ -65,7 +65,7 @@ export function StackView(props) {
   }, [key])
 
   if (error !== '') return h('div', { style: S.error }, error)
-  if (!src) return h('div', { style: { ...S.hint, padding: 20 } }, '合成中…（没有可见层时不会出图）')
+  if (!src) return h('div', { style: { ...S.type.hint, padding: 20 } }, '合成中…（没有可见层时不会出图）')
   return h(Thumb, {
     src, alt: '层栈合成图', S, style: S.stackPreviewImg,
     onZoom: () => { if (props.onZoom) props.onZoom(src, '层栈（' + keeps.length + ' 层）') },

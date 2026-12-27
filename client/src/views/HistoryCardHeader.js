@@ -3,7 +3,7 @@
  * 展开后的画布/对比仍由 TaskDetail 组装（依赖 ReviewView / StackView / chip 拖拽）。
  */
 import { h } from '../react.js'
-import { Icon, Select } from '../controls.js'
+import { DisclosureButton, Select } from '../controls.js'
 
 export function HistoryCardHeader(props) {
   const S = props.S
@@ -23,17 +23,17 @@ export function HistoryCardHeader(props) {
   ]
   if (result.kind === 'derive') {
     const title = (result.display && result.display.title) || ('派生: ' + String(result.op || ''))
-    parts.push(h('span', { key: 'dv', style: { ...S.badge, color: S.keepAccent, fontWeight: S.weightMedium } }, title))
+  parts.push(h('span', { key: 'dv', style: { ...S.badge, ...S.type.label, color: S.keepAccent } }, title))
   }
-  if (result.elapsedMs) parts.push(h('span', { key: 'e', style: S.hint }, fill(t('sec'), { sec: Math.round(result.elapsedMs / 1000) })))
-  if (params.steps !== undefined) parts.push(h('span', { key: 'st', style: S.hint }, params.steps + ' 步'))
-  if (maxSide !== undefined) parts.push(h('span', { key: 'sz', style: S.hint }, '长边 ' + maxSide))
+  if (result.elapsedMs) parts.push(h('span', { key: 'e', style: S.type.hint }, fill(t('sec'), { sec: Math.round(result.elapsedMs / 1000) })))
+  if (params.steps !== undefined) parts.push(h('span', { key: 'st', style: S.type.hint }, params.steps + ' 步'))
+  if (maxSide !== undefined) parts.push(h('span', { key: 'sz', style: S.type.hint }, '长边 ' + maxSide))
 
   const roundKeeps = keeps.filter((item) => item.resultId === result.id).length
   const otherRounds = keeps.filter((item) => item.resultId !== result.id)
-  if (roundKeeps > 0) parts.push(h('span', { key: 'kp', style: { color: S.keepAccent, fontSize: S.fontXs, fontWeight: S.weightMedium } }, '保留 ' + roundKeeps))
+  if (roundKeeps > 0) parts.push(h('span', { key: 'kp', style: { ...S.type.label, color: S.keepAccent } }, '保留 ' + roundKeeps))
   else if (otherRounds.length > 0) {
-    parts.push(h('span', { key: 'kp', style: { ...S.hint, color: S.muted } },
+    parts.push(h('span', { key: 'kp', style: { ...S.type.hint, color: S.muted } },
       '未保留（保留在 ' + Array.from(new Set(otherRounds.map((item) => item.resultId))).join('、') + '）'))
   }
 
@@ -59,23 +59,28 @@ export function HistoryCardHeader(props) {
     }
   }
 
-  parts.push(h('span', {
+  const toggle = () => {
+    if (expanded) {
+      if (props.onCompare) props.onCompare('')
+      if (props.onToggle) props.onToggle('__none__')
+    } else if (props.onToggle) {
+      props.onToggle(result.id)
+    }
+  }
+  parts.push(h(DisclosureButton, {
     key: 'tg',
-    style: { ...S.hint, marginLeft: expanded ? 6 : 'auto', color: S.muted, display: 'inline-flex', alignItems: 'center', gap: 4 },
-  }, expanded ? '收起' : '展开', h(Icon, { key: 'i', S, name: expanded ? 'up' : 'down', size: 13, strokeWidth: 1.8 })))
+    S,
+    open: expanded,
+    'data-probe': 'history-toggle-' + result.id,
+    style: { marginLeft: expanded ? 6 : 'auto' },
+    onClick: (event) => { if (event) event.stopPropagation(); toggle() },
+  }, expanded ? '收起' : '展开'))
 
   const line = h('div', {
     key: 'line',
     style: { ...S.resultLine, cursor: 'pointer', borderTop: 'none', paddingBottom: 2 },
     title: expanded ? '收起' : '展开图层与画布',
-    onClick: () => {
-      if (expanded) {
-        if (props.onCompare) props.onCompare('')
-        if (props.onToggle) props.onToggle('__none__')
-      } else if (props.onToggle) {
-        props.onToggle(result.id)
-      }
-    },
+    onClick: toggle,
   }, parts)
 
   const detailBits = [
@@ -89,11 +94,11 @@ export function HistoryCardHeader(props) {
   const detailLine = shown && Array.isArray(shown.rows) && shown.rows.length
     ? h('div', {
       key: 'det',
-      style: { ...S.hint, marginTop: 2, paddingLeft: 2, display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center' },
-    }, [shown.title ? h('span', { key: 't', style: { color: S.text, fontWeight: S.weightMedium } }, shown.title) : null]
+      style: { ...S.type.hint, marginTop: 2, paddingLeft: 2, display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center' },
+      }, [shown.title ? h('span', { key: 't', style: S.type.bodyStrong }, shown.title) : null]
       .concat(shown.rows.map((row, rowIndex) => h('span', { key: 'r' + rowIndex }, props.displayRowText ? props.displayRowText(S, row) : String(row))))
       .filter(Boolean))
-    : h('div', { key: 'det', style: { ...S.hint, marginTop: 2, paddingLeft: 2 } },
+    : h('div', { key: 'det', style: { ...S.type.hint, marginTop: 2, paddingLeft: 2 } },
       '环境与参数：' + detailBits.join(' · ') + (params.prompt ? ' · 提示：' + params.prompt : ''))
 
   return [line, detailLine]

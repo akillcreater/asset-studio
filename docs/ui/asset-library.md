@@ -1,5 +1,9 @@
 # 资产库与资产详情
 
+> B-109（5.41.62）资产库筛选已迁：状态 → `TabStrip`（全部 / 草稿 / 已确认）；资产类型 → `RadioGroup`（全部类型 / 图片 / 精灵 / 音频 / 视频）；未使用 / 未命名 → `Checkbox`。回收站仍是独立入口，不混进状态 TabStrip；动作按钮 quiet sm。
+>
+> B-109（5.41.63）资产详情已迁：资产 ID → `pageTitle + fontCode`，区块标题 → `sectionTitle`，字段标签 → `label`，说明 → `type.hint`；底部/弃用确认按钮迁 tone+size；输入池引用行从 `variant:'bare'` 改 `EntryLink`（打开任务）。StatusBadge 用 `type.label` 保持状态色。
+
 ## 页面骨架
 
 ### 资产库弹窗

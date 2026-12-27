@@ -14,8 +14,8 @@ function DraftField(props) {
   const S = props.S
   return h('div', { style: { display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 } }, [
     props.tip
-      ? h(Tip, { S, text: props.tip }, h('span', { style: { ...S.hint, cursor: 'help' } }, [props.label, h('span', { key: 'i', style: { marginLeft: 3, color: S.muted }, 'aria-hidden': 'true' }, 'ⓘ')]))
-      : h('span', { style: S.hint }, props.label),
+      ? h(Tip, { S, text: props.tip }, h('span', { style: { ...S.type.label, cursor: 'help' } }, [props.label, h('span', { key: 'i', style: { marginLeft: 3, color: S.muted }, 'aria-hidden': 'true' }, 'ⓘ')]))
+      : h('span', { style: S.type.label }, props.label),
     h(Field, {
       S, value: props.value, placeholder: props.placeholder || '',
       style: { width: '100%' },
@@ -25,7 +25,7 @@ function DraftField(props) {
 }
 
 function TipMark(props) {
-  return h(Tip, { S: props.S, text: props.text }, h('span', { 'aria-label': props.label + ' 说明', style: { cursor: 'help', color: props.S.muted, fontSize: props.S.fontXs } }, 'ⓘ'))
+  return h(Tip, { S: props.S, text: props.text }, h('span', { 'aria-label': props.label + ' 说明', style: { cursor: 'help', ...props.S.type.hint } }, 'ⓘ'))
 }
 
 export function ClipInspector(props) {
@@ -82,21 +82,21 @@ export function ClipInspector(props) {
   const motionFrames = clip.motion && Array.isArray(clip.motion.frames) ? clip.motion.frames : []
   const motionNow = clip.motion && clip.kind !== 'audio' && Number.isFinite(Number(props.frame)) ? motionFrames[Number(props.frame) - Number(clip.startFrame)] : null
   return h('div', { key: 'inspector', 'data-probe': 'scene-inspector', style: { borderLeft: S.borderWidth + ' solid ' + S.line, paddingLeft: S.space12, minWidth: 0, display: 'flex', flexDirection: 'column', gap: S.space8 } }, [
-    h('div', { key: 'title', style: { fontSize: S.fontSm, fontWeight: S.weightMedium, color: S.text } }, (audio ? '♪ 音频 clip' : '视觉 clip') + ' · ' + clip.clipId),
-    h('div', { key: 'asset', style: { ...S.hint, wordBreak: 'break-all' } }, assetLine),
-    clip.motion ? h('div', { key: 'motion-meta', 'data-probe': 'scene-clip-motion', style: { ...S.hint, color: S.muted } }, '动作脚本 · ' + String(clip.motion.file || '').split('/').pop() + ' · ' + (Array.isArray(clip.motion.frames) ? clip.motion.frames.length : 0) + ' 帧 · 覆盖 transform/opacity') : null,
-    motionNow ? h('div', { key: 'motion-now', 'data-probe': 'scene-motion-now', style: { ...S.hint, padding: 6, border: S.borderWidth + ' solid ' + S.line, borderRadius: S.radiusXs, background: S.card, display: 'flex', flexDirection: 'column', gap: 2 } }, [
-      h('span', { key: 'h', style: { color: S.text, fontWeight: S.weightMedium } }, '当前帧 f' + props.frame + ' 有效值'),
+    h('div', { key: 'title', style: S.type.bodyStrong }, (audio ? '♪ 音频 clip' : '视觉 clip') + ' · ' + clip.clipId),
+    h('div', { key: 'asset', style: { ...S.type.hint, wordBreak: 'break-all' } }, assetLine),
+    clip.motion ? h('div', { key: 'motion-meta', 'data-probe': 'scene-clip-motion', style: { ...S.type.hint, color: S.muted } }, '动作脚本 · ' + String(clip.motion.file || '').split('/').pop() + ' · ' + (Array.isArray(clip.motion.frames) ? clip.motion.frames.length : 0) + ' 帧 · 覆盖 transform/opacity') : null,
+    motionNow ? h('div', { key: 'motion-now', 'data-probe': 'scene-motion-now', style: { ...S.type.hint, padding: 6, border: S.borderWidth + ' solid ' + S.line, borderRadius: S.radiusXs, background: S.card, display: 'flex', flexDirection: 'column', gap: 2 } }, [
+      h('span', { key: 'h', style: S.type.bodyStrong }, '当前帧 f' + props.frame + ' 有效值'),
       h('span', { key: 'v' }, 'x ' + formatValue(motionNow.x) + ' · y ' + formatValue(motionNow.y) + ' · scale ' + formatValue(motionNow.scale)),
       h('span', { key: 'v2' }, 'rotation ' + formatValue(motionNow.rotation) + '° · opacity ' + formatValue(motionNow.opacity)),
       (motionNow.z || motionNow.rotationX || motionNow.rotationY || motionNow.perspective) ? h('span', { key: 'v3' }, 'z ' + formatValue(motionNow.z || 0) + ' · rotX ' + formatValue(motionNow.rotationX || 0) + '° · rotY ' + formatValue(motionNow.rotationY || 0) + '° · perspective ' + formatValue(motionNow.perspective === undefined ? 1200 : motionNow.perspective)) : null,
       motionFrames.length > 1 ? h('span', { key: 'r' }, '路径 f' + clip.startFrame + '→f' + (clip.startFrame + motionFrames.length - 1) + ' · scale ' + formatValue(motionFrames[0].scale) + '→' + formatValue(motionFrames[motionFrames.length - 1].scale) + ' · Canvas 上显示虚线路径') : null,
     ]) : null,
-    clip.motion && clip.motion.code ? h('details', { key: 'motion-code', style: { ...S.hint } }, [
+    clip.motion && clip.motion.code ? h('details', { key: 'motion-code', style: { ...S.type.hint } }, [
       h('summary', { key: 's', style: { cursor: 'pointer' } }, '查看动作脚本'),
-      h('pre', { key: 'c', style: { margin: '4px 0 0', padding: 6, background: S.card, border: S.borderWidth + ' solid ' + S.line, borderRadius: S.radiusXs, overflow: 'auto', maxHeight: 190, fontSize: S.fontXs, lineHeight: S.lhBody } }, String(clip.motion.code || '')),
+      h('pre', { key: 'c', style: { ...S.type.code, color: S.text, margin: '4px 0 0', padding: 6, background: S.card, border: S.borderWidth + ' solid ' + S.line, borderRadius: S.radiusXs, overflow: 'auto', maxHeight: 190 } }, String(clip.motion.code || '')),
     ]) : null,
-    clip.problems && clip.problems.length ? h('div', { key: 'problems', style: { ...S.hint, color: S.danger } }, '⚠ ' + clip.problems.join('；')) : null,
+    clip.problems && clip.problems.length ? h('div', { key: 'problems', style: { ...S.type.hint, color: S.danger } }, '⚠ ' + clip.problems.join('；')) : null,
     h('div', { key: 'time-fields', style: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: S.space8 + 'px ' + S.space8 + 'px' } }, [
       h(DraftField, { S, key: 'sf', label: 'startFrame', tip: CLIP_TIPS.startFrame, value: draft.startFrame, onChange: (value) => set('startFrame', value.replace(/[^0-9-]/g, '')) }),
       h(DraftField, { S, key: 'df', label: 'durationFrames', tip: CLIP_TIPS.durationFrames, value: draft.durationFrames, onChange: (value) => set('durationFrames', value.replace(/[^0-9-]/g, '')) }),
@@ -105,13 +105,13 @@ export function ClipInspector(props) {
         ? [h(DraftField, { S, key: 'gain', label: 'gainDb', tip: CLIP_TIPS.gainDb, value: draft.gainDb, onChange: (value) => set('gainDb', value.replace(/[^0-9.-]/g, '')) })]
         : [h(DraftField, { S, key: 'speed', label: 'speed', tip: CLIP_TIPS.speed, value: draft.speed, onChange: (value) => set('speed', value.replace(/[^0-9.-]/g, '')) })]),
     ]),
-    h('div', { key: 'time-sec', 'data-probe': 'scene-time-sec', style: S.hint },
+    h('div', { key: 'time-sec', 'data-probe': 'scene-time-sec', style: S.type.hint },
       '按秒：' + formatSeconds(draftStartSec) + 's → ' + formatSeconds(draftStartSec + draftDurationSec) + 's（' + formatSeconds(draftDurationSec) + 's，' + inspectorFps + 'fps）'),
     audio
       ? h('div', { key: 'audio-controls', style: { display: 'flex', flexDirection: 'column', gap: 4 } }, [
-        h('span', { key: 'll', style: { ...S.hint, display: 'inline-flex', alignItems: 'center', gap: 4 } }, ['loop', h(TipMark, { key: 'tip', S, text: CLIP_TIPS.loopAudio, label: 'loop' })]),
+        h('span', { key: 'll', style: { ...S.type.hint, display: 'inline-flex', alignItems: 'center', gap: 4 } }, ['loop', h(TipMark, { key: 'tip', S, text: CLIP_TIPS.loopAudio, label: 'loop' })]),
         h(Checkbox, { key: 'lp', S, checked: draft.loop === true, onChange: () => set('loop', !draft.loop) }, '循环播放'),
-        h('div', { key: 'facts', style: S.hint }, version.durationMs ? ('素材 ' + (Number(version.durationMs) / 1000).toFixed(2) + 's · ' + Number(version.sampleRate || 0) + 'Hz · ' + Number(version.channels || 0) + 'ch') : '未读到音频时长'),
+        h('div', { key: 'facts', style: S.type.hint }, version.durationMs ? ('素材 ' + (Number(version.durationMs) / 1000).toFixed(2) + 's · ' + Number(version.sampleRate || 0) + 'Hz · ' + Number(version.channels || 0) + 'ch') : '未读到音频时长'),
       ])
       : h('div', { key: 'visual-controls', style: { display: 'flex', flexDirection: 'column', gap: S.space8 } }, [
         h('div', { key: 'transform', style: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: S.space8 + 'px ' + S.space8 + 'px' } }, [
@@ -126,7 +126,7 @@ export function ClipInspector(props) {
           h(DraftField, { S, key: 'persp', label: 'perspective · 透视', tip: CLIP_TIPS.perspective, value: draft.perspective, onChange: (value) => set('perspective', value.replace(/[^0-9.-]/g, '')) }),
         ]),
         h('div', { key: 'loop-row', style: { display: 'flex', flexDirection: 'column', gap: 2 } }, [
-          h('span', { key: 'll', style: { ...S.hint, display: 'inline-flex', alignItems: 'center', gap: 4 } }, ['loop', h(TipMark, { key: 'tip', S, text: CLIP_TIPS.loopVisual, label: 'loop' })]),
+          h('span', { key: 'll', style: { ...S.type.hint, display: 'inline-flex', alignItems: 'center', gap: 4 } }, ['loop', h(TipMark, { key: 'tip', S, text: CLIP_TIPS.loopVisual, label: 'loop' })]),
           h(Select, { S, value: draft.loop, options: [{ value: 'inherit', label: '按资产 loop' }, { value: 'loop', label: '循环' }, { value: 'once', label: '单次' }], onChange: (value) => set('loop', String(value)) }),
         ]),
         h('div', { key: 'flags', style: { display: 'flex', gap: S.space12, alignItems: 'center' } }, [
@@ -141,10 +141,10 @@ export function ClipInspector(props) {
         ]),
       ]),
     h('div', { key: 'apply-row', style: { display: 'flex', gap: 6, flexWrap: 'wrap' } }, [
-      h(Btn, { key: 'apply', variant: 'primary', disabled: props.busy, 'data-probe': 'scene-clip-apply', onClick: apply }, '应用 clip 改动'),
-      h(Btn, { key: 'remove', variant: 'mini', disabled: props.busy || clip.locked === true, 'data-probe': 'scene-clip-remove', onClick: () => { if (props.onRemove) props.onRemove(clip.clipId) } }, '删除 clip'),
-      !audio && props.canMoveUp ? h(Btn, { key: 'up', variant: 'mini', disabled: props.busy, 'data-probe': 'scene-clip-up', onClick: () => props.onMove(clip.clipId, 1) }, '上移一层') : null,
-      !audio && props.canMoveDown ? h(Btn, { key: 'down', variant: 'mini', disabled: props.busy, 'data-probe': 'scene-clip-down', onClick: () => props.onMove(clip.clipId, -1) }, '下移一层') : null,
+      h(Btn, { key: 'apply', tone: 'primary', size: 'md', disabled: props.busy, 'data-probe': 'scene-clip-apply', onClick: apply }, '应用 clip 改动'),
+      h(Btn, { key: 'remove', tone: 'quiet', size: 'sm', disabled: props.busy || clip.locked === true, 'data-probe': 'scene-clip-remove', onClick: () => { if (props.onRemove) props.onRemove(clip.clipId) } }, '删除 clip'),
+      !audio && props.canMoveUp ? h(Btn, { key: 'up', tone: 'quiet', size: 'sm', disabled: props.busy, 'data-probe': 'scene-clip-up', onClick: () => props.onMove(clip.clipId, 1) }, '上移一层') : null,
+      !audio && props.canMoveDown ? h(Btn, { key: 'down', tone: 'quiet', size: 'sm', disabled: props.busy, 'data-probe': 'scene-clip-down', onClick: () => props.onMove(clip.clipId, -1) }, '下移一层') : null,
     ]),
   ])
 }

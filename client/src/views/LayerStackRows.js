@@ -161,7 +161,7 @@ export function LayerStackRows(props) {
           key: 'ck', S, checked: stackPicked.includes(key), 'data-probe': 'stack-check',
           onChange: () => { if (props.onTogglePick) props.onTogglePick(key) },
         })
-        : h('span', { key: 'grip', style: { cursor: 'grab', display: 'inline-flex', color: S.muted } }, h(Icon, { S, name: 'grip', size: 15 })),
+        : h('span', { key: 'grip', style: { cursor: 'grab', display: 'inline-flex', color: S.muted } }, h(Icon, { S, name: 'grip', size: S.icon.sm })),
       h('span', {
         key: 'eye', 'data-probe': 'stack-eye', title: on ? '预览里隐藏这一层（不影响导出）' : '在预览里显示这一层',
         style: { cursor: 'pointer', display: 'inline-flex', flex: '0 0 auto' },
@@ -203,24 +203,24 @@ export function LayerStackRows(props) {
       (() => {
         const meta = layerMeta.get(key) || {}
         return typeof meta.alphaMax === 'number' && meta.alphaMax < 60
-          ? h('span', { key: 'empty', style: { ...S.hint, color: S.warn }, title: '这层 alpha 最大值 < 60，几乎全是透明的；保留它通常没有意义' }, '可能空层')
+          ? h('span', { key: 'empty', style: { ...S.type.hint, color: S.warn }, title: '这层 alpha 最大值 < 60，几乎全是透明的；保留它通常没有意义' }, '可能空层')
           : null
       })(),
-      isTop ? h('span', { key: 'tp', style: { ...S.hint, color: S.muted } }, '顶') : null,
-      isBottom ? h('span', { key: 'bt', style: { ...S.hint, color: S.muted } }, '底') : null,
+      isTop ? h('span', { key: 'tp', style: { ...S.type.hint, color: S.muted } }, '顶') : null,
+      isBottom ? h('span', { key: 'bt', style: { ...S.type.hint, color: S.muted } }, '底') : null,
       h('span', { key: 'sp', style: { flex: '1 1 auto' } }),
       h('span', {
         key: 'l', 'data-probe': 'stack-move', title: '往底层移', style: { cursor: 'pointer', opacity: isBottom ? 0.25 : 0.7 },
         onClick: (event) => { event.stopPropagation(); if (props.onMove) void props.onMove(order, order - 1) },
-      }, h(Icon, { S, name: 'left', size: 15 })),
+        }, h(Icon, { S, name: 'left', size: S.icon.sm })),
       h('span', {
         key: 'r', 'data-probe': 'stack-move-up', title: '往顶层移', style: { cursor: 'pointer', opacity: isTop ? 0.25 : 0.7 },
         onClick: (event) => { event.stopPropagation(); if (props.onMove) void props.onMove(order, order + 1) },
-      }, h(Icon, { S, name: 'right', size: 15 })),
+        }, h(Icon, { S, name: 'right', size: S.icon.sm })),
       deposited
-        ? h('span', { key: 'dep', title: '这一层的文件已在资产池', style: { ...S.hint, color: S.keepAccent, whiteSpace: 'nowrap' } }, '已入库' + (depositedRef ? ' · ' + depositedRef : ''))
+        ? h('span', { key: 'dep', title: '这一层的文件已在资产池', style: { ...S.type.hint, color: S.keepAccent, whiteSpace: 'nowrap' } }, '已入库' + (depositedRef ? ' · ' + depositedRef : ''))
         : h(Btn, {
-          key: 'dep', 'data-probe': 'stack-deposit', variant: 'mini',
+          key: 'dep', 'data-probe': 'stack-deposit', tone: 'quiet', size: 'sm',
           title: '登记为工作区资产（只复制这张图，不带位置/层序）',
           onClick: (event) => {
             if (event) event.stopPropagation()
@@ -237,13 +237,13 @@ export function LayerStackRows(props) {
           },
         }, '入库'),
       h(Btn, {
-        key: 'loc', 'data-probe': 'stack-locate', variant: 'mini',
+        key: 'loc', 'data-probe': 'stack-locate', tone: 'quiet', size: 'sm',
         title: '在画布上定位这一层（写 keeps.bbox）',
         onClick: (event) => { if (event) event.stopPropagation(); if (props.onPosition) props.onPosition(item) },
       }, '定位'),
       h('div', { key: 'more', ref: moreOpen ? moreRef : null, style: { position: 'relative', flex: '0 0 auto' } }, [
         h(Btn, {
-          key: 'more-btn', variant: 'mini', 'data-probe': 'stack-more', title: '更多层动作',
+          key: 'more-btn', tone: 'quiet', size: 'sm', 'data-probe': 'stack-more', title: '更多层动作',
           onClick: (event) => { if (event) event.stopPropagation(); setMoreKey(moreOpen ? '' : key) },
         }, '更多'),
         moreOpen ? h('div', {
@@ -257,12 +257,12 @@ export function LayerStackRows(props) {
           onClick: (event) => event.stopPropagation(),
         }, [
           h(Btn, {
-            key: 'ag', 'data-probe': 'stack-handoff', variant: 'mini', style: { justifyContent: 'flex-start', width: '100%' },
+            key: 'ag', 'data-probe': 'stack-handoff', tone: 'quiet', size: 'sm', style: { justifyContent: 'flex-start', width: '100%' },
             title: '复制交接引用（这一层的定位 + sha）；在聊天里接着写需求',
             onClick: (event) => { if (event) event.stopPropagation(); if (props.onCopyHandoff) props.onCopyHandoff(item); setMoreKey('') },
           }, '引用'),
           h(Btn, {
-            key: 'rm', 'data-probe': 'stack-remove', variant: 'mini', style: { justifyContent: 'flex-start', width: '100%' },
+            key: 'rm', 'data-probe': 'stack-remove', tone: 'quiet', size: 'sm', style: { justifyContent: 'flex-start', width: '100%' },
             title: '只移出保留清单，层文件仍在历史里',
             onClick: (event) => { if (event) event.stopPropagation(); if (props.onRemove) props.onRemove(item); setMoreKey('') },
           }, '移出'),

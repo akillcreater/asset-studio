@@ -23,9 +23,14 @@ import { VARIANT } from './lib/variant.js'
 import { createRouteHandler } from './lib/io/routes.js'
 import { createOpsToolDefs } from './lib/tools/ops.js'
 import { createTaskToolDefs } from './lib/tools/task.js'
+import { createAudioToolDefs } from './lib/tools/audio.js'
 import { buildToolSurface } from './lib/tools/aliases.js'
+import { createSurfaceRuntime, createSurfaceToolDef } from './lib/tools/surface.js'
 import { createAssetToolDefs } from './lib/tools/assets.js'
 import { createSceneToolDefs } from './lib/tools/scene.js'
+import { createSceneMaterialToolDefs } from './lib/tools/scene-materials.js'
+import { createFlowToolDefs } from './lib/tools/flows.js'
+import { createPerfToolDefs } from './lib/tools/perf.js'
 import { createWorkspaceToolDefs } from './lib/tools/workspace.js'
 import { enginePaths, python } from './lib/io/engine.js'
 import { route } from './lib/core/capabilities.js'
@@ -124,10 +129,16 @@ export function apply(ctx) {
   const toolDeps = {
     addInput, addStageResult, adoptComfy, adoptResult, adoptWorkspace, applySetup, auditTask, cleanLayer, commitWorkspace, confirmStack: confirmDeliverable, createTaskWithReference, createWorkspace, discoverComfy, comfyInstallEvidence, comfyLifecycleStatus, doctor, ensureComfy, fs, getConfig, getTask, isConfirmed, listTasks, mergeLayers, nextResultId, openWorkspace, path, planSetup, preflight, python, readManifest, readOpenLog, readPointer, readRegistry, readRouting, registerCapability, removeCapability, removeInput, resolveWorkspace, reviewStale, route, runCapability, runDeliver: deliverDeliverable, runExport: exportDeliverable, runScriptStage, sessionOf, setConfig, setKeep, setRoute, setStageStatus, sha256File, slug, snapshotOriginal, stamp, stopComfy, text, trimLayerFile, updateTask, workspaceStatus, writePointer,
   }
+  const surfaceHolder = { runtime: null }
   const rawToolDefs = [
     ...createWorkspaceToolDefs(toolDeps),
     ...createTaskToolDefs(toolDeps),
+    ...createAudioToolDefs(toolDeps),
     ...createSceneToolDefs(toolDeps),
+    ...createSceneMaterialToolDefs(toolDeps),
+    createSurfaceToolDef({ getRuntime: () => surfaceHolder.runtime }),
+    ...createFlowToolDefs(toolDeps),
+    ...createPerfToolDefs(toolDeps),
     ...createOpsToolDefs(toolDeps),
     ...createAssetToolDefs(toolDeps),
   ]
@@ -146,6 +157,9 @@ export function apply(ctx) {
     }
   })
   const toolDefs = buildToolSurface(queuedDefs, text)
+  surfaceHolder.runtime = createSurfaceRuntime({ allToolNames: toolDefs.map((definition) => definition.name), toolPrefix: VARIANT.toolPrefix })
+  ctx.effect(() => () => { surfaceHolder.runtime.disposeAll() }, 'assetstudio_surface: release agent masks')
+  if (typeof ctx.on === 'function') ctx.on('agent/disposed', ({ agent }) => { surfaceHolder.runtime.disposeAgent(agent) }, { global: true })
   for (const definition of toolDefs) registerTool(definition)
 
   // J2：Host 进程内 job worker。会话关闭/切换不影响它；进程退出后 queued 下次启动恢复。

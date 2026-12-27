@@ -46,6 +46,11 @@
 | `client/src/version.js` | state | 构建版本号 |
 | `client/src/views/AssetDetail.js` | views | 资产详情弹窗：摘要/基本信息/版本引用/底部动作 |
 | `client/src/views/AssetLibrary.js` | views | 面板资产库（P4）：列出资产并加入当前任务输入池 |
+| `client/src/views/AudioTaskView.js` | views | 音频任务视图（2C）：轮次折叠 + 多音频试听/保留 + 确认/导出/交付与空态引导 |
+| `client/src/views/ProjectBoard.js` | views | Workspace 项目看板：任务列表顶部 NOW 卡 + 四格只读弹窗 |
+| `client/src/views/VirtualList.js` | views | 轻量虚拟滚动列表（B-80）：任务列表 + 资产库共用，仅挂可见行+overscan |
+| `client/src/views/SceneCodeLayers.js` | views | 导演台代码层卡片列表（B-81）：每层一张只读卡，查看源码/参数/问题，跳转起始帧 |
+| `client/src/views/code-format.js` | views | TextViewer 只读 JS 格式化：Prettier standalone 包装函数体预览，不写回源文件 |
 | `client/src/views/CanvasDialog.js` | views | 调整任务画布弹窗 |
 | `client/src/views/DeliverModal.js` | views | 展示组件（只收 props） |
 | `client/src/views/DeliverSection.js` | views | 展示组件（只收 props） |
@@ -78,6 +83,7 @@
 | `client/src/views/StageSection.js` | views | 任务阶段折叠行：图层/导演台共用阶段名/摘要/展开 |
 | `client/src/views/scene-view-helpers.js` | views | 导演台场景视图 helper：字段工具提示 + 逐帧可见性/transform 显示格式化 |
 | `client/src/views/scene-25d.js` | views | 导演台 2.5D Canvas 预览 helper：projection 网格三角形绘制（与 Python 导出同公式） |
+| `client/src/views/scene-playback.js` | views | B-114 导演台预览播放 helper：stage draws、1.25s 预载窗口、时间驱动时钟、加载/帧率诊断汇总 |
 | `client/src/views/StackPreview.js` | views | 展示组件（只收 props） |
 | `client/src/views/StackToolbar.js` | views | 层栈工具条：查看过滤/动作/更多菜单 |
 | `client/src/views/StackView.js` | views | 展示组件（只收 props） |
@@ -130,6 +136,27 @@
 | `tools/client-build.mjs` | tooling | 客户端构建（--variant/--pkg-name/--out） |
 | `tools/dev-package.mjs` | tooling | 生成 .dev/package（包名/locale/patch/client） |
 | `tools/variants.mjs` | tooling | 变体单一源（stable/dev 标识） |
+| `lib/domain/scene-materials.js` | host | 导演台素材库 v0（B-82）：纯代码素材 materialId@version、群组/标签、确认状态、使用条件、引入 |
+| `lib/tools/scene-materials.js` | host | scene_material / scene_material_group 工具 |
+| `lib/tools/surface.js` | host | B-113 P1a assetstudio_surface：按能力包给当前 agent 装配工具面（per-agent tools.restrict mask） |
+| `client/src/views/SceneMaterialLibrary.js` | views | B-84 导演台素材库管理 UI：三态列表、详情元数据/确认/新版本/下架、群组管理、可用素材引入 |
+| `lib/domain/scene-material-warnings.js` | host | B-83 导演台素材引入状态检查：派生 warnings（越界/画布不符/缺失/本地修改/下架），只读不进 digest |
+| `client/src/views/SceneMaterialCreateDialog.js` | views | B-84 从代码层选择创建素材草稿 / 新版本的弹窗（标签、群组、选层） |
+| `client/src/views/SceneContentTabs.js` | views | B-85 导演台内容区 Tabs（片段/代码层/演员/分组）+ 片段/分组折叠清单 |
+| `client/src/views/SceneActorPanel.js` | views | B-85 导演台演员 Tab 内容（从 SceneTaskView 抽出的状态机/事件/口型列表） |
+| `lib/domain/flows.js` | host | B-86 工作区制作流程 Flow v0：fl-NNNN、taskId 节点、带 digest pin 的边、状态派生、环校验、insert_between/rebind |
+| `lib/tools/flows.js` | host | flow_get / flow_apply：agent-first 流程读面（NEXT/attention）与原子 ops |
+| `client/src/views/FlowBoard.js` | views | 工作区级 Flow 只读查看：流程列表、拓扑序节点、依赖边与状态 |
+| `lib/core/perf.js` | host | B-88 轻量性能观测内存环：route/ client workspace 样本、p50/p95/max 聚合、workspace 分段 |
+| `lib/tools/perf.js` | host | perf_snapshot（assetstudio_admin 动作）：读取性能样本、可清空内存环 |
+| `client/src/views/TaskSearchPanel.js` | views | B-90 任务列表检索面板：关键词(id/标题 AND)+类型+进度桶(纯客户端)，与状态tab叠加 |
+| `client/src/views/TaskBulkBar.js` | views | B-96 任务列表批量选择条：Checkbox 全选/已选计数/批量归档恢复确认弹窗与结果 |
+| `client/src/views/scene-fonts.js` | views | B-111 导演台自定义字体加载：FontFace 载入 scene.fontAssets 并映射 asset:as-0001@v1 的 Canvas 字体族 |
+| `lib/core/font-assets.js` | host | B-111 字体资产文件头校验：TTF/OTF/TTC 的简单 SFNT 魔数检查 |
+| `lib/domain/scene-material-asset-refs.js` | host | B-110 v1 素材资产依赖反查：未下架素材引用中的资产禁止 deprecated/回收 |
+| `client/src/views/FontGlyphPreview.js` | views | B-112 字体资产字样预览：FontFace 加载指定资产版本，示例字样渲染 |
+| `client/src/views/SpriteImportCapabilityDialog.js` | views | B-36 sprite-import 能力导入弹窗：选已注册能力、填输入与 params JSON、调 asset route 并选中导入精灵 |
+| `lib/domain/font-usage.js` | host | B-112 字体资产引用反查：扫描当前 manifest 的 scene code layer 源码 font asset 引用 |
 
 ## 3. 规则
 

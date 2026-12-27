@@ -179,18 +179,18 @@ export function FlowModal(props) {
   }
   const detailCard = detailNode
     ? h('div', { key: 'detail', style: { background: S.card, border: S.borderWidth + ' solid ' + S.line2, borderRadius: S.radiusSm, padding: '8px 10px', marginTop: 12 } }, [
-      h('div', { key: 'h', style: { ...S.hint, color: S.text, fontWeight: S.weightMedium, marginBottom: 6 } },
+      h('div', { key: 'h', style: { ...S.type.bodyStrong, marginBottom: 6 } },
         detailNode.label + ' 详情（右键切回）'),
       detailError !== '' ? h('div', { key: 'err', style: S.error }, '详情读取失败：' + detailError) : null,
       ...detailRows.map(([label, value], index) => h('div', {
         key: 'row' + index,
-        style: { display: 'flex', gap: 8, fontSize: S.fontSm, padding: '2px 0' },
+        style: { ...S.type.body, display: 'flex', gap: 8, padding: '2px 0' },
       }, [
         h('span', { key: 'l', style: { color: S.muted, flex: '0 0 auto', minWidth: 56 } }, label),
         h('span', { key: 'v', style: { color: S.text, wordBreak: 'break-all' } }, String(value)),
       ])),
     ])
-    : h('div', { key: 'hint', style: { ...S.hint, marginTop: 10 } }, '左键节点跳转 · 右键看详情')
+    : h('div', { key: 'hint', style: { ...S.type.hint, marginTop: 10 } }, '左键节点跳转 · 右键看详情')
 
   const blocked = nodes.filter((node) => node.state === 'blocked')
   const running = nodes.filter((node) => node.state === 'running')
@@ -200,14 +200,14 @@ export function FlowModal(props) {
     : running.length
       ? '正在执行：' + running.map((node) => node.label).join('、')
       : next ? '当前：' + progress.stateLabel : '已完成全部步骤'
-  const legend = h('div', { key: 'legend', style: { ...S.hint, display: 'flex', gap: 12, flexWrap: 'wrap', marginTop: 10 } }, [
+  const legend = h('div', { key: 'legend', style: { ...S.type.hint, display: 'flex', gap: 12, flexWrap: 'wrap', marginTop: 10 } }, [
     h('span', { key: 'd', style: { color: S.ok } }, '● 完成'),
     h('span', { key: 'r', style: { color: S.accent } }, '● 进行中'),
     h('span', { key: 'b', style: { color: S.warn } }, '● 阻塞 / 过期'),
     h('span', { key: 'p', style: { color: S.muted } }, '● 待处理'),
   ])
   const footer = next
-    ? [h(Btn, { key: 'next', variant: 'primary', 'data-probe': 'flow-next', onClick: () => { if (props.onJump) props.onJump(next.id) } }, next.label)]
+    ? [h(Btn, { key: 'next', tone: 'primary', size: 'md', 'data-probe': 'flow-next', onClick: () => { if (props.onJump) props.onJump(next.id) } }, next.label)]
     : undefined
 
   return h(Modal, {
@@ -215,11 +215,11 @@ export function FlowModal(props) {
     onClose: props.onClose, footer,
   }, [
     processing
-      ? h('div', { key: 'loading', style: S.hint }, '加载中…')
+      ? h('div', { key: 'loading', style: S.type.hint }, '加载中…')
       : h('div', { key: 'scroll', className: 'dshas-scroll', style: { overflowX: 'auto', overflowY: 'hidden' } },
         h('svg', { key: 'svg', width, height, viewBox: '0 0 ' + width + ' ' + height, style: { display: 'block', maxWidth: 'none' } }, parts)),
     !processing ? detailCard : null,
-    h('div', { key: 'now', style: { ...S.hint, marginTop: 10, color: S.text } }, nextHint),
+    h('div', { key: 'now', style: { ...S.type.hint, marginTop: 10, color: S.text } }, nextHint),
     legend,
   ])
 }

@@ -76,10 +76,18 @@ assetId=as-0007 version=1    固定旧版本
 
 | 工具 | 作用 |
 |---|---|
-| `asset_list` | 按 status / role / tag / query 过滤 |
+| `asset_list` | 按 status / role / tag / query / assetType / **collection** 过滤 |
 | `asset_get` | 版本、来源、被哪些输入引用 |
 | `asset_import` | 外部文件入库（sha256 去重） |
 | `asset_import_many` | 批量导入多个文件：items/paths → 逐项 assetId（逐项成功/失败，一次提交；同 sha 幂等） |
+| `asset_collection` | Collection（组）：list/get/create/update/add_items/remove_items/delete；成员 pin 到 assetId@version |
+
+### Collections（5.41.20）
+
+- workspace 级集合存 `.assetstudio/collections.json`；`asset_collection({action:"create", name:"EP02 · 说话场基准包", items:[{assetId:"as-0039",assetVersion:1,note:"底图"}, "as-0068@v7"]})`
+- 不用猜 approved：比如「EP02 · 当前成片用」「EP02 · 说话场基准包」「EP02 · 作废」各是一个 Collection/status；同一资产可入多组，成员 pin `assetId@version`
+- `asset_collection({action:"get",collection:"col-0001"})` 看成员/warnings；`asset_list({collection:"EP02 · 说话场基准包"})` 只看该组（返回 collectionVersion、collectionVersionOutdated）
+- `asset_collection` 写操作（create/update/add_items/remove_items/delete）自动提交 workspace；`status: active|reference|deprecated` 是集合状态，不改资产
 
 以下管理 action 统一走 `assetstudio_admin({action, params})`（`assetstudio_help({topic:"admin"})` 可看详情）：
 
@@ -99,6 +107,14 @@ assetId=as-0007 version=1    固定旧版本
 - 音频**不能**加入 layer-stack / sprite 任务的输入池（会明确拒绝）；场景任务的输入不走输入池，用 `scene_apply({taskId,ops:[{op:"add_clip",assetId:"as-..."}]})` 把它放进音频轨（pin assetVersion）
 - 面板：资产库 →「音频」筛选 →「导入音频」；详情里有音频预览播放器和时长/采样率/声道事实
 - 资产版本与图片同规则：sha 去重、版本只追加、旧版保留
+
+### 音频管线能力（5.41.4）
+
+- **音频资产**（`asset_import`）和**音频管线能力**（`assets_capability`）是两件事：前者是入池的 wav/mp3 文件；后者是工作区里可发现的脚本/管线清单
+- 音频生产管线用 `assets_capability({action:"register", capability:"...", kind:"audio-pipeline", script:"scripts/audio-pipeline/manifest.json", label:"...", paramsHint:{...}})` 注册；`assets_capability list` 会显示 `[audio-pipeline]`，`paramsHint` 放入口/用法提示
+- `audio-pipeline` 只做工作区发现/说明（例如 manifest 里多个 entrypoints）；**不套 `task_capability` 的 layers 输出契约**，也不发全局能力库（v1 多文件清单只支持工作区注册）
+- 插件不内置音频生成能力；TTS/句级拼装等由智能体自己注册/调用脚本。**audio-op**（5.41.5）是可执行音频算子，由音频任务的 `audio_run` 调用（`--out`/`--params`，输出多音频轮次）；`audio-pipeline` 只做 manifest 发现，两者分开
+- 音频任务的「轮次 + 多音频」见 `asset-studio` skill 的 `references/audio.md`
 
 状态：
 

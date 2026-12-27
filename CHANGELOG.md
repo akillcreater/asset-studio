@@ -1,3 +1,871 @@
+## 5.41.94
+
+**B-114 热修：暂停/拖动后恢复，声床没跟到当前帧（`seekable=[0,0]` → 从 0 重新播）。**
+
+- Chrome 的 `<audio>` 首次加载 `as-0179`（2ch WAV）出现 `duration=Infinity`，首轮播放能走；但播到 19.5s 暂停后 `seekable.length=1 / end=0`，`currentTime=19.5` 无效。再点播放时配音 as-0180 在 19522ms，声床 as-0179 却从 132ms 开始（1.2s 后读取），两条音轨错位——就是“声音花屏/乱”的来源。全量刷新后新 `Audio` 或 `audio.load()` 恢复 `duration=34.125, seekable=[0,34.125]`，同 URL Range 请求返回 206 正常，文件 ffprobe 34.125s 解码无误。
+- `scene-playback.js` 新增 `audioSeekableAt(element, seconds)`：只能对 seekable 范围覆盖的目标做 `currentTime=`；`seekable.end=Infinity` 时 Chrome 实测可直接 seek，视为覆盖，避免暂停恢复做多余 reload。
+- `SceneTaskView` 音频 effect：paused 且目标不可 seek 时（readyState 已有元数据）`el.load()` 重载，挂一次性 `loadedmetadata` → `imageTick` 触发 effect 重试；最多 2 次，成功清除计数，仍失败退回直接 play（不无限 reload）；正在播但偏差>0.25s 也只在 seekable 时 seek。依赖补 `imageTick`。
+- 测试 `scene-playback.test.mjs` 新增 audioSeekableAt 用例 + 接线 guard；UNIT279/112、build29916、gates21。
+
+## 5.41.93
+
+**B-114：导演台预览播放预载、时间驱动时钟与播放诊断。**
+
+- 原因：原播放只对当前帧 `new Image()`，进入新的 clip/sprite/video 段时等到用时才加载，解码未完成时该帧素材被跳过（空白）；`setInterval` 只 frame+1 不能按经过时间追帧，慢时变慢/卡顿且无任何加载信息。
+- 新 `client/src/views/scene-playback.js`：抽出 `collectStageDraws`/`actorStateFrame`（与原绘制逻辑一致）；`playbackLookaheadFrames`（1.25s，min12/max90）与 `collectPlaybackPreload` 从当前帧预载去重 sources；`ensurePlaybackImage` 统一缓存并记 requestedAt/loadedAt/failedAt；`playbackTargetFrame` 按 elapsed 取帧；`createPlaybackMonitor` 记实测fps/跳帧/停顿；`summarizePlayback` 汇总本帧未就绪/失败/缓存/等待。
+- `SceneTaskView` 改 requestAnimationFrame 时间驱动；下一目标帧 sources 有 pending 就等 onload（error 不阻塞），同时主画布绘制前先为未来 1.25s 建立 Image 预载；`playbackMonitor.reset` 随 task/fps 更新。
+- 大窗 `scene-big-diagnostics` 与主舞台 `scene-playback-diagnostics` 常显一行诊断（素材 loaded/total、未就绪/失败 clipId、预载队列、缓存、平均加载 ms、跳帧、等待素材）。
+- 新增 `tests/scene-playback.test.mjs` 7 用例（边界/sprite/VFR/actor mouth、预载窗口、时间帧、monitor、ensureImage、汇总文本、接线 guard）。UNIT278/112、build29882、gates21。
+
+## 5.41.92
+
+**B-36 热修：能力导入弹窗改父 Modal 的兄弟节点（CUA 点击发现）。**
+
+- CUA 实际点开「用导入能力…」后发现能力导入弹窗和 NewTaskDialog 一起消失。原因：`SpriteImportCapabilityDialog` 的第二层 Modal 嵌在父 Modal 的 children 里；DSH Modal 用全局 modalStack 只让 top 的 overlay `display:flex`，父层被设 `display:none` 就把子层也藏了。
+- 修：`NewTaskDialog` return 改为 `[h(Modal, …), h(SpriteImportCapabilityDialog, …)]` 兄弟节点（AssetLibrary 原本就是 siblings）；加 source guard 防回归。5.41.92 已用临时工作区真实点击复测：能力下拉 → 输入 bundle 路径 → params `{"tag":"界面测试"}` → 用能力导入 → 自动选 as-0003 → 创建精灵任务 t-001；详见 PM `reviews/sprite-import-ui-cua-2026-12-20.md`。
+
+## 5.41.91
+
+**B-36：已注册 sprite-import 能力接上面板（能力选择 + 输入 + paramsHint）。**
+
+- 新 `client/src/views/SpriteImportCapabilityDialog.js`：选择已注册 `sprite-import` 能力（name/label/scope/scriptName）→ 填输入目录或文件绝对路径 → 看 paramsHint → 填参数 JSON（可空 `{}`）→ 调 `asset` route `action:'spriteimportcap'` → 展示输出并回选新精灵。
+- `lib/io/routes/assets.js`：`assets` 列表响应新增 `spriteImportCapabilities`（只含 registered/sprite-import 且无 error，带 paramsHint、scriptName）；`asset` 新增 `spriteimportcap` action，校验 params 必须对象，复用 `runSpriteImportCapability` + workspace commit。
+- `NewTaskDialog` 精灵来源区新增「用导入能力… (N)」→ 同弹窗打开共享 dialog；能力列表随打开时 `assets` 列表读取；导入成功自动选新精灵并刷新 spriteAssets。`Panel` 仅传 `session` + `onSpriteCapabilityImported` 回调（文件行数回到 ≤800）。
+- `AssetLibrary` 同步加「能力导入…(N)」入口，复用同一对话框与导入后详情，保留原「导入规范精灵包…」入口。
+- 新 `tests/sprite-import-ui.test.mjs`：route 列表过滤/paramsHint、spriteimportcap 端到端（fake import script → record → asset）、UI 接线。UNIT271/111、build29706、gates21。
+
+## 5.41.90
+
+**B-113 P1a：`assetstudio_surface` — 智能体显式给自己装配工具面（按能力包）。**
+
+- 新增第 59 个入口 `assetstudio_surface`：`action: status/set/add/remove/reset` + `bundles`（task / assets / scene / sprite / audio / layer / flow）。`core` 13 个永远保留（含 surface / help / admin / 工作区+任务主线读取 / confirm-export-deliver）。
+- runtime 用 DSH per-agent `agent.ctx.tools.restrict({ deny })`：只影响调用它的 agent；换 mask 先建新再 dispose 旧；reset 恢复 full；`ctx.effect` 在插件卸载清理；`agent/disposed` 清理。默认 full 59；`set []` 仅 core；选满等价 full；从 full `remove` 进 custom。
+- `index.js` 注入 surface 工具 + runtime 清理；`lib/tools/surface.js` 新模块，`docs/TOOL-SURFACE.md` 说明；`assetstudio_help` / `skills/asset-studio/SKILL.md` 的 59/56 口径更新。
+- 单测 `tests/tool-surface-assembly.test.mjs`（59 工具无缺漏、状态机、prefix=dev_、dispose 幂等、工具 execute）+ 工具面来源守卫 58→59。UNIT268/110、gates21（tool-smoke 59）。
+
+## 5.41.89
+
+**B-113 P0：工具面事实对齐 + 唯一推荐主线。**
+
+- `assetstudio_help` overview / `skills/asset-studio/SKILL.md` 入口明确：当前实际注册 **58 个顶层入口**（含 admin/help，日常 56；raw defs 75 经 `buildToolSurface` 折叠 19 个管理工具），不是 73 个。不要逐个试。
+- 统一主线：任务 `task_status → task_get(card) → 必要时 task_context`；导演台 `task_status → scene_get(overview) → 一次 scene_apply(ops[]) → scene_review → task_confirm`。`task_list` 仅找任务，`task_audit`/`scene_status`/`*_review`/probe 按需；schema 用 `assetstudio_help({topic})`；没用到 layer/sprite/audio/flow 不加载对应 reference。
+- 不删工具、不改名字/数量；新增 `tests/tool-surface-guidance.test.mjs`（docs 工具数固定 58 + 主线文案 guard），更新 tool-surface 旧 overview 断言。UNIT264/109、gates21。
+- 动态 per-agent 工具面只做评估记录（DSH 有 `agent.ctx.tools.restrict({deny})` 能力，后续 P1 验证 session→task 映射与切换语义）；本轮不做隐藏。
+
+## 5.41.88
+
+**B-110 P3：资产型素材的 clip 多选创建 / 发版 + 依赖详情 UI。**
+
+- `SceneMaterialLibrary` 新增「从场景 clip 建素材」按钮（`data-probe:'scene-material-create-from-clips'`），复用 `SceneMaterialCreateDialog` 的 `assetMode`：只列当前场景 visual/audio clips，`asset.status==='approved'` 才可勾选，否则 disabled 并标注原因；提交 `clipIds`，创建后落 draft 并自动切到「待确认」。
+- 详情进入「发新版本」时按 `detail.kind` 自动走 clip 模式（`assetMode:true`、clips 列表）；按钮文案切为「发新版本（选当前场景 clip）」。代码素材仍走 codeLayers 模式不变。
+- 素材详情显示「依赖资产：assetId@vN · 名称 · 可用/缺失/已弃用/未确认/版本缺失」，数据来自 `materialDetail.assetDependencies`（独立当前版本 requirements.assets）；`getSceneMaterial` 返回每个依赖的 state。
+- `SceneTaskView.materialLibraryProps` 传 `clips: allClips`；`onInserted` 兼容 `insertedClipIds`/`materialKind:'asset'`，插入后切回 clips tab 并报 clip 数（修复之前只认 insertedLayerIds 的回调）。
+- 新 `tests/scene-material-ui.test.mjs` + dependency 断言。UNIT263/108、gates21。
+
+## 5.41.87
+
+**B-112 字体资产完整管理 UI。**
+
+- 资产库类型筛选新增「字体」（`assetType:'font'`）；主 toolbar 新增「导入字体」入口 → `ResourcePicker kind='font'`，目录/拖拽/路径仅收 `.ttf` / `.otf`（只调 `asset_import`，默认草稿、sha 去重）。`op=ls&kind=font` 与 `/upload`（font MIME，≤32MB）同步支持。
+- 字体资产专用列表卡：48px `FontGlyphPreview` 用真实 FontFace 显示 `Aa`；事实行显示「字体 · TTF/OTF · sha」。字体不再走图片缩略图，也不再提供「加入输入池」（它是 code layer 资源，不是 clip）。
+- 字体详情：新增真实字体字样预览（`asset-font-preview`，示例「字月 Aa · 123」）；摘要/版本行用 `fontFactsText`（TTF/OTF + sha）替代 w×h；追加版本 picker 用 kind=font；资产确认/弃用/恢复/版本生命周期沿用既有。
+- `asset get` 对字体资产新增 `fontUsage`（`lib/domain/font-usage.js` 扫 scene codeLayers 源文件 `asset:as-…@vN`）：详情显示「字体引用」列表（taskId / layerId / asset version / taskTitle，可点开任务）或空态。
+- 新 `FontGlyphPreview.js` 复用 scene-fonts.js 的 FontFace loader；新 `tests/font-asset-ui.test.mjs` + `findFontAssetUsage` 断言；架构登记 FontGlyphPreview、font-usage。UNIT262/107、gates21。
+
+## 5.41.86
+
+**B-110 P2b：资产型素材的 motion 脚本快照与引入还原。**
+
+- `scene_material create/new_version({clipIds})` 不再拒绝带 motion 的视觉 clip：`snapshotAssetFromTask` 读取源 clip 的 motion 文件、校验可执行/大小，并把 `item.motion={ code, params }` 存入素材版本；`get` 可读到 motion code（`includeCode:false` 不吐 code 的现有规则仍保留）。
+- `insert` asset 素材时对对应 visual item 在 `add_clip` op 上带 `motion:{code,params}`；`applyOp add_clip` 在同一个 scene apply 中调用 `setClipMotion`，在目标 task 写新的 motion 文件（不共享源 task 的文件），失败则不落盘。insertedClipIds 不变。
+- asset material warnings 新增 `material-motion-modified`：当前 clip 的 motion sha 与素材快照的 motion code sha 不一致（包括被移除后为空）时给出 warning；无 motion 的老素材不误报。
+- `tests/scene-material-v1.test.mjs` 补 source set_clip_motion → item.motion → target file/code/params → 改动效后 warning。UNIT261/106、gates21；P2b 完成后 B-110 还余 P3 UI。
+
+## 5.41.85
+
+**B-110 P2a：资产型素材实例的常驻 warnings + 资产依赖条件检查。**
+
+- `computeMaterialWarnings` 在原有 codeLayers 实例之外，按 `clips/audioClips[].material.instanceId` 聚合 asset 素材实例：共用 material 库/版本缺失、deprecated、版本未确认、画布不符、实例缺项/未知项、越界检查；超界 target/details 用 `clipIds`，原 code 的 `layerIds` 形状不变。
+- 新增 asset 实例漂移 `material-asset-instance-modified`：clip 的 assetId@version 与素材快照不符时 warn（不改场景）。
+- 新增对 `version.requirements.assets` 的依赖检查：`material-dependency-missing`、`material-dependency-deprecated`、`material-dependency-not-approved`、`material-dependency-version-missing`；只读、不写 digest/warnings 仍不阻断确认。
+- `tests/scene-material-v1.test.mjs` 扩断言（无警告→缩时长出现 material-out-of-range + clipIds；素材/资产下架后 material-deprecated + 2× dependency-deprecated）。v0 warnings 测试与 UNIT261/106、gates21 全部保持通过。motion 快照 / P2b / P3 UI 仍待做。
+
+## 5.41.84
+
+**B-111 字体预览补漏：字体资产走 op=image 时返回 font/ttf / font/otf。**
+
+- `lib/io/routes.js` 的 MIME 表增加 `ttf: font/ttf`、`otf: font/otf`；浏览器 `FontFace` 通过 `api.image(...)` 拉字体时不再以 `application/octet-stream` + nosniff 被拦，TTF/OTF 正常进入预览渲染。
+- `asset_list` 的 `assetType` 可选值补 `font`（与 `asset_import` 的 `assetType:"font"` 一致）。
+- `tests/scene-code-font-asset.test.mjs` 加 `mimeOf` 断言；复用 5.41.83 的字体资产/双端渲染实现，无契约变化。
+
+## 5.41.83
+
+**B-111 code layer 自定义字体：TTF/OTF 字体资产 + `asset:as-...@vN` text op。**
+
+- `asset_import` / `asset_import_many` 支持 `.ttf` / `.otf`：导入为 `assetType:"font"`（校验 SFNT 文件头），角色默认 font；`asset_update` 等原资产生命周期不变，sha 去重/追加版本照常。
+- `validateSceneCodeOps` 的 text op `font` 新增 `asset:as-0001@v1` 字体资产引用（必须带版本号）；仍支持 `sans-serif | serif | monospace`。写入/更新 code layer 时逐帧校验字体资产存在、确实是 font、版本存在且未 deprecated。
+- `sceneRenderPlan` 派生 `fontFiles`（引用→工作区字体文件绝对路径），Pillow `draw_code_ops/font_for` 用该映射以 `ImageFont.truetype` 渲染；未提供映射就明确失败，不默默用默认字体。
+- `sceneTaskView.fontAssets` 给浏览器预览全部 font 资产版本；新 `client/src/views/scene-fonts.js` 用 `FontFace` 加载并通过 `sceneFontFamily` 把 `asset:...` 映射到 Canvas 字体族，加载后重绘。预览与导出共用同一 TTF/OTF 文件。
+- `scene-cookbook.md`（docs + skills）和 scene 工具说明更新：先 `asset_import` 字体，再 `font:"asset:as-0001@v1"`；逐字 opacity/位移仍按一个 text op 计，不爆 2000 op。
+- 新 `tests/scene-code-font-asset.test.mjs`（导入/坏文件/写入校验/sceneRenderPlan.fontFiles/Pillow font_for 实渲染）；build29431、UNIT261/106、gates21、CI11、prepack。CUA 5.41.83 重载启用后资产工作台 tab 可打开并回到任务列表；UI 字体预览未用真实字体资产业务样本手测。
+
+## 5.41.82
+
+**B-110 导演台素材库 v1 P1：资产型素材骨架 + 引用保护。**
+
+- `scene_material create/new_version` 新增 `clipIds`（与 `layerIds` 二选一）：从同画布场景的 visual / audio clip 快照生成 `kind:"asset"` 素材，`assetId@version` 必须 approved 且版本存在。v0 纯代码素材不用改，缺失 `kind` 的老版本按 code 读。
+- asset item 保存 track / sourceClipId / assetId@version / 相对 startFrame / durationFrames / inFrame 与 clip 的 transform、opacity、visible、locked、speed、loop、gainDb、sourceInMs；拒绝 motion clip（留 P2）。`requirements.assets` 记录依赖清单。
+- `scene_material insert` 对 asset 素材走 `add_clip`，生成新 clipId + 平移 atFrame，原 clip 字段还原，并在 clip 上记录 material provenance；场景时长仍不自动变，越界只给 overflowFrames。
+- 新 `scene-material-asset-refs.js` 反查未下架素材引用：`asset_update status=deprecated` 与 `asset_archive` 拒绝，错误列出引用素材；素材下架后放行。`nextInstanceId` 跨 codeLayers/clips/audioClips 取号。
+- 工具 description/schema、route create/new-version、docs/TOOLS.md、素材卡文案同步。新 `tests/scene-material-v1.test.mjs`。UNIT260/105、build29392、gates21。
+
+## 5.41.81
+
+**导演台 clipbar 文字垂直居中。**
+
+- `dshas-scene-clipbar` 的内联样式由 `display:block` 改为 `display:flex + alignItems:center + justifyContent:flex-start`；`#06 · 170 帧` / `♪ #01 · 795 帧` 在 bar 内垂直居中且保持左对齐，选中/音频条同样生效。
+- 现有 timeline guard 增加对齐断言；build29392、UNIT259/104、gates21、CI11、prepack；CUA 重载 5.41.81 在 t-023 实看 `#07 · 129 帧` 等 bar 文字垂直居中、仍左对齐。
+
+## 5.41.80
+
+**导演台时间轴文本对齐：编号同清单、长名省略号+tooltip、bar 去重复。**
+
+- 新增共用 `clipRowNo(index)`（`#01`…），时间轴左列与下方片段清单统一两位编号，音频都显示 `♪ #01`；不再出现 `#6` 单字符编号。
+- 时间轴左列只保留「#编号 + 名称」，名称 `minWidth:0` + `textOverflow:ellipsis`；按钮 `title` 为完整 `#编号 · 名称 · N 帧 · clipId · assetId@v版本`，悬停可看被省略的全名。
+- `dshas-scene-clipbar` 内不再重复 clip 名，只显示 `#06 · 170 帧`（音频 `♪ #01 · 795 帧`）；bar `title` 保留名称和含两端的帧范围。`clipRowNo` 同时被 `SceneContentTabs` 复用。
+- 新 guard + UNIT259/104、build29392、gates21、CI11、prepack；CUA 重载 5.41.80 在 t-023 确认：左列 `#07` / `♪ #01` 与清单一致，长名 UIA helpText 为完整名+帧数+clipId；bar 文案变为 `#07 · 129 帧` 等，不再重复长 clip 名。
+
+## 5.41.79
+
+**导演台时间轴视口：8 条上限 + 区内滚动 + sticky 刻度尺。**
+
+- 时间轴容器加 `.dshas-scene-timeline`：`max-height:288px`（16px 刻度尺 + 4px gap + 8×30px 行 + 7×4px 行距），`overflow-y:auto` + `overscroll-behavior:contain`，超出 8 条只滚动时间轴，不带动整页。
+- 刻度尺加 `.dshas-scene-timeline-ruler`：`position:sticky;top:0;z-index:5`，以 `S.bg` 背景遮住滚动内容；8px 细滚动条。
+- 选中 clip 变化时用 `data-probe="scene-clip-*"` 找行并 `scrollIntoView({block:'nearest', inline:'nearest'})`；不重排，不改选择/时间轴语义。
+- 新 guard；build29385、UNIT257/104、gates21、CI11、prepack。CUA 5.41.79 在 t-023（7 视觉 + 2 音频）：初次可见 8 行（7 视觉 + 音频 #01），滚动后可看到 #02 音频且刻度尺 sticky；从下方清单选被折叠的音频 #02 时，时间轴自动滚到它并高亮，刻度尺仍固定。
+
+## 5.41.78
+
+**导演台片段清单：4 行上限 + 选中项必留 + 展开/收起。**
+
+- `SceneContentTabs` 的 `ClipList` 增加 `clipListWindow`：默认最多显示 4 条（视觉、音频各自计数）；选中的 clip 若在前 4 之外，会置顶并带「当前」，剩下 3 条取原顺序，编号/总数不变。
+- 溢出时显示 `DisclosureButton`：`还有 N 条 · 展开全部（共 M 条）`；展开后显示全部并切为 `收起 · 共 M 条`；未溢出时不出现入口。使用局部 state，不动时间轴或选择状态。
+- `tests/scene-clip-range.test.mjs` 增加 `clipListWindow` 纯函数用例与折叠摘要 guard；build29359、UNIT256/104、gates21、CI11、prepack；CUA 5.41.78 在 t-023（7 视觉 clip）实见 4 行 + `还有 3 条 · 展开全部（共 7 条）`，点时间轴隐藏的 #03 后置顶带「当前」、仍是 4 行；展开 7 条后按钮变 `收起 · 共 7 条`，收起后保持 #03 置顶。
+
+## 5.41.77
+
+**片段清单交互范围修正：整行是一个按钮。**
+
+- 把 clip 行的 `#编号 + 名称 + 范围条 + 帧/时长` 全部收进同一个全宽 Btn（`width:100%`、`height:auto`、`minHeight:30`、`justifyContent:space-between`）；hover / selected 浅底、focus 框整行覆盖，右侧范围区也可点击选中。
+- 内部 range/txt 由 `div` 改 `span`，保证嵌套在 button 内合法；空白、范围条和 title 语义不变。
+- `tests/scene-clip-range.test.mjs` 增加单按钮断言；build29332、UNIT254/104、gates21、CI11、prepack；CUA reload 5.41.77 后 hover 右侧范围文字时浅底铺满整行；点该区域后选中 #03、播放头跳到第 120 帧并打开 clip-4 inspector。
+
+## 5.41.76
+
+**片段清单标识修正：以 #编号 为主，clip-4 收进 title。**
+
+- `SceneContentTabs` 的 clip 行把内部 `clipId`（clip-4）从可见主行移走，只保留在 range title 中做调试；可见主标识改为 `#03` 编号：`type.code`、keepAccent、weightMedium，视觉/音频都用 `#` 编号（音频前缀 `♪`），后接 clip 名。
+- 右侧范围块只留 `120–299 帧` / `180 帧 · 7.5 秒`，不再用 clip-4 做标签，避免用户误以为它是编号或识别不出。
+- 更新 `tests/scene-clip-range.test.mjs` 断言；build29332、UNIT254/104、gates21、CI11、prepack；CUA reload 5.41.76 打开 t-019 实看 `#03/#02/#01` 与 `♪ #01/#02` 为主编号，`clip-4` 只在 title。
+
+## 5.41.75
+
+**导演台片段清单：把 clip 占用范围画出来。**
+
+- `SceneContentTabs` 每个 clip 行新增统一 0–总帧数基线的 64×6 迷你范围条：clip-2 覆盖前 40%，clip-4 覆盖后 60%，clip-1 全长 100%；条 aria-hidden，颜色 keepAccent/line2，选中态保持。
+- 右侧文字拆成：`120–299 帧`（主） / `180 帧 · 7.5 秒`（次） / 独立 `clip-4` code 标签；顶部写「占用范围 · 共 300 帧」；title 完整说明含两端/共 N 帧/场景总帧数。
+- 新增 `clipRangeInfo`（帧→百分比/秒换算，钳制到 0–100%）；`SceneTaskView` 传入 fps 与 durationFrames；新 `tests/scene-clip-range.test.mjs` 覆盖 120/180/300→40%/60%/7.5s 与 guard。build29329、UNIT254/104、gates21。
+
+## 5.41.74
+
+**导演台播放条与播放头视觉统一。**
+
+- 主播放条与大窗播放条共用 `.dshas-scene-scrub`：4px 轨道（`keepAccent` 交互强调色进度 / line3 剩余）、12px 强调色 thumb + onAccent 2px 描边、24px 命中区、focus-visible 外环；去掉原生黑轨/大黑点和 `accentColor` 依赖。
+- 播放头从每行内 1px 的 `S.accent` 线改为一根覆盖整个轨道区的 overlay：2px `keepAccent` + 1px onAccent 外晕 + 顶部三角 tip，避免在深色视频条上融色、在行间断开；使用交互强调色而不是主按钮填色（宿主主题主按钮可能是深色）。
+- 影不影响交互：滑杆仍是原 `Range`，拖动/键盘/aria-label/大窗同步不变；只改视觉层。新 `tests/scene-timeline-playhead.test.mjs` guard；build29267、UNIT252/103、gates21。
+
+## 5.41.73
+
+**B-109 收尾：FlowBoard 迁完，全仓旧 variant 调用 / S.hint 清零。**
+
+- FlowBoard：刷新 / 查看流程表 / 返回流程列表 / 节点任务链接 → quiet sm；Modal 关闭按钮 → tone icon；流程名 / 节点标题 → bodyStrong，节点列表 / 依赖边标题 → sectionTitle，flow id / task id / edge id → code，状态 / 计数 → hint。
+- 删光 FlowBoard 的 25 处 S.hint 与裸字体；新 B-109 收尾 guard 扫全 `client/src`，确认旧 variant 调用 0、S.hint 0；`controls.js` 保留 variant 兼容解析，但默认的 Modal 关闭已改用 tone icon。
+- build29190、UNIT250/102、gates21。
+
+## 5.41.72
+
+**B-109 小件与灯箱批：Lightbox、TaskCard、TextViewer 等 12 文件。**
+
+- Lightbox 上一帧 / 下一帧 / 背景选项→quiet sm，背景项保留 selected；导航文字→body。
+- TaskCard 整行打开区→quiet md（保持 `.dshas-task-open`，B-101 测试改为按 class 查找并断言 quiet md）。
+- TextViewer 复制内容→primary md，格式化切换→quiet sm，关闭→quiet md，pre→code；ShareInputDialog 加入→quiet sm、任务名→bodyStrong；ReferenceHistory 对比当前→quiet sm、标题→bodyStrong、sha→code。
+- DeriveDialog 生成（清理）→primary md，提示词/种子 label，textarea→body；EnvModal 重新检测→primary md，分组标题→bodyStrong、详情→code；FlowModal 下一步→primary md、详情标题/行→bodyStrong/body（SVG 文本坐标字号保留）；Panel 编辑器保存→primary md，编辑器选项 body/bodyStrong、字段→label。
+- 补漏：HistoryCardHeader / ProjectBoard / StackView 的 S.hint 全清并补 type roles；全仓 S.hint 只剩 FlowBoard 25 处。
+- 新 guard；build29190、UNIT249/102、gates21。
+
+## 5.41.71
+
+**B-109 共享弹窗续：HandoffDialog / NewTaskDialog / PositionModal 迁移。**
+
+- HandoffDialog：取消→quiet md，打开新会话并发送→primary md，两条快捷写法→quiet sm；摘要标题→bodyStrong，字段标签→label。
+- NewTaskDialog：精灵资产项→quiet sm + selected（`.dshas-newtask-sprite` CSS 变量保留边框/选中底色），导入规范精灵包 / 选图→quiet sm，创建→primary md；字段 label，说明 hint，精灵名 body，选中态保留。
+- PositionModal：保存位置→primary md，居中 / 整组居中 / 重置到左上→quiet sm；字段标签→label，图层键→code。
+- 三文件旧 `variant` / `S.hint` / 裸字体属性清零；`tests/ui-rollout-b109.test.mjs` 添加 guard；build29188、UNIT248/102、gates21。
+
+## 5.41.70
+
+**B-109 收尾：交付相关三弹窗 DeliverModal / PublishDialog / CanvasDialog。**
+
+- DeliverModal：复制交付说明→quiet md，打开目录→primary md，文件行打开→quiet sm；section 标题→sectionTitle，任务标题→cardTitle，已交付 badge→label，行文字→body，文件路径 / sha / digest→code。
+- PublishDialog：导出→primary md，打开文件夹 / 复制发布说明→quiet sm；字段标签→label，勾选行→body。
+- CanvasDialog：比例预设→quiet sm，应用→primary md；字段标签→label。
+- 三文件旧 `variant` / `S.hint` / 裸字体属性清零；tests/ui-rollout-b109 加 guard；build29177、UNIT247/102、gates21。
+
+## 5.41.69
+
+**B-109 收尾：共享 ResourcePicker 资源选择器的旧 variant 与文字角色。**
+
+- `ResourcePicker` 旧 variant 全清：候选项 tile 从 `variant:'bare'` → quiet sm + selected（`.dshas-resource-pickcell` CSS 变量恢复卡片边框/底色/选中态）；「加入待添加」「看这个目录」「交给智能体」「加入层栈」「选目录…」→ quiet sm；确认添加 → primary md。
+- `S.hint`→`S.type.hint`；drop zone 文案→body；tile 名保留继承色；待添加标题→bodyStrong、chips→label；去裸 fontSize/fontWeight。
+- `tests/ui-rollout-b109.test.mjs` 加 ResourcePicker guard；build29173、UNIT246/102、gates21。
+
+## 5.41.68
+
+**B-109 导演台第二批：子组件的控件角色、按钮与文字层级。**
+
+- `SceneContentTabs`：场景内容「片段 / 代码层 / 演员 / 分组」从 `Btn selected` → `TabStrip`；折叠头 → `DisclosureButton`；clip 行选择保留 Btn selected（quiet sm）。
+- `SceneMaterialLibrary`：「待确认 / 可用 / 已下架」→ `TabStrip`；素材群组多选 → `Checkbox`；群组管理折叠 → `DisclosureButton`；`SceneMaterialCreateDialog` 的群组多选也 → `Checkbox`，取消→quiet md，存为草稿→primary md。
+- `SceneClipInspector` 应用 clip 改动→primary md，删除/上移/下移→quiet sm；`SceneCodeLayers` 查看源码 / 跳到帧 / 选为素材 / 清空选择→quiet sm，存为素材草稿→primary md；`SceneActorPanel` 事件→quiet sm；`SceneSettingsForm` 恢复→quiet sm，应用设置→quiet md；`SceneMaterialLibrary` 的详情 / 返回 / 新版本 / 下架 / 群组维护 / 刷新 / 打开 → quiet sm，保存元数据 / 确认 / 引入→primary md。
+- 全部 7 个子组件的 `variant:` / `S.hint` 清零；标题→bodyStrong/cardTitle，字段标签→label，状态 badge→label，id/sha→code。`tests/ui-rollout-b109.test.mjs` 加子组件 guard；build29152、UNIT245/102、gates21。
+
+## 5.41.67
+
+**B-109 导演台主视图：SceneTaskView 的按钮、时间轴填充与文字角色。**
+
+- `SceneTaskView` 旧 variant 全清：空帧跳转 / 播放 / 上一帧 / 下一帧 / 大窗预览 / 加进场景 → quiet sm；大窗播放 → primary md；确认这版 → primary md（confirmed 后 quiet）；导出 MP4 + WAV / 交付 → quiet md。
+- 时间轴 clip 的 label 与 bar 仍 selected；`Btn` 的 safeStyle 会丢弃 inline background/color，条填充改用 `.dshas-scene-clipbar` 的 `--scene-clip-bg/--scene-clip-fg`（状态色来自 S token），恢复原有 accent/keepSoft 视觉；音频条浅底文字改用 `S.text`，避免白字低对比。
+- `S.hint`→`S.type.hint`；statusBadge→label；大窗/空场标题→bodyStrong；空场/无选中提示→body；刻度→hint；拖动读数→code。
+- `tests/ui-rollout-b109.test.mjs` 增导演台主视图 guard；build29153、UNIT244/102、gates21。
+
+## 5.41.66
+
+**B-109 精灵任务补漏：SpritePlayer 预览器的 4 个旧 variant 与 hint。**
+
+- 检查精灵相关全部视图时发现 `SpritePlayer.js` 仍有 4 个旧 `variant:'mini'` 与 S.hint。已迁：播放 / 上一帧 / 下一帧 / 帧号选帧 → quiet sm，帧号保留 selected；S.hint→S.type.hint，sha→type.code。行为不变。
+- `tests/ui-rollout-b109.test.mjs` 增 SpritePlayer guard；build29136、UNIT243/102、gates21。至此精灵任务相关 UI 的旧 variant / S.hint 全部清零（导演台仍未动，B-109 active）。
+
+## 5.41.65
+
+**B-109 精灵任务：帧条、历史回看、编辑器动作与文字角色迁移。**
+
+- `SpriteTaskView` 旧 `variant` 全清：帧缩略图 / 历史版本项 / 洋葱皮 → quiet sm + selected；播放 / 上一帧 / 下一帧 / 定位 / 返回当前 / 编辑器动作 → quiet sm；保存为新版本 modified 时 size md、否则 sm（均 quiet）；确认这版 → primary md（confirmed 后 quiet），导出 / 交付 → quiet md；历史恢复「用这一版生成新版本」保留 primary md。
+- `S.hint`→`S.type.hint` 全量；空态标题 → pageTitle；帧条 / 当前帧 / 这一帧的版本 / 外部编辑这一帧 / 对比 pane 标题 → bodyStrong；状态 badge → type.label，sha / digest → type.code；去除裸 fontSize / fontWeight / fontFamily。
+- `tests/ui-rollout-b109.test.mjs` 增精灵任务 guard；build29136、UNIT242/102、gates21。未动导演台 / SpritePlayer；B-109 active。
+
+## 5.41.64
+
+**B-109 音频任务：轮次卡片、操作按钮与上下文弹窗迁移。**
+
+- `AudioTaskView` 旧 `variant` 全清：能力详情 / 查看上下文 → quiet sm；确认这版 → primary md（confirmed 后 quiet，保持 disabled）；导出音频 / 交付 → quiet md；round 上下文弹窗关闭 → primary md。
+- 轮次的展开 / 收起从 Btn mini → `DisclosureButton`（aria-expanded + caret）。
+- `S.hint`→`S.type.hint` 全量；轮次标题 → bodyStrong + fontCode；音频名 / 空态标题 → bodyStrong；上下文标题 → cardTitle；弹窗内参考音频 / 音频说明 / 能力与参数 → sectionTitle；编号/sha/路径 → type.code；pre 块 → type.code + 16px 行高。
+- `tests/ui-rollout-b109.test.mjs` 增音频任务 guard；build29134、UNIT241/102、gates21。未动精灵任务 / 导演台；B-109 active。
+
+## 5.41.63
+
+**B-109 资产库第二段：资产详情弹窗的角色与动作迁移。**
+
+- `AssetDetail` 旧 `variant` 全清：确认资产 / 弃用资产 / 恢复为草稿 / 复制引用 → quiet md；保存 → primary md；精灵「用这个精灵新建任务…」→ primary md；导出能力 / 追加版本 → quiet sm；弃用确认取消 → quiet md，确认弃用 → primary md。
+- 文本角色：资产 ID → pageTitle + fontCode，section 标题 → sectionTitle，字段标签 → label，别名 → body，说明/版本信息 → type.hint，StatusBadge → type.label；弃用确认正文→body；消息→body。
+- 输入池引用的「打开任务」整行从 `Btn variant:'bare'` → `EntryLink`（箭头 link + chevron，aria-label 保留），不再用普通动作冒充入口。
+- `tests/ui-rollout-b109.test.mjs` 增 AssetDetail guard；build29135、UNIT240/102、gates21。B-109 active；资产详情是资产库第二批。
+
+## 5.41.62
+
+**B-109 资产库第一段：筛选角色 + 动作按钮 + 行文字层级。**
+
+- `AssetLibrary` 状态筛选：`Btn variant:mini selected` → `TabStrip`（`aria-label=资产状态`，全部/草稿/已确认含计数，保留 `asset-status-*` probe）。
+- 资产类型筛选：`Btn selected` ×5 → `RadioGroup`（`ariaLabel=资产类型`，全部类型/图片/精灵/音频/视频，值集合不变，`asset-type-*` probe）；未使用/未命名 → `Checkbox` 受控 `checked/onChange`（`asset-unused`/`asset-unnamed`）。
+- 刷新 / 回收站 / 导入资产 / 导入音频 / 导入精灵 / 查看 / 恢复为草稿 / 加入输入池 → quiet sm；`S.hint`→`S.type.hint`，回收站标题→bodyStrong，名称行→type.body + type.code；`variant` 全清。
+- `tests/ui-rollout-b109.test.mjs` 增资产库筛选角色 guard；build29137、UNIT239/102、gates21。未动资产详情、音频/精灵/导演台；B-109 active。
+
+## 5.41.61
+
+**B-109 补漏：异步任务块 + 队列/批量计划弹窗的按钮与层级。**
+
+- 用户截图指出「异步任务（0）」未对应新规范。异步任务头部（TaskJobs）仍是 `variant:'mini'` 按钮 + 旧 fontSm heading；现在 title→sectionTitle，队列面板 / 批量计划…→quiet sm，任务 ID type.code，hint→type.hint，未知 kind fallback→「作业」。
+- JobQueue 的取消 / 重试→quiet sm，id/task 标识→type.code，hint→type.hint；TaskBatchDialog：关闭/生成计划→quiet md，加入队列→primary md，全选/清空→quiet sm，标题/文案→bodyStrong/hint；旧 variant 全清。
+- `tests/ui-rollout-b109.test.mjs` 增异步任务 guard（TaskJobs / JobQueue / TaskBatchDialog 无旧 variant / S.hint）；build29136、UNIT238/102、gates21、CI11、prepack。
+- 无 API/数据改动；资产库 / 音频 / 精灵 / 导演台仍未迁，B-109 active。
+
+## 5.41.60
+
+**B-109 补漏：工作区能力块 —— DisclosureButton + 中文能力说明。**
+
+- 用户截图指出「工作区能力（11）」未按新规范迁移。它的标题原先是手搓 `<div role=button tabIndex=0>` + 手写 Icon，行说明仍有 `layer` 英文类型。
+- header 改 `DisclosureButton`（真实 button、aria-expanded、caret，data-probe caps-toggle 保留）；标题 → `S.type.sectionTitle`，数量 → type.hint。
+- 行名 → `S.type.code`，描述 → `type.hint`；输入类型 layer→「图层」、image→「图片」（未知值 fallback）。内置/注册中文保持。
+- `tests/ui-rollout-b109.test.mjs` 补 caps guard；build29135、UNIT237/102、gates21。
+- 无数据/API 改变；资产库、音频、精灵、导演台等其余画面仍未迁。B-109 active。
+
+## 5.41.59
+
+**B-109 去重：轮次收起只留头部入口。**
+
+- 用户指出 ReviewView 底部「收起」与右上轮次标题的「收起」语义重复。普通展开态它确实能收起；但在对比态 TaskDetail 给左右 ReviewView 的 `onClose` 是空函数，会变成真正无效按钮。
+- 删除 ReviewView 的底部 `props.onClose` 关闭按钮和 TaskDetail 三处 ReviewView `onClose` 传参（含两个 compare no-op）；轮次只由头部的展开/收起切换。
+- `HistoryCardHeader` 的展开/收起从 `span + Icon` 改 `DisclosureButton`（aria-expanded + caret，`history-toggle-<resultId>` probe）；整行仍可点击，按钮事件 stopPropagation 防双触发。
+- `tests/ui-rollout-b109.test.mjs` 增「收起入口唯一」guard（ReviewView 无 onClose/key close；HistoryCardHeader 用 DisclosureButton；TaskDetail 无 `onClose: () => {}`）。build29154、UNIT236/102、gates21。
+
+## 5.41.58
+
+**B-109：评审 / 导出 / 交付子面板的操作按钮迁移。**
+
+- `ReviewView`：眼睛按钮 → tone icon md + selected（用 Btn 的 `aria-pressed`，去掉手写 `S.eye`）；编辑/再生成/回退/更新/移出/提交全部/显示全部/隐藏全部 → quiet sm；保留 → quiet sm + selected（原 `keepOn`）；原始确认 → primary md / 其余 quiet sm；关闭 → quiet md；旧 `S.hint` → `S.type.hint`，图层栈标题 → `bodyStrong` + truncation。
+- `PreviewToolbar`：图层栈按钮从 `Btn variant:'ghost'` 改为 `DisclosureButton`（open → aria-expanded，自动 caret），保留 `S.stackBtn` 浮层观感。
+- `ExportSection`：导出按钮改用 tone primary/quiet + size md/sm（按 primaryAction），不再手拼 `S.btn/S.btnPrimary`；`S.hint` → type.hint；空态旧「拆层」→「产出」。
+- `DeliverSection`：交付按钮按 delivered/primaryAction 选 primary md 或 quiet sm；发布/复制交付说明/详情/文件夹 → quiet sm；`S.hint`→type.hint。`ExportDirControl` / `ExportHistoryPanel` 的导出目录按钮 → quiet sm，主确认 → primary md，hint→type.hint。
+- `tests/ui-rollout-b109.test.mjs` 新增评审/导出/交付 guard；build29150、UNIT235/102、gates21。
+- 未动：DeliverModal / PublishDialog 等次级弹窗、资产库、音频、精灵、导演台；B-109 active。
+
+## 5.41.57
+
+**B-109 下一小批：产出区层栈工具条 / 行操作的控件角色与层级。**
+
+- `StackToolbar`：「查看」过滤按钮组（旧 `Btn mini selected`）→ `TabStrip`（全部 / 派生 / 拆层，aria tablist/tab）；检查 / 摆放… / 更多 / 菜单项 → quiet sm；标题 → `S.type.bodyStrong`，说明 → `S.type.hint`，菜单 → `S.surface.floating`。
+- `TaskStackSection`：旧 `variant:'primary'` 合并选中 → tone primary md；标题 `层栈 · keeps` → `层栈 · 保留`；`S.hint` → `S.type.hint`。
+- `LayerStackRows`：入库 / 定位 / 更多 / 引用 / 移出 → quiet sm；`S.hint` → `S.type.hint`（行选中仍由 checkbox，行本身不变）。
+- `tests/ui-rollout-b109.test.mjs` 增层栈区 guard（无旧 variant、TabStrip、不再 selected filter）；build29140、UNIT234/102、gates21。
+- 未动：ReviewView、导出/交付子面板、资产库、音频、精灵、导演台；B-109 active。
+
+## 5.41.56
+
+**B-109 修正：产出阶段与自定义阶段也走共享 StageSection。**
+
+- 用户截图指出「产出」和「输入 / 确认 / 导出 / 交付」不在同一视觉级：`TaskDetail` 的 `layers` 分支仍调用旧 `stageRow`（旧 13/500 muted、无展开控件）；自定义阶段也还有旧 `stageRow`。
+- `layers` 改用 `StageSection`：与其它阶段同级（sectionTitle 15/600），**默认展开**保留首屏直接看产出的体验；支持收起/重开；summary 显示「N 轮 · 保留 N 层」/「还没有产出」。
+- 自定义非内置阶段改 `collapsibleStage`（同一 StageSection，默认关闭）；TaskDetail 不再调用旧 stageRow。
+- `tests/ui-rollout-b109.test.mjs` 补 layersOpen/custom stage 断言；无功能/API 字段变化。
+
+## 5.41.55
+
+**B-109 第一批：清掉 UI 规范旧口径；共享 TaskHeader / StageSection + TaskDetail / InputPool 试点迁移。**
+
+- 文档纠偏：`DESIGN.md` 去掉 `default/mini/ghost` 旧按钮类型与 `fontTitle16`，改说 tone/size + 当前角色；`patterns.md` 去掉 mini/default / 过滤按钮 selected / 13px 旧口径；`workbench.md` 状态矩阵改「全部/未归档/已归档」；`CONTROL-ROLES.md`、`README.md`、`deliver-detail.md` 同类句对齐；`BUTTON-STYLE.md` / `VISUAL-HIERARCHY.md` 记录 B-109 第一批范围。
+- 共享 `TaskHeader`：标题 `S.type.pageTitle`，ID `S.type.code`，进度/归档 `S.type.hint`，容器 `S.surface.card`；next→tone primary md，让智能体接着做/调整画布→quiet sm。
+- 共享 `StageSection`：阶段名 `S.type.sectionTitle`（保留 56px 名栏），摘要 `S.type.hint`，展开/收起→quiet sm。四条任务详情复用同一头/阶段，均受益。
+- `TaskDetail` 主文件：旧 `variant` 全清（确认这版→quiet sm，不与头部 next 抢 primary；脚本段运行此段→primary md；复制指令/看结果/打开产物目录等→quiet sm）；旧 `S.hint` → `S.type.hint`。
+- `InputPool` / `InputAssetPicker`：菜单/加入层栈/更多/添加资产/从文件导入→quiet sm；弹窗取消 quiet md、加入输入池 primary md；头部 → sectionTitle、行主名 bodyStrong、说明 hint、菜单 surface.floating；`role `→「角色 」。
+- 新 `tests/ui-rollout-b109.test.mjs` 守旧 variant 不回潮与文档旧口径。build29125、UNIT 233/102、gates21、CI11、prepack 通过；docs/ui/rollout-inventory-2026-12-19.md 仍是 B-109 第0步快照。
+- 本批未动：层栈/评审/导出/交付等任务详情子面板，资产库角色迁移，音频/精灵/导演台；B-109 保持 active。
+
+## 5.41.54
+
+**B-108 UI 文案中文统一（第一轮）：版本号 / 工作区 / 智能体 / 作业 / 当前重点。**
+
+- 新 `docs/ui/COPY-LANGUAGE.md`：UI 主语言中文；明确例外（实际物理路径 / 文件名、稳定编号、标准单位格式协议、Git 专有词、代码命令标识）。术语：`revision` → **版本号**（不是 Git commit）、`workspace`→工作区、`agent`→智能体、`job`→作业、`task id`→任务编号、`NOW/WAITING/BACKLOG/DONE`→当前重点/等待中/待办/已完成、`digest`→确认摘要、`sha256`→校验值。
+- 元信息：`版本号 954 · Git 已启用 · 由智能体切换`（git on/off → Git 已启用/未启用）；Dashboard 项目看板摘要 tooltip / 弹窗标题/说明/bucket 全部中文化（`工作区级`、`当前重点 · n / 1`、`已完成需要完成时间和完成依据`），只保留 data-probe 内部 key 为 NOW/WAITING 等。
+- 搜索 placeholder/提示：`任务编号 / 标题（多个关键词用空格分隔，需全部匹配）`，并修正提示里旧称「进行中」→「未归档」。批量对话框：job→作业、dry-run→试运行、ready→可入队、seed→随机种子、prompt→提示词、长边→长边（像素）。通用空态/提示：noTasks/无输入池/环境/流程/作业/资产库/资产详情/输入选择/新任务/Derive/AudioTask 的说明句去除 agent 指令名、digest、sha、clean、kept 等混排；`i18n` 的 alpha→透明度、sec→秒、noSession→会话标识。
+- 同步 docs README/CHECKLIST/DESIGN/TASK-LIST-BASELINE/workbench；新 `tests/copy-language.test.mjs` 守任务列表/看板/检索/批量对话框禁止旧混排。**231 cases/101 files、21 gates、11 CI、prepack**；build29120、render52、arch128、Panel795。
+- 保留：物理路径、任务/资产编号、标准单位与格式（fps/px/KB/JSON/WAV/MP4/SHA-256）、Git 常用词；高级参数说明中的原始字段名（如 startFrame 等）视为技术标识。
+
+## 5.41.53
+
+**B-107 字段类控件视觉规范：Field/Select ≠ 动作按钮（docs-only）。**
+
+- 用户确认：按钮都无框、但下拉框仍浅灰边框是否不一致。结论：不是不一致，字段与动作是两套视觉角色。Add `docs/ui/FIELD-STYLE.md`：Field/Select 保留 `S.borderWidth + S.line2` 边框、`S.card` 背景、`S.radiusSm`、`S.fieldH`≈30（非 Btn 24/28）、字体 S.fontMd/weightRegular、Field padding 0 10px；hover/open 边框 S.line3，keyboard focus focus ring；自定义 Select 触发 DOM 是 button（aria-haspopup=listbox）但视觉仍属字段，不能套 `.dshas-btn--quiet` 去框/压扁。
+- CONTROL-ROLES 角色表新增“输入/选择字段”，硬规则 10：字段保留边界；DESIGN/CHECKLIST/README/SELECT-LONG-OPTIONS 交叉引用。无 UI 代码改动。
+- 230 cases/100 files、21 gates、11 CI、prepack；build29119、render52、arch128。
+
+## 5.41.52
+
+**B-106 TabStrip 下划线脱离布局（绝对定位装饰线），取代 B-105 padding 补偿。**
+
+- 用户提出更通用的方案：下划线相对 item 绝对定位，不占容器位置。已撤 B-105 的 `margin-bottom:-1px` / `padding:2px 8px 0` / `border-bottom:2px` 补偿。
+- `.dshas-tabstrip` 去 border-bottom，改 `position:relative; box-shadow: inset 0 -1px 0 line2` 画灰底线（不占高度）；`.dshas-tabstrip__item` 回到 `height:24px; padding:0 8px; border:none; position:relative; display:inline-flex; align-items:center; justify-content:center`，文字中心自然 12px。selected item `z-index:1` + `::after {content:''; position:absolute; left:0;right:0;bottom:0;height:2px;background:state-business-primary;pointer-events:none}` 画蓝线并压在灰线之上。CSS-only，不改 DOM/aria；其它 TabStrip 同样受益。
+- 新 tests/tabstrip-underline-style.test.mjs 静态守住：strip 无 border-bottom/有 inset shadow；item relative/padding0 8px/无负 margin/無 border-bottom；selected::after absolute 2px。**230 cases/100 files、21 gates、11 CI、prepack**；build29119。
+- docs TASK-LIST-BASELINE / BUTTON-STYLE 改为“装饰线不参与 layout”通用规则，记录 B-105 的补偿已撤。
+- CUA 5.41.52：重载后放大确认 tab 文字与检索/批量选择/流程/资产库同一字带，蓝下划线在激活项底部、灰底线仍在；UIA 切到「全部 39」选中态/下划线跟随后再切回「未归档 29」正常；测试后未改任务数据。
+
+## 5.41.51
+
+**B-105 筛选行控件文字垂直对齐（TabStrip 底线补偿）。**
+
+- 截图量测：三枚 tab 字形带比检索/批量选择/流程高 1px；根因 TabStrip item 是 24px 高且 border-bottom:2px 占内容区，文本中心被抬到 11px（其余 24px 控件为 12px）。仅给 `S.actions align-items:center` 无法解决，文字在各自盒内的光学中线不同。
+- `.dshas-tabstrip__item` 改 `display:inline-flex; align-items:center; justify-content:center; padding:2px 8px 0`（原 0 8px），补偿 border-bottom 吃掉的 1px；tablist 下划线结构不变，所有 TabStrip（不只任务列表）受益。
+- CUA 5.41.51 重载后截图放大：tab / 检索 / 批量选择 / 流程 / 资产库 的文字 y-band 齐到同一行（个别字形 natural 1px 差）；无换行无布局变化。**229 cases/99 files、21 gates、11 CI、prepack**；build28801。
+
+## 5.41.50
+
+**B-104 Tip overflowOnly：长选项/触发区只有真实截断才显示 tooltip。**
+
+- 修正 B-103：Select 的 Tip 一律弹，即使整行放得下。`Tip` 新增 `overflowOnly`：React.useEffect 量所有 `[data-tip-line]` 行 `scrollWidth > clientWidth+1` 或 `scrollHeight > clientHeight+1`（无标记时量 root），resize 重测；只有溢出才把 text 交给 show/bubble，放得下完全不弹（focusable:false 加不增 Tab）。
+- Select trigger / option label+description 的文本 span 加 `data-tip-line='1'` 并传 `overflowOnly:true`；name 行放得下、path 行被截断→仍显示完整 `label\npath`；两行都放得下→不弹。
+- 新 tests/tip-overflow-gating.test.mjs：模拟 overflow 行→hover 出 role=tooltip；等宽放得下→不弹。**229 cases/99 files、21 gates、11 CI、prepack**；build28801、render52、arch128、Panel794。
+- CUA 5.41.50：重载→打开工作区下拉，360宽下可见选项 path 都完整展示（无省略号）；hover `audio-2b-verify` 不再出现 tooltip（树无 tooltip 节点/无重复 label）；Esc 关闭菜单，任务列表仍为 未归档29，未改数据。截断才弹由新增 unit 覆盖。
+
+## 5.41.49
+
+**B-103 工作区下拉长选项：两行名称/路径 + 独立弹层宽度 + 主题化 tooltip。**
+
+- 根因：Select 弹层 `left:0;right:0` 与触发区同宽；工作区 options 是 `name · path` 一行超长 → 全被 ellipsis 且无 tooltip。现 options 改 `{value,label:entry.name,description:entry.path}`；Select 有 description 时两行（name 主文本 + path `S.type.hint` 次文本，minHeight28/高auto，padding5x8），无 description 仍 28px 单行。
+- Select 新 props `popupMinWidth`/`popupMaxWidth`：长选项弹层 `left:0;right:auto;width:max-content;minWidth;maxWidth`，有 description 时 maxHeight360（默认仍 240、同宽短枚举不动）；Panel 工作区传 360/520，触发区仍紧凑 maxWidth220。
+- tooltip 用既有主题化 `Tip`（不是 native title）：`Tip` 增 `style`/`childStyle` 和 `focusable:false` 支持，空 text 不弹泡；option hover 的 text 为 `label\npath`（或 option.title）；触发区当前项也可看全 label/description，同时不增加 Tab 停靠点。`fullTitle` fallback covers label+description.
+- 新 docs/ui/SELECT-LONG-OPTIONS.md + README/CONTROL-ROLES 规则 9；新 tests/select-long-options.test.mjs（两行、Tip text、宽度、短下拉默认）。**228 cases/98 files、21 gates、11 CI、prepack**；build28781、render52、arch128、Panel794。
+- CUA 5.41.49：重载→点「最近工作区…」→弹层明显宽于触发区、7 个 workspace 选项两行显示 `name` + path（不再全是 `workspace-m...`）；悬停 `audio-2b-verify` 出现 themed tooltip，显示完整 `audio-2b-verify` + `D:\item\dsh-plugins\layer-studio\.dev\audio-2b-verify\ws`；Esc 关闭菜单，未切换工作区/未改数据。
+
+## 5.41.48
+
+**B-102 检索 + 批量组合：TaskBulkBar 嵌入检索面板 footer；筛选变更清空已选给 feedback。**
+
+- 取消“互斥”假设：检索与批量可同时存在。`TaskSearchPanel` 增 `footer` 槽：面板展开且批量模式开启时，把同一个 `TaskBulkBar` 渲染在面板 footer（内部分隔线 S.line2 + paddingTop；embedded 版无第二套蓝底/边框、无 marginBottom、加 `批量处理` label）。检索面板收起时 BulkBar 仍独立贴在 filterBar 下方，不随面板隐藏；顶部 `批量选择` 永远保留。
+- Panel 计算同一 `bulkBar` 实例按 `searchOpen` 放 footer 或独立位置（embedded: searchOpen）。搜索打开/收起不清选择（非 filterKey），`全选当前结果` 仍以 visibleTasks 为准。
+- 筛选清空已选不再静默：filterKey useRef/effect 比较；selectedCount>0 改 tab/关键词/kind/progress 时 `bulkNotice='筛选条件已变化，已清空之前已选的 N 项'`（TaskBulkBar notice role=status），选0项不提示。点选/全选/取消选择/批量执行/session reset 清 notice；TaskBulkBar 有 notice 时清旧 result。
+- 新 tests/task-bulk-footer.test.mjs：footer slot 注入/缺失、embedded 无 border/background + 批量处理 label + notice、standalone 保留蓝条。**227 cases/97 files、21 gates、11 CI、prepack**；build28760、render52、arch128、client 最大 Panel 794。
+- 新 docs：TASK-BULK-ACTIONS 检索+批量章节；TASK-LIST-BASELINE/workbench 同步。
+- CUA 5.41.48：重载→开检索→批量选择，截图为**同一白卡**：检索条件 + 内部分隔线 + `批量处理` footer（无第二蓝框）；勾 t-003 后嵌入栏显示已选1/当前29；选进度=已交付后变当前24并显示 notice `筛选条件已变化，已清空之前已选的 1 项`；收起检索面板后 BulkBar 独立保留当前24/notice；重新勾选后 notice清除；取消选择→开检索→清空条件→收起，恢复默认。未改任务数据。
+
+## 5.41.47
+
+**B-101 TaskCard 选中态归整行容器（去掉内层 Btn 的第二套边框/背景）。**
+
+- 根因：B-96 为了让主打开区可点击勾选而复用了 `Btn selected: marked`，触发 `.dshas-btn[aria-pressed]` 的 ghost 选中底色/边框，与外层 row 的选中边框叠加成“双层容器”。违反 CONTROL-ROLES 的“状态归容器、内部控件不自画”。
+- 修：`TaskCard` 外层 row 统一拥有 selected：`background: marked ? S.state.selected : hovered ? S.state.hover : S.surface.card.background` + `borderColor: marked ? S.state.selectedBorder : S.line2`；内部主打开 `Btn` 删除 `selected`（不再 aria-pressed/不绘 ghost 选中框），加 `dshas-task-open` class + CSS 禁掉 ghost hover/active 底色；行 hover 改由 row 的 onMouseEnter/Leave 负责整行底色。Checkbox 仍表示多选勾选，主区点击仍切换选择。
+- `CONTROL-ROLES.md` 加硬规则 8：复合行选中/悬停归整行容器，内部 Btn 不得 selected；角色表旧 `variant` 描述更新为 tone/size；`TASK-BULK-ACTIONS.md` 同步。tests/task-card-state-style 断言 row background/边框、内部 Btn 不带 selected、className 有 dshas-task-open。**226 cases/96 files、21 gates、11 CI、prepack**；build28732、render52、arch128。
+- CUA 5.41.47：重载→批量选择→勾选 t-003（已选 1 / 当前 29）放大确认选中灰底从 Checkbox gutter 一直铺到整行右边、只有外 row 一层边框，内部 Btn 不再有第二套灰底/圆边框；取消选择后恢复默认整行，无残留。
+
+## 5.41.46
+
+**B-100 TaskCard 状态切换样式残留修复（取消全选黑框 / 退出批量后贴边）。**
+
+- 根因：`borderColor` 只在 marked=true 分支显式写 → React 在取消选中时清掉该 longhand，border shorthand 的 color 退回 currentColor 变黑；`paddingLeft:4` 只在 selectMode 分支写 → 退出时清掉 longhand，shorthand 的 left 不补回变贴边。
+- 修：`TaskCard` 两分支都显式 `borderColor: marked ? S.state.selectedBorder : S.line2`；head style 两分支都写完整 `padding: selectMode ? '12px 14px 12px 4px' : S.taskHead.padding`，不再条件删 key。
+- 新 tests/task-card-state-style.test.mjs 覆盖 normal / bulk selected / bulk empty / 再回到 normal 四态，断言 borderColor 和 padding 都有值且正确。226 cases/96 files、21 gates、11 CI、prepack；render52、arch128、build28728。
+- CUA 5.41.46：重载→批量选择→全选29→取消全选，边框回到浅 `line2` 不再变黑；取消选择退出后 left padding 恢复（文本离边框 14px，与 fresh default 截图一致）；再次进入/取消选择正常，无数据修改。
+
+## 5.41.45
+
+**B-99 按钮对比度修正：quiet 默认降为次文本色，动作组竖线升级为 line2。**
+
+- CSS `.dshas-btn--quiet` 默认 color 从 label-primary 改 `label-tertiary`（`S.muted`）；hover 文字升 `label-primary`，selected 仍交互强调蓝/浅底；icon 继承 currentColor 同步变轻。任务列表 page header/text 与 bulk 等所有 quiet 按钮统一。
+- Panel `entry-sep`（批量选择｜流程资产库）宽度1 → 高度16，背景 `S.line`→`S.line2`；明确结构分隔线比普通浅边框更强，不再消失。
+- BUTTON-STYLE.md 更新 tone 表/hover/结构分隔线规则（S.line2,16）。225 cases/95 files、21 gates、11 CI、prepack；render52、arch128、build28724（CSS recolor 行数不变）。
+- CUA 5.41.45 重载截图：任务列表页头/批量选择 quiet 默认为次文本色，check-square 图标跟随变轻；入口分隔线变为可见的 16px line2；primary 新建任务与蓝色 EntryLink 层级保持。
+
+## 5.41.44
+
+**B-98 任务列表 UI 收口修补：项目看板默认文案去调试味 + 批量选择归入右侧动作组。**
+
+- ProjectBoard 单行摘要：去掉默认显示的 `rN` revision（移入容器 title 和弹窗说明）；NOW 空态从重复的 `NOW：NOW 为空` 改为 `尚未设置当前重点`；有 NOW 时用 `当前重点：<text> · <taskId>`。等待/待办/完成计数只显示非零项。不改数据，不改看板弹窗结构。
+- `批量选择` 从筛选条件后移到筛选条右侧动作组（`spacer` 后、入口分隔线前），加 `Icon check-square`（既有 Icon 新 path，S.icon.sm 14）与 title；仍用 Btn tone quiet/size sm（selected 时浅强调底），不画线框、不与状态 tab/检索挤在一起。`Icon` 规范名补 more / check-square。
+- 同步 TASK-LIST-BASELINE / workbench / ICON-RULES。225 cases/95 files、21 gates、11 CI、prepack；render52、arch128、build28724。
+
+## 5.41.43
+
+**B-97 按钮视觉语法（tone/size 拆分）+ 任务列表按钮去线框试点。**
+
+- 新 `docs/ui/BUTTON-STYLE.md`：tone=`primary`（唯一实心）/`quiet`（默认无框工具栏/行内动作）/`icon`/`danger`；size=`md`(controlH≈28)/`sm`(新 S.controlHSm 24)；不再用 20px mini 线框。selected=浅强调底+强调文字（border transparent）；hover/active/focus/disabled 规则；旧 variant 仅兼容。
+- `Btn` 新 props `tone` / `size`（destructure 不外泄）；新 tone 映射 class `dshas-btn--quiet` 等，新 `quiet` CSS 无边框、hover 浅底、`aria-pressed` 浅强调；`danger` CSS；新增 `S.controlHSm=24px`。旧 `variant` 和 legacy `mini` 20px 仍兼容不变（其它页后续迁移）。
+- 任务列表试点：Panel 新建 primary md；体检/设置/刷新 quiet sm 统一；切换目录/新建接管/提交全部/批量选择/返回任务列表 quiet sm；TaskBulkBar 归档/恢复/取消 quiet sm，确认弹窗取消 quiet md、确认 primary md；TaskSearchPanel 清空/收起 quiet sm；TaskCard 更多 tone icon md（24），任务操作弹窗关闭 quiet md、归档/恢复 primary md；ProjectBoard 打开任务 quiet sm、弹窗关闭 quiet md。
+- 新 tests/button-style.test.mjs（quiet sm height24、primary md、danger、无 tone/size 泄露、legacy mini 兼容）。**225 cases /95 files、21 gates、11 CI、prepack**；render52、arch128、client build28715行。
+
+## 5.41.42
+
+**B-96 任务列表批量选择 v0：批量归档 / 恢复（服务端一次写清单 + 逐项回执）。**
+
+- 筛选条加 `批量选择` 按钮（Btn selected 仅作模式开关）→ 选择模式：每行左侧既有自绘 `Checkbox`，点击主打开区改为勾选/取消，隐藏该行流程 EntryLink 与更多 icon，选中行边框高亮；新增 `TaskBulkBar`：全选当前结果 Checkbox（支持 indeterminate 半选）/已选 N / 当前 M / 批量归档 n / 批量恢复 n / 取消选择 / 结果提示。
+- 选择范围只限当前 tab + 筛选 + 检索后的可见 tasks；改动 tab/检索/清除筛选 → 清空已选；换 session 退出批量模式并清空；poll 数据后剔除已不存在的 id。`TaskBulkBar` 内部有批量确认弹窗（归档/恢复各自确认、说明不确认导出交付不删除），确认后调 `taskarchive` 的批量分支 `{session,taskIds,archived}`。
+- 后端新 `setTasksArchived()`（domain tasks.js）：一次 readManifest + 一次 writeManifest + route 一次 commitWorkspace；逐项回执 `{taskId,ok,unchanged?,archived,error?}`；重复 id 去重、缺失项部分失败不阻断其它有效项、已处于目标状态幂等跳过；最多100项；归档案只改 archivedAt/By/Reason/updatedAt；旧单任务 `taskarchive` 路径保留。`Checkbox` 补 indeterminate（aria-checked=mixed + 横杠）与 aria-label。
+- 新 `docs/ui/TASK-BULK-ACTIONS.md`（v0 范围/交互/接口/边界）+ README/workbench 链接。新 tests task-bulk-archive（一次写清单/幂等/缺失/校验）与 checkbox-indeterminate。**224 cases /94 files、21 gates、11 CI、prepack**；render51→52、arch127→128、client build28706行、client files76、tool58/route55 不变。
+- CUA 5.41.42：重载后点 `批量选择` → BulkBar（全选当前结果/已选0/当前29/批量归档/批量恢复/取消选择）与每行 Checkbox（UIA `CheckBox`）正常；勾选 t-003 → `已选 1 / 当前29`，批量归档1 启用，确认弹窗显示 `批量归档 1 个任务？` + 归档说明；Esc 取消后选中保留，`取消选择` 退出模式恢复默认列表。未确认执行、未归档任何真实任务，工作区保持干净。
+
+## 5.41.41
+
+**B-95 任务列表参考页（golden page）收口：全页 UI 评审后的结构/语义调整。**
+
+- 新增 `docs/ui/TASK-LIST-BASELINE.md`：任务列表最终骨架、状态矩阵、验收；同步 UI README/DESIGN/workbench。
+- Header：`新建任务…`（页面唯一 primary）并入 panel header 同行，删除独立 newBar 行；环境状态 badge 改只读 `role=status`（不再假可点，明细走「体检」）；工作区名只显示一次路径、完整路径进 title；成功消息留在 meta 行。
+- 筛选 tab 改为 `全部 N / 未归档 N / 已归档 N`（旧“进行中”=未归档，语义与检索的“进度”拆开）；tab 带计数。
+- 项目看板默认收成一行摘要：标题/revision/ NOW 摘要（省略+title）/等待·待办·完成计数/`展开四格›` EntryLink；旧第二行 NOW 全文只在弹窗。
+- TaskCard 重构：主打开区（ID/标题/进度/装饰圆点，圆点 `aria-hidden`）与「流程」EntryLink、更多 icon button 并列，不再有嵌套可点击；移除每行常驻「归档」；更多 icon（aria-haspopup dialog）→ compact 任务操作弹窗：说明 + 归档/恢复任务。Block 保留归档原因行。
+- `tokens.js` 增 `COLOR_ROLES`→`S.color`：`action.fill`（主操作填充）≠ `interactive.accent`（链接/选中蓝色）；TabStrip 选中下划线/焦点改 state-business-primary（交互强调）；检索命中激活计数用 `S.color.interactive.accent`。同步 VISUAL-HIERARCHY 颜色表。
+- **222 cases/92 files、21 gates、11 CI、prepack**；render51、arch127、build28571。
+- CUA 5.41.41：重载后 tab 为 全部39/未归档29/已归档10；新建任务在 header；ProjectBoard 单行；行末「流程」与「更多操作 t-003」可访问（后者 aria-haspopup=dialog，UIA ExpandCollapse 打开「任务操作 · t-003」弹窗，有归档说明与归档任务按钮；Esc 关闭未归档）。工作区路径不再重复，环境徽标为只读 status。
+
+## 5.41.40
+
+**B-94 任务列表 UI 评审修订：页标题层级偏小，改 TYPE_ROLES scale 并加“层级不倒挂”硬规则。**
+
+- 评审发现：`pageTitle 16/600` vs 列表主标题 `cardTitle 14/500` 只差2px，密集中文里列表标题更抢眼 → 感知上标题栏比列表文字小；`sectionTitle 14/600` 又与 cardTitle 同号只差字重。新增 `docs/ui/task-list-review-2026-12-18.md` 记录。
+- 调整 `tokens.js` TYPE_ROLES：`pageTitle` 16→**20**（fontXl，/600/lhTight），`sectionTitle` 14→**15**（fontLg，/600/lhTight）。最终阶梯 pageTitle20 > sectionTitle15 > cardTitle14 ≥ body13 > hint12 > micro11；pageTitle/body≈1.54。不改布局密度/字重/阴影/控件。
+- VISUAL-HIERARCHY.md 新增“层级递进（B-94 修订）”硬规则：字号阶梯11/12/13/14/15/20，不允许倒挂或页面标题与列表近似同号；视觉权重=字号+字重+对比+留白；同步 CHECKLIST 和 review README。
+- `tests/visual-hierarchy.test.mjs` 增字号顺序/比例断言。222 cases/92 files、21 gates、11 CI、prepack；render51、arch127、build28546。
+
+## 5.41.39
+
+**B-93 图标规约 + 容器解剖规约 + 任务列表试点。**
+
+- 新增 `docs/ui/ICON-RULES.md`：语义图标统一走 `Icon` 内联 SVG（16 格、currentColor、圆头线帽/连接）；尺寸只用 `S.icon.xs/sm/md/lg` = 12/14/16/20，与同字号约 0.9–1.25 倍；标签与文字/控件配比；图标按钮热区 ≥24×24；gap4 居中；strokeWidth 由 Icon 按尺寸自动取（2/1.8/1.7/1.5）；禁止 emoji/字形/图片/icon font；规范名 chevron-down/right/up/left 等。
+- 新增 `docs/ui/CONTAINER-ANATOMY.md`：header=容器身份+容器级动作，body=内容（唯一滚动区，空态/loading 留 body），footer=收尾动作；不是每个容器都硬套三层；筛选面板内部是 groupHeader 不造 header chrome；简单 TaskCard body-only。新增 `S.container.header/body/footer/groupHeader`。
+- `tokens.js` 增 `ICON_SIZES`→`S.icon`、`CONTAINER_ROLES`→`S.container`；`Icon` default `currentColor`、按尺寸自动 stroke、补 chevron-* / arrow-left / search / warning / info；全客户端 14 处 Icon 调用的 12/13/14/15 裸尺寸与 strokeWidth 覆盖统一到 S.icon.xs/sm/md；`DisclosureButton` 的 ▾ / `EntryLink` 的 › 改为 Icon chevron；Modal close 图标用 S.icon.md；Panel header 用 `S.container.header`；检索面板标题行用 `S.container.groupHeader`。布局/功能不变。
+- 新 `tests/icon-rules.test.mjs`；visual-hierarchy test 增 icon/container 断言；**222 cases /92 files、21 gates、11 CI、prepack**；render51、arch127、build28546行。
+
+## 5.41.38
+
+**B-92 文本与表面层级规约 + 任务列表试点（语义 typography / surface / state tokens）。**
+
+- 新强制文档 `docs/ui/VISUAL-HIERARCHY.md`：`S.type.*` 文本层级（pageTitle 16/600、sectionTitle 14/600、cardTitle 14/500、body 13/400/lh1.55、bodyStrong 13/500、hint 12/400 muted、label 12/500、micro 11/500/0.02em、code fontCode12）；字体家族/字重/字距/行高/颜色角色一起定；`S.surface.*`（canvas/section/card/cardSelected/floating/modal/overlay）；`S.state.*`（hover/active/selected/focus/ok/warn/danger）；规定 flat card 默认无阴影、hover 不跳布局、selected 非颜色指示。同步 DESIGN/CHECKLIST/workbench/README。
+- `tokens.js` 新增语义 `TYPE_ROLES` / `SURFACE_ROLES` / `STATE_ROLES` 并挂到 `makeStyles()` 的 `S.type/surface/state`，不改旧 token 的 legacy alias（其它页面先不迁移）。`controls.RadioGroup` 可见标签改用 `S.type.label`。
+- 任务列表试点：Panel 页标题→type.pageTitle；TaskCard→type.cardTitle/code/hint/micro + surface.card/state.selectedBorder；TaskSearchPanel→surface.card、type.sectionTitle/hint/label；布局/宽高/交互逻辑不变。
+- 新 `tests/visual-hierarchy.test.mjs`：9 个 type role 都有 family/size/weight/lineHeight/letterSpacing/color；阴影只给 floating/modal，card/cardSelected 无阴影；state alias 校验。221 cases/91 files、21 gates、11 CI、prepack；render51、arch127、build28526行。
+
+## 5.41.37
+
+**B-91 控件角色约束落地 + 任务列表试点改造（动作就是动作，tab/radio/disclosure/入口各有其形）。**
+
+- 新增强制设计约束 `docs/ui/CONTROL-ROLES.md`：动作=Btn、视图切换=TabStrip(tablist/tab)、互斥筛选=RadioGroup(radiogroup/radio)、多选=既有自绘 Checkbox、展开=DisclosureButton(aria-expanded)、入口=EntryLink(箭头 link 外观/aria-haspopup)；同步 DESIGN、CHECKLIST、workbench、UI README。硬规则：Btn selected 不再冒充 tab/radio/checkbox/入口；新角色先登记。
+- `controls.js` 新原语：`TabStrip`（下划线 selected、aria-selected、左右箭头）、`RadioGroup`（圆点、aria-checked、roving tabIndex、箭头循环）、`DisclosureButton`（aria-expanded + 可旋转 ▾）、`EntryLink`（accent 文本+›，hover 下划线、disabled 不可聚焦）。`20-components.css` 加 token 化样式；`theme-lint` 的 raw-button 例外从全局计数改为**只允许统一控件文件 controls.js**，避免其它 view 再裸写 button。
+- 任务列表试点：`Panel` 状态 全部/进行中/已归档 改 `TabStrip`；检索按钮改 `DisclosureButton`（aria-controls）；`TaskSearchPanel` 类型/进度改 `RadioGroup`；`FlowBoard` / `AssetLibrary` 的入口触发改 `EntryLink`；清空条件/收起仍是 Btn。功能、过滤逻辑、数据流不变。
+- 新 `tests/control-roles.test.mjs`（tab/radio ARIA、箭头切换、disclosure、entry）；220 cases/90 files、21 gates、11 CI、prepack；render-probe47→51、client build28502行、client files75、arch127。
+
+## 5.41.36
+
+**B-90 任务列表检索面板（纯客户端即时过滤）。**
+
+- 新 `client/src/views/TaskSearchPanel.js`：「检索」内联面板（不遮挡列表）——关键词按任务 id/标题、空格分词 AND；类型（全部/场景/精灵/音频/图层）；进度（全部/未开始/进行中/待确认/已交付，按 task.progress.stateLabel/doneCount 桶）；显示「已启用 N 个条件」「命中 N / total 条」，可清空、收起。
+- `Panel.js`：过滤条在三个状态 tab 后新增「检索」（显示已激活条件数）；`visibleTasks` 叠加状态 tab + 检索条件；`VirtualList.resetKey` 包含 query/kind/progress 防错位；空结果提示引导清空；打开任务返回后检索条件保留；切换 session 重置检索。搜索只过滤已加载 tasks，不新增任何请求/服务端加载。
+- `lib/io/routes.js`（`taskSummary` 返回）补 `deliverableKind: task.deliverableKind || 'layer-stack'`，供类型筛选；未增加 payload 大小量级。
+- 新 `tests/task-search.test.mjs`：id/标题大小写与 AND 词、三轴过滤、progress 四桶、活跃条件计数；app internals + render-probe 47。**219 cases /89 files、21 gates、11 CI、prepack**；architecture 126→127 files、client75 files、build28403行。
+
+## 5.41.35
+
+**B-89 P0 性能优化：workspace 轮询不再为每个 scene 引用重读 4.6MB manifest / 逐出快照。**
+
+- `scene-deliverable.js` 的 `findAssetVersion` 不再调 `getAsset()`（它会为 `usedBy` 每次重读 4.6MB `workspace.json`）；改为直接 `readAssetIndex()` 查 asset+versions。引用解析只需要的字段本来就不含 `usedBy`，确认/导出语义不变。
+- scene snapshot cache 上限 8→64：此前 16 个 scene 任务每轮按序轮询会刚好把上一轮全部逐出（0 命中），每个任务每 5s 都重算 snapshot；16 个 snapshot 实测仅约 200KB，64 足够容纳整份任务列表并留余量。
+- 微基准（本机 16 scene tasks）：t-023 冷态 363ms→92ms；16 scene `sceneDeliverableState` round0 3360ms→834ms；提升 cache 到 64 后 round1 696ms→**237ms**。新增 `tests/scene-cache.test.mjs`：16 个唯一 snapshot 全留缓存，第17次同输入命中；218 cases/88 files。
+- 5.41.35 重载后清样实测（6 次完整 workspace 轮询）：server workspace **p50 2242.2ms→253.1ms（8.9×）**、**p95 3077.6ms→267.4ms（11.5×）**、max 267.4ms；client fetch p50 **2253.7ms→256.8ms**、p95 292.7ms；`tasksMs` **2184.8–3064.8ms→233.9–251.5ms**；readManifest 11.8–18.7ms、board 0.1ms 不变，payload 43078B 不变。UI CUA 重载后任务列表正常。
+
+## 5.41.34
+
+**B-88 性能观测底座（先量化后优化）：路由/客户端/workspace 分段的内存样本 + `perf_snapshot`。**
+
+- 新 `lib/core/perf.js`：进程内 ring（600 条样本，不落盘）记录 `{source,kind,op,ms,bytes,ok,status,method,detail}`；聚合 count / p50 / p95 / max / avg / avgBytes / errors + slowest + workspace details。
+- `lib/io/routes.js`：JSON 响应补 `Content-Length`；所有 route op（host 表内）计时、状态、bytes、method 记 `server/request`；errors 也记录并重抛。systemOps（如 clientlog）不采样本身避免自扰。
+- `workspace` 路由成功路径另记 `detail`：readManifestMs / tasksMs（taskSummary 全部 39 tasks）/ boardMs / taskCount / taskBytes。
+- 客户端 `api.workspace` 计 fetch+JSON.parse 耗时/bytes/http，经 `mark('perf:workspace', json)` 发 clientlog；`clientlog` 收到 `perf:` 前缀时解析进内存环（`client/fetch`）。
+- `lib/tools/perf.js` → `perf_snapshot` 加入 `assetstudio_admin`（ADMIN 18→19，主工具面仍 58，隐藏）；可 `{windowMinutes?,top?,clear?}` 查看，只清内存样本不写工作区。返回文本包含各组合 p50/p95、最慢请求、最近 workspace 分段。
+- 新 `tests/perf.test.mjs`：aggregation/percentile/bytes/errors/slowest/details/text/clear；217 cases /87 files、21 gates、11 CI、prepack；architecture 124→126 files；client build 28277 lines。
+- 首次基线（5.41.34 重载后 25s 采样，24 条样本 / 8 个完整 workspace 轮询）：client fetch p50 **2253.7ms** / p95 **3099.6ms** / max **3099.6ms**；server workspace p50 **2242.2ms** / p95 **3077.6ms**；响应 avgBytes **43078B**（taskBytes 41056B）。workspace 分段：`readManifestMs` 11.8–18.5ms、`boardMs` 0.1ms，**`tasksMs` 2184.8–3064.8ms（约 99%）**。不是网络/JSON 大小导致的 2.4s，热点锁定在 Host 每次轮询对 39 个 task 调 `taskSummary`。
+
+## 5.41.33
+
+**B-86 code-quality 回归修补：坏 `flows.json` 不再拖垮 `task_status` / `task_get`。**
+
+- 新增 `flowContextForTaskSafe()`；Flow 只是任务读面的辅助上下文，文件损坏时返回 `{flows:[],error}`，`task_get(card/work/full)` 带 `flowContextError` 并在文本提示 `⚠ Flow 上下文不可读（不影响任务本身）`，`task_status` 仍正常返回任务闭环 + 同一提示。直接 `flow_get` / `flows` route 仍明确报解析错误，避免静默吞掉流程数据问题。
+- `tests/flows.test.mjs` 增补健壮性：同一 task 属多个 Flow、flow 节点 task 已缺失 → state `missing` 不崩、`flows.json` 损坏时 `listFlowViews` 报错但 `flowContextForTaskSafe` 与 `task_status.execute` 正常降级（`flowContextError` + 提示），恢复文件后正常。
+- **216 cases /86 files、21 gates、11 CI、prepack 全过**；stable/dev 5.41.33；tool 58、render46、arch124、route55 不变。
+
+## 5.41.32
+
+**B-86：工作区制作流程 Flow v0（agent-first DAG / 产物 pin / 中途插任务）。** 5.41.32 为流程状态优先级修正（stale 早于重新确认、完成节点优先于 waiting）后的最终打包版本。
+
+- 新 `.assetstudio/flows.json` + `lib/domain/flows.js`：workspace 级 Flow（`fl-0001`），节点直接用 `taskId`（无额外 nodeId），边 `fe-0001 {fromTaskId,toTaskId,artifact,fromDigest,pinnedAt...}`；DAG 环检测、同向重复边/自环拒绝。
+- 节点状态每次读取派生（不写回任务）：`done / ready / waiting / stale / needs_pin / blocked / missing`；`confirmed` 来自 task_status 的 confirm check，`completed` 来自交付闭环。`fromDigest` 在 add_edge 时仅当上游已确认才 pin；未确认留空（waiting_source）；上游确认后 needs_pin，显式 `rebind_edge` 才绑定。摘要变更 → stale；不自动改任务、不自动重跑下游。
+- 新工具（56→58）：`flow_get`（无 flowId 列表；有 flowId overview：NEXT/attention/节点/边；detail:"node"+taskId 给工作包含 taskStatus；detail:"edges"）；`flow_apply`（`create_flow/update_flow/add_node/remove_node/add_edge/remove_edge/rebind_edge/insert_between`，单批全成或全败、`expectedFlowRevision` 乐观锁，自动 commitWorkspace）。`insert_between` 将已有任务插进 A→B 自动改接 A→C→B 并保留 A 的 pin，C→B 待上游确认后 rebind。
+- `task_status` / `task_get` 带 `flows` 轻量上下文（flowId/title/nodeState/stateReason/incoming/outgoing），从任务入口就知道上下游。`flowContextForTask`。
+- UI 新 `FlowBoard`：工作区任务过滤条「流程」按钮 → 流程列表（done/total、ready/waiting/stale/needs_pin/blocked、NEXT）→ 流程表（拓扑序节点、状态原因、下一步；依赖边 pin 状态）；节点可点开真实任务。UI 只读（写走 flow_apply）；路由新只读 op `flows`（list/get）；write-scope `flow_apply` 写、`flows` 非写。
+- 文档：skills/asset-studio/references/flows.md + SKILL 引用；README TOOLS 58；architecture 121→124 files、client 74 files、render-probe 45→46。
+- 测试：新 `tests/flows.test.mjs` 1 case 覆盖创建/taskId 节点/add_edge（未确认 waiting_source→确认 needs_pin→rebind→ready）；源改 digest→等待→确认后 stale→rebind 恢复；insert_between 自动改线并重绑；防环、重复边、乐观锁 no-write、更新/移边/移节点不删任务、flowContextForTask、write-scope。**216 cases /86 files、21 gates、11 CI、prepack 全过**；stable/dev 5.41.32；CUA 实测流程 UI。
+
+## 5.41.30
+
+**B-85：导演台「舞台优先」布局：保顶层五段顺序，编排内部改为屏幕控台 → 时间轴 → 内容 Tabs，素材库入口移到编排头部。**
+
+- 保留 `素材 → 编排 → 确认 → 导出 → 交付` 的 StageSection 顺序和默认只展开编排；`StageSection` 新增可选 `actions` 放头部工具（编排头部「导演台素材库」入口）
+- `编排` 内部重排：先 `viewer` 网格（左侧舞台 + 播放/上下帧/大窗 + scrub + 时间轴；右侧选中 clip 检查器），再在下方渲染 `SceneContentTabs`；素材库不再压在代码层列表上方
+- 新 `SceneContentTabs`：`片段 N` / `代码层 N`（带素材 warnings count）/ `演员 N` / 有分组时 `分组 N`；当前 tab 用 `contentTab` 状态（切换不改播放头/选中 clip）；所有 tab panel 保留 DOM 仅 display 切换，代码层内部选择等状态不丢
+- 新 `SceneClipsPanel`（片段 tab）：`视觉 clip` / `音频 clip` 折叠分组，列出 id / label / 帧段；点击选中 clip 并跳到起始帧，播放控制仍在上方
+- 新 `SceneActorPanel`（从 SceneTaskView 抽出的演员状态机/事件/口型内容，放入演员 tab）；新 `SceneGroupsPanel`（按 groupSummaries 只读列 名称/state/成员/验收/missing）；`片段` 默认；空态有说明
+- 代码层 tab 顶部保留次级 CTA「从素材库引入代码层」（SceneMaterialLibrary 支持 triggerLabel/triggerProbe）；原全局入口保留在编排 StageSection header
+- 回归：`StageSection` 可选 actions、render-probe +4（45），架构 119→121 files，unit 215；gates（21）、CI（11）、prepack 通过；stable/dev 5.41.30；CUA 5.41.30 实测布局顺序、Tabs 切换、折叠面板、当前帧/选中保持与素材库 header/code tab 双入口
+
+## 5.41.29
+
+**B-84：导演台素材库管理 UI 闭环（代码层选层存素材、三态列表、详情确认/编辑/新版本/下架、群组管理）。** 5.41.28 本地试装发现详情内二次 Modal 叠栈不显示；5.41.29 改为详情内嵌新版本表单并最终交付。
+
+- 代码层卡片（`SceneCodeLayers`）加「选为素材」多选；选中后出现「存为素材草稿」→ `SceneMaterialCreateDialog`（选层复选、名称必填、说明、逗号标签、素材群组多选）；创建成功写 draft 并刷新提示
+- 新 `SceneMaterialCreateDialog.js` 复用于「发新版本」：在当前场景代码层中选层 + 版本说明 → `new-version` draft；默认全选当前层，可取消
+- `SceneMaterialLibrary` 模态升级为管理：待确认/可用/已下架三页签（全部状态来自 list，带计数）；卡带详情入口；只有 approved 且兼容仍可「引入到第 N 帧」（原插入逻辑不变）
+- 详情 / 管理面板（不含源码，只给 codeChars）：名称/说明/标签/多群组编辑保存；确认当前版本必填 note；发新版本；下架两次确认（`deprecate`）；展示版本历史/items/来源 task+revision/canvas/时长
+- 群组管理面板：新建/改名/两次确认删除（删除只清素材 groupIds 归属、不删素材）；更新后 list 刷新计数
+- `scene-materials` route 扩展：`get/create/update/confirm/new-version/deprecate` + `group-create/group-update/group-delete`；写队列只把 list/get 当读；tool 接口不变
+- 测试：`scene-materials.test.mjs` 新增 B-84 route API 全链（create/list/get/update/confirm/insert warnings/new-version/confirm/deprecate/group CRUD、9 次 commit 记录）；unit 增 1 用例；schema/architecture →119 files、render 41；CUA 发现并修复详情内二次 Modal 叠栈不显示（新版本改为 embedded 表单）
+- 验证：**215 cases /85 files、21 gates、11 CI、prepack 全过**；stable/dev 5.41.29
+- CUA 5.41.29 实测（临时种子验证后原样清理，工作区无残留）：代码层选 2 层 → 存为素材草稿弹窗（14 层复选 2/14、名称/标签/说明/群组字段）；素材库三态页签 待确认 1 / 可用 1 / 已下架 0；详情/元数据/群组多选/版本与 items；embedded 新版本选层表单；待确认详情显示 note 必填 + 确认当前版本；群组管理显示新建/改名/删除
+
+## 5.41.27
+
+**B-83：导演台素材引入只读状态检查 warnings（无效引入可视化）。**
+
+- 新 `lib/domain/scene-material-warnings.js`：按 `codeLayers[].material.instanceId` 聚合派生 warnings，读取 `.assetstudio/scene-materials.json` 只做检查，不写 scene、不改 digest
+- warning codes：`material-out-of-range`（endFrame/durationFrames/overflowFrames/requiredDurationFrames + 建议显式 `set_scene durationFrames`）、`material-canvas-mismatch`、`material-missing`、`material-version-missing`、`material-version-not-approved`、`material-deprecated`、`material-instance-incomplete`（缺 item）、`material-item-unknown`、`material-code-modified`（本地改源码后 sha 漂移）、`material-library-unreadable`
+- 每条 `{code,severity:'warning',target:{kind:'materialInstance',instanceId,materialId,materialVersion,layerIds},message,suggestedFix,details?}`；不进入 `problems`、不阻断 confirm、不改任何时长/素材
+- 接入：`sceneTaskView` 加 `warnings`；`scene_get` 各 detail 的 base 加 `warnings/warningCount`（overview 摘要文本也列）；`scene_status` 返回 warnings + 文本；`scene_apply` 回执带 warningCount/warnings（含引入后超界）；`sceneOverview` warningCount/warnings
+- 导演台 UI 顶部警告条：「素材引入警告 N 条 · 仅提示，不阻断确认」+ 每条 message/suggestedFix（SceneTaskView；无 warning 不渲染）
+- 验证：`tests/scene-material-warnings.test.mjs` 覆盖越界→显式改时长后消失、画布不符、代码本地修改、实例缺层、下架、新版本 draft 不误伤旧 approved 快照、version missing、digest/duration 不变、nextAction 不阻断；**214 cases /85 files、21 gates、11 CI、prepack 全过**；stable/dev 5.41.27
+
+## 5.41.26
+
+**B-82：导演台纯代码素材库 v0（workspace 级、版本/状态、分类群组/标签、画布条件、当前帧引入）。**
+
+- 新 `lib/domain/scene-materials.js` + `.assetstudio/scene-materials.json`：
+  - `materialId=sm-NNNN`；版本快照 `items[{itemId,sourceLayerId,startFrame,durationFrames,params,code}]`、canvas、requirements、durationFrames、source；v0 只收 codeLayers（一或多个，layerIds 省略=全部；startFrame 归一到最早层为 0）
+  - 生命周期：create draft → confirm（必须 note，记录 approvedAt/By/Note）→ approved；update 元数据 `name/note/tags/groupIds`；new_version（新 draft，当前版本切换）；deprecate（下架保留版本）
+  - 使用条件 evaluator `evaluateSceneMaterialCompatibility`（requirements.canvas 精确匹配）；`usable` 需 approved 且兼容
+  - 分类群组 `mg-NNNN`：list/create/update/delete（删除只清素材 groupIds 成员，不删/改素材版本）；tags 自由标签
+  - `insertSceneMaterial`：仅 approved 当前版本+同画布；`atFrame` 起点；把每个 item 复制成新 `add_code_layer`（新 layerId + 独立 code 文件 + material provenance {materialId,materialVersion,itemId,instanceId,codeSha256}），通过 `applySceneOps` 原子 revision；不改 `durationFrames`、不裁剪，超界返回 `overflowFrames` 供后续 B-83 状态检查
+- 新 tools（54→56）：`scene_material`（list/get/create/update/confirm/new_version/deprecate/insert）与 `scene_material_group`（list/create/update/delete）；写队列分类登记（只读 list/get 不进队）
+- IO：新增 `op=scene-materials`（list+insert；write-scope 按 action）；UI 新 `SceneMaterialLibrary`：layers 段「导演台素材库」弹窗，当前画布/播放头、已确认素材列表、群组/标签筛选、画布条件不适用提示、引入到当前帧后 reload
+- `scene-deliverable` `normalizeCodeLayer` 保留可选 `material` provenance（`add_code_layer` 可带 material）；不影响旧代码层；scene digest/diff 自动纳入
+- 文档：scene skill 加素材库用法；`docs/TOOLS` 56；architecture 114→117 files；tests `scene-materials.test.mjs` 覆盖 draft→approved gate、同/异画布、引入/乐观锁/instanceId 递增、时长不动/overflow、版本重确认、群组/tag、deprecate、write-scope
+- 验证：**213 cases /84 files、21 gates、11 CI、prepack 全过**；stable/dev 5.41.26
+- CUA 实测 5.41.26：t-023 layers 段出现「导演台素材库」；打开弹窗显示当前 1920×1080 / 第 0 帧 / 可用素材 0 个 + 群组/标签/搜索/刷新，Escape 关闭返回
+
+## 5.41.25
+
+**B-81 体验续作：TextViewer 的 JS 源码可格式化显示（Prettier standalone），只影响预览不写回。**
+
+- 新增 devDependency `prettier@3.10.3`（仅构建期，esbuild 打进 client.js）；新 `client/src/views/code-format.js`：
+  - `isJavaScriptPreviewPath`（.js/.mjs/.cjs）
+  - `formatJavaScriptPreview`：把 codeLayer 的函数体包成临时 `function __assetStudioPreview(args){...}` → Prettier standalone + babel + estree（printWidth100/tabWidth2/semi:false/singleQuote:true）→ 剥回函数体；失败返回 `{ok:false,text:原文,error}`
+- `TextViewer`：JavaScript 文本打开后自动格式化预览；title/meta 明示 `格式化显示（原文件未改）`；footer 加「显示原始 / 格式化显示」切换；失败回退原文并提示；复制当前显示内容。只改显示状态，不调用任何写接口，不改 codeLayer/源文件/sha
+- JSON/其它文本行为不变；JSON 仍沿用 textfile 的格式化；词法格式化失败不吞内容
+- 验证：`tests/code-preview-format.test.mjs` 覆盖包装/剥离、输出可执行且结果一致、坏语法回退、路径判断；212 cases /83 files、21 gates、11 CI、prepack；stable/dev reload
+- 实测 web bundle 里 Prettier child indent 会多 4 空格；`unwrapFormattedPreview` 不猜固定缩进，用最后 `}` 找包装尾并按最小公共缩进 dedent；新增 over-indented 回归断言
+
+## 5.41.24
+
+**B-81 体验修正：代码层「查看源码」改为复用 TextViewer 阅读弹窗，不再在卡片内联展开。**
+
+- `SceneCodeLayers` 不再维护 expanded 状态；卡片只保留摘要（层/状态/帧范围/文件/sha/行数/参数键/problems）与两个按钮
+- 点击「查看源码」打开现有 `TextViewer`（同 JSON 文件查看弹窗）：只读全文、自动换行、复制内容、关闭；路径取 `workspaceDir + layer.file`，读取走 `api.textfile`
+- 复制反馈接 `props.copyText`，沿用 SceneTaskView 的 `showMessage`；文件不可读显示 viewer 的错误
+- 新增 `codeSourcePath` 路径解析；参数不再内联 dump，卡片保留参数键数；scene op/数据契约未改
+- 验证：211 cases /82 files、21 gates（render 37）、11 CI、prepack；CUA 重测弹窗打开/关闭与复制反馈
+
+## 5.41.23
+
+**B-81：导演台代码层卡片列表（只读展示）。**
+
+- 新增 `client/src/views/SceneCodeLayers.js`：每个 `codeLayer` 独立卡片，按 `scene.codeLayers` 顺序编号（绘制顺序）
+  - 状态：本帧生效 / 未覆盖本帧 / 有问题 · 未执行；帧范围 + 时长/秒、文件名、sha 短码、行数、参数键
+  - problems 在卡片内展示；可展开只读源码与参数 JSON 预览（参数过长截断）；可跳到该层 startFrame
+- `SceneTaskView` 用 `<SceneCodeLayers>` 替换原来把全部代码层拼成一行的文本摘要；不改 stage/播放/大窗/场景契约
+- app.js __internals + render-probe 加 SceneCodeLayers fixture（36→37 组件）；architecture 112→113 files
+- 新单测 `tests/scene-code-cards.test.mjs` 覆盖 facts：帧范围/生效态/问题优先/行数/参数键/sha
+- 工具/命令契约未改；210→211 cases / 81→82 files
+- CUA 实测 t-023：14 张卡片；展开 #01 源码/参数预览；点「跳到 256 帧」后 readout 变 256/794，生效徽标切换到覆盖 256 的层
+
+## 5.41.22
+
+**B-80：任务列表 + 资产库改虚拟滚动列表（先虚拟滚动，分页先不做）。**
+
+- 新增通用 `client/src/views/VirtualList.js`（无第三方依赖）：只挂视口内行 + overscan；支持固定或函数行高、`resetKey` 回顶、ResizeObserver 测视口
+- 任务列表（Panel）：
+  - 顶部 `ProjectBoard` + 筛选栏保留；任务卡改由 VirtualList 挂载（`task-virtual-list`，行高56/带归档原因84，overscan6）
+  - 筛选 change 由 resetKey=taskFilter 回顶；保留 5.41.17 的 flex-shrink 滚动修复
+- 资产库（AssetLibrary）：
+  - /api/assets 列表改 VirtualList（`asset-virtual-list`，行高80，overscan5，initialViewport 430，maxHeight 430）
+  - 筛选/搜索/合集 change 通过 resetKey 回顶；详情/入池/回收站按钮不变
+  - 描述/标签行加单行省略，保证固定行高不裁内容（详情仍有完整信息）
+- app.js __internals 登记 VirtualList；render-probe 加 100 行 fixture（35→36 个组件）；architecture 红111→112 files
+- 文档/测试：210 cases / 81 files、21 gates（含 render smoke 36）、11 CI、prepack 全过；DevTools 实测 task virtual 27总/24行（scrollTop500→2..27）；点 全部→37总/24行且回顶 scrollTop0；资产库当前筛选81总→11行（scroll底 70..81），scrollHeight6480/ch430
+
+## 5.41.21
+
+**新增 workspace 级项目看板（B-79）：`.assetstudio/project-board.json` + `workspace_board_get` / `workspace_board_update` + 任务列表顶部 NOW 卡 / 四格弹窗。**
+
+- 看板数据：`revision / updatedAt / updatedBy / now（对象或 null，WIP=1）/ waiting[] / backlog[] / done[]`；每条 `id(pb-NNNN) / text / taskId? / resultId? / path?`，DONE 必须 `evidence` 并自动 `completedAt`
+- tools：
+  - `workspace_board_get({})` 只读，返回 board.revision 供更新；render 四格文本
+  - `workspace_board_update({baseRevision, action, ...})` 乐观锁；action `add / update / set_now / move / complete / remove`
+  - NOW 强制一条：已有 NOW 时设新 NOW 要先把旧的 complete/move/remove；进 DONE 必须 evidence；支持显式 backward move（会去掉 completedAt）
+- UI：任务列表顶部「项目看板」卡（rN、NOW、WAITING/BACKLOG/DONE 计数、展开四格）；四格弹窗只读，显示条目 text/taskId/resultId/path/evidence/completedAt，可点 task 跳转；不搬规范/复盘/决策
+- `/api/workspace` 返回 `projectBoard`；写队列登记 `workspace_board_update`
+- 文档：asset-studio SKILL 加「新会话先看 workspace_board_get」；工具 52→54；测试 209→210 cases / 80→81 files
+
+## 5.41.20
+
+**新增资产 Collection（B-78）：`.assetstudio/collections.json` + `asset_collection` tool + `asset_list({collection})` + 资产库合集筛选。**
+
+- `asset_collection` actions：`list / get / create / update / add_items / remove_items / delete`
+- Collection：`collectionId / name / note / status(active|reference|deprecated) / items[{assetId, assetVersion, note?}]`；成员 pin 版本，同一资产可入多组；同名/无效版本/未知资产拒绝；读面返回 `versionOutdated` / `warnings`
+- `asset_list({collection:"id 或 name"})` 只列成员，附 `collectionVersion`、`collectionVersionOutdated`；按 collection 看默认保留组内 deprecated 成员（显式 status 可再滤）
+- 资产库 UI：新增「全部合集」下拉（读后端 collections），选中后按组过滤资产，行内显示 `合集 pin vN` 与最新版本提示；warnings 显示
+- `/api/assets` 返回 collections 摘要并支持 `collection` 参数；AssetLibrary 状态/轮询/缓存刷新接上 collection
+- 写队列：`asset_collection` 写 action 入队（list/get 只读）；补 `scene_clone` 写工具登记
+- 文档：asset-studio-assets skill 新增 Collections；工具 51→52；测试 208→209 cases / 79 files
+
+## 5.41.19
+
+**新增 `scene_clone`（B-77）：从已有导演台场景整体克隆出新 task，不再手搬 15 ops。**
+
+- 新 tool `scene_clone({fromTaskId, title?, durationFrames?, fps?, background?})`：
+  - 复制源 task 当前 scene 的 clips / audioClips / codeLayers / actors / actorClips / events / lipTracks / cues / groups
+  - 把 code layer 与 motion 源文件复制到新 task 的 `tasks/<new>/scene/...` 并改写 scene 内的 file 路径（不共享可变文件）
+  - asset 引用保留 assetId@version；源 task / scene / digest 不变
+  - 默认继承源 canvas/fps/durationFrames/background；可覆盖 fps/durationFrames/background（不自动改已有 clip）
+  - 新 task scene revision=0，无确认/导出/交付；源 task 可继续独立修改
+- v0 只做整场景克隆；不做部分 branches 复制、模板继承或独立模板库
+- 文档：scene-cookbook 注明「新建同世界场景优先 scene_clone」；工具 50→51
+- 测试：新 scene-clone fixture 覆盖 code/motion 文件复制、actors/lipTracks/groups 保留、覆盖参数、源隔离、非 scene 拒绝；208 cases / 78 files、21 gates、11 CI、prepack
+- 反馈 `20261217-1747-scene-clone-reuse-pain` → fixed；B-77 / D-117
+
+## 5.41.18
+
+**修复反馈 `20261217-1747-analyze-lips-key-mismatch`：`analyze_lips` 自动 labels 与自定义嘴形 key 无交集却零告警、静默无效。**
+
+- `analyze_lips` 新增 `labelMap: {low,mid,high}`（或 `labelKeys:[low,mid,high]`）把 levels 三档映射到 actor.mouth.shapes 的实际 key（如 `c/s/m/o` 的 c/s/o）；省略沿用旧 track 的映射，`labelMap:null` 清回默认 `closed/half/open`；`update_lip_track` 调阈值/保持保留 labelMap
+- 新增 lip lint：挂载 actorClip 的 lipTrack，若 labels 与 actor.mouth.shapes 完全无交集，`scene_get overview` / `scene_review` 报 problem（`口型轨 labels…与挂载 actor 的 mouth.shapes…无交集，会全部回退 mouth.default…`），不再“全绿但无效”；不改 digest（lint 是读面 problems）
+- `scene_get` lipTracks 摘要：显示实际 labels 类别、阈值、labelMap，并提示 `levels` 源音频长度 vs clip 可听窗口（750 vs 582 类）；`scene_review` 也有 info（levelsNotice）；不改变播放索引/不切成 clip 窗口
+- `scene-mouth.js` 新增 `normalizeLipLabelMap`；`normalizeLipTrack` 持久化可选 labelMap；`analyzeLipTrack` 在跑 Python 前校验映射
+- 测试：新增 c/s/m/o 自定义嘴形夹具（无 map → lint problem + 全部 fallback c；带 map → 口型切 s/o；阈值更新保留映射；levelsNotice；invalid map 拒绝）；206→207 cases / 78 files、21 gates、11 CI、prepack 全过
+- 文档：scene_cookbook 4.1、analyze_lips tool description 更新；B-76 / D-116
+
+## 5.41.17
+
+**修复任务列表没有滚动区域（反馈：任务多时「进行中」列表被压扁，不能滚动）。**
+
+- 根因：`Panel` 的 `S.body` 是纵向 flex 容器；`TaskCard` 根节点默认 `flex-shrink:1`，任务多时 37 条卡片被压到 15px 高而不是溢出，`.dshas-scroll` 的 `scrollHeight === clientHeight`（实测 1149/1149，scrollTop 设 300 仍为 0），`overflow:auto` 永不生效。
+- 修：`TaskCard` 根 style 固定 `flex:'0 0 auto'`（选中态同）；列表 `filterBar` 也固定不收缩。
+- 验证：DevTools 实测克隆到 48 条后 `scrollHeight > clientHeight` 且可 `scrollTop`；真 UI 点「全部」37条列表滚动到下方任务，切回「进行中」恢复。
+- 注：5.41.11–5.41.16 是本地诊断构建（不提交不发布），本版为最终修复。
+
+## 5.41.10
+
+**修复反馈 `20261217-1526-audio-get-round-fields-omitted`：`audio_get detail:"round"` 文本输出漏掉 `context.fields`（数据已存）。**
+
+- `renderAudioRead` 在 round 文本中补 `字段 · {label}：{value}`（与 title/note/refs 同区）；底层 `audioRead` 对象原本已含 fields，未丢数据
+- 回归：audio 单测断言 `renderAudioRead(round)` 包含「字段 · 选稿标准：自然、不拖音」；206 cases / 78 files、21 gates 全过
+- 反馈复核：t-030/sr-0186 的 context.fields 确在 workspace.json；`audio_get` 文本未展示 → 已固定 5.41.10；报告状态 → fixed
+- 其余行为不变；仍不进入 digest（context 仍 metadata）
+
+## 5.41.9
+
+**音频轮次上下文（B-73）：能力详情 + 智能体说明（长文本弹窗）+ 参考音频。**
+
+- 轮次 context（可选、不进 digest）：
+  - `{title?, note?, fields?:[{label,value}], refs?:[...]}`；`refs` 支持 `{kind:"asset",assetId,version?,label?}`（pin audio asset 版本）或 `{kind:"audio",resultId,index,label?}`（已有轮次音频）
+  - `audio_import` / `audio_run` 新增可选 `context`；`audio_import` items 与 audio-op outputs 可带 `note`（单条说明）
+  - 新 tool `audio_update_round({taskId,resultId,context})`：只改说明/引用，不改文件/keeps/digest；`{}` 清除；refs 必须存在；纯文本限长（title 200 / note 20k / field 8k / refs 16）
+- `audio_get detail:"round"`：返回解析后的 context（asset ref 解析 abs/sha/时长/存在；audio ref 解析来源轮次）和 contextTitle/hasContext；outline round 有 contextTitle
+- `buildTaskDetail`：每轮 context 解析成可直接播放的 refs；audios[].note 给 UI
+- UI `AudioTaskView`：
+  - 轮次头用能力 label（voice-assemble「台词拼装」/ 内置 audio-import），加「能力详情」按钮
+  - context 摘要（title、note 预览、fields 摘要、参考音数量）；「查看上下文」弹窗：全文 note、fields、参考音频 `<audio controls>`（缺失告警）、能力/脚本 sha/params JSON、逐条音频说明
+  - 音频项 note 显示（长文本在上下文弹窗看全文）
+- 文档：skill references/audio.md 更新；TOOLS 50 个工具（+audio_update_round）
+- 测试：context 创建/更新/resolve/refs 验证/digest 不变/旧确认不过期/缺失参考报错 等新增断言；206 cases / 78 files、21 gates、11 CI、prepack 全过；CUA 实机见 PM review
+- 对应 B-73 / P4 前置；轮次核心仍只有轮次+多音频，不做 line/take/gap
+
+## 5.41.8
+
+**2C UI 实机发现并修复：`audio_import` 工具返回带 `revision: undefined` → DSH 判 invalid output（不是无损 JSON），虽然副作用已写入轮次。**
+
+- `importAudioRound` 返回删掉无意义的 `revision: undefined` 字段（其余字段均为可 JSON 值）；操作本身仍和原来一样写轮次并返回 resultId
+- 测试补 lossless JSON 断言：`JSON.parse(JSON.stringify(imported))` deepEqual `imported`（audio_import 与 audio_run 返回均校验）
+- 背景：CUA 实机在音频任务 t-002 上 call `audio_import` 被 DSH 报 "value is not lossless JSON"；查 workspace 发现 sr-0004 已经写入 → 仅返回值问题
+- 5.41.7 的 UI 功能不变；206 cases / 78 files
+
+## 5.41.7
+
+**音频工作台 2C：音频任务 UI 引导优化（AudioTaskView + 新建音频任务 + 面板 keep/确认/导出/交付）。**
+
+- 新 `AudioTaskView`（`deliverableKind:audio`）：
+  - 5 阶段外壳：输入（可选）/ 轮次 / 确认 / 导出 / 交付；TaskHeader 下一步按钮 + 交接复制
+  - 轮次折叠卡（sr-xxxx · op · capability · 条数 · kept）；最新一轮默认展开
+  - 每条音频：`<audio controls>` 试听、name/label/group、时长/采样率/声道/codec/bit 事实、告警、路径、sha、缺文件/内容改动告警；Checkbox「保留这条」→ 面板 keep 接口
+  - 空态引导：尚无轮次时提示 audio_import / audio_run 的路径 + 当前已注册 audio-op；2B 观察：也说明候选轮次可选，最终 final 可直接选
+  - 确认摘要（digest/decision/note/过期提示）、导出（bundle/manifest + 自动 audio asset + 可在导演台 add_clip）、交付（有效导出才可交）
+- 新建任务：`deliverableTypes` 加 `音频任务` form=audio；NewTaskDialog 音频说明；Panel 创建分支；`task-create` route 接受 audio（拒绝 referencePath）
+- 面板 `op=keep` 支持 audio（任务路由 `setKeep` → `setAudioKeep`）
+- `buildTaskDetail`：audio 结果补 `audios[].abs/actualSha256/exists/missing/kept`，顶层 `audioTask` 摘要
+- `app.js __internals` 导出 AudioTaskView；render-probe 加 AudioTaskView(round) 用例（34 个组件通过）；docs/architecture.json 登记新 view
+- 测试：206 cases / 78 files、21 gates、11 CI、prepack 全过；空态 + 已有 round 渲染冒烟；CUA 实机见 PM 2C 记录
+- 对应 PM B-72 / 2C UI 引导优化
+
+## 5.41.6
+
+**音频工作台 2B 黑盒测试发现并修复：`task_context({capabilityDetails:true})` 的文本输出只列能力名，没显示 `paramsHint`/kind/script；音频任务上下文补音频摘要。**
+
+- `task_context` 输出：capabilityDetails 时在文本里逐条列 `[capabilityKind] · script · paramsHint`（对象 JSON）；无 details 时仍只列名称
+- `task_context` 文本补 `音频：N 轮 / M 条 · 已选 K · 确认状态`
+- 测试：audio 测试里通过真实 `task_context` 工具 execute + output.render 断言 `audio-op` / `paramsHint` / 音频摘要；**206 cases / 78 files**
+- 背景：2B 独立子智能体黑盒测试报告 `task_context(capabilityDetails:true)` 只见能力名，被迫读 `.assetstudio/capabilities.json` 才拿到参数提示；见 PM `reviews/audio-2b-blackbox-2026-12-17.md`
+- 对应 B-72 / 2B finding fix；5.41.5 的 2A 功能不变
+
+## 5.41.5
+
+**音频工作台 2A：`deliverableKind:"audio"` — 通用「轮次 + 多音频」底座（工具链；UI 留 2C）。**
+
+- 新交付类型 `audio`：`task_create({deliverableKind:"audio"})`；无 `line/take/gap/sentence` 核心字段
+  - 轮次存 `stages[id=layers].results`（通用五段 stage id，读面叫「轮次」）；每轮 `audios[]` 多条音频
+  - 每条音频项：`index/path/sha256/bytes/name/label/group/meta/warnings/durationMs/sampleRate/channels/codec/...`
+- 新工具：
+  - `audio_import`：把已有 wav 等音频导入成一个轮次（多项 = 多音频，不自动 keep）
+  - `audio_run`：调 agent 注册的 `audio-op`（新 capability kind）；ABI `<script> --out <dir> --params <json>` → stdout `{ok:true,outputs:[{path,name?,label?,group?,meta?,warnings?}]}`；脚本/参数 sha 溯源；仅输出目录内产物
+  - `audio_get`：outline / round / item；给 name/label/时长/采样率/声道/sha/exists/kept/warnings
+- `task_keep` 支持音频项；复用同一 `task.keeps` / `task_confirm` / `task_export` / `task_deliver` 适配器路径
+  - digest = kept 音频实际 sha256 + 顺序（不存在/被改也算变化）；未 keep 候选、新增候选轮次不影响 digest / 旧确认 / 旧导出
+  - `task_export` 产出音频 bundle + `manifest.json`，并自动把导出音频登记为 `audio asset`（draft，role=audio，source.audio-export，tag audio-export）；`scene_apply add_clip` 可直接选
+  - `task_deliver` 写 `deliver.json`（含 exportId / confirmation / files sha）
+- `task_status` / `taskProgress` / `task_get` / `task_context` 新增 audio 分支（轮次 → 选择 → 确认 → 导出 → 交付；nextAction）
+- 输入池：音频资产可加入 `audio` 任务输入池（scene 仍保持）
+- 文档：`skills/asset-studio/references/audio.md` + SKILL 路由表；`assets_capability` 增 `audio-op`（audio-pipeline 只做发现说明）
+- 测试：新增 audio 全链 e2e、audio-op runner、scene 消费导出 audio asset → **206 cases / 78 files**
+- 对应 PM B-72 / 音频工作台 2A；UI 引导优化留 2C（12-23–24）；本轮不动 scene 契约
+
+## 5.41.4
+
+**音频工作台 P1：`assets_capability` 新增 `kind:"audio-pipeline"`，音频管线可由智能体工作区注册/发现（不套 layer-op、不发全局库）。**
+
+- 背景：反馈 `20261217-1323-audio-pipeline-capability` 指出音频资产可用，但 27 文件音频管线无法注册/发现
+- `CAPABILITY_KINDS` 增 `audio-pipeline`；`script` 可指向 `scripts/audio-pipeline/manifest.json` / 管线入口清单，`label`/`paramsHint` 描述入口与用法
+  - 例：`assets_capability({action:"register",capability:"ep02-audio-pipeline",kind:"audio-pipeline",script:"scripts/audio-pipeline/manifest.json",label:"EP02 音频管线",paramsHint:{...}})`
+  - `assets_capability list` 显示 `[audio-pipeline] · label`；`task_context` 能力清单包含 capabilityKind
+  - **只做工作区发现/说明**：不套 `task_capability` 的 layers 输出契约；`task_capability` 遇到它会明确提示按 manifest/README 调脚本
+  - v1 仅工作区注册；多文件清单不支持发布全局能力库（明确拒绝）
+- 文档：`assets_capability` 工具描述（重新生成 TOOLS.md）明确区分「音频资产 vs 音频管线能力」；`skills/asset-studio-assets/SKILL.md` 增「音频管线能力」
+- 测试：新增 audio-pipeline 注册/route/全局拒绝 → **204 cases / 77 files**
+- 对应 PM B-71 / 音频工作台 P1；本地 dev 5.41.4；未推 GitHub
+
+## 5.41.3
+
+**导演台大窗预览：编排区新增「大窗预览」，把当前帧/播放放大到视口内（≈92vw，最高1500px，16:9约1300px），保留播放/逐帧/进度条。**
+
+- 舞台操作栏新增按钮 `大窗预览`（data-probe `scene-open-big-preview`）
+- 大窗为全屏遮罩 + 居中面板：画布按视口和场景比例自适应，最高约 92vw / 1500px；大窗内隐藏编辑选中路径，因为预览是成片视角
+- 大窗画布复用主画布（同原生分辨率，drawImage 拷贝），不重复执行 code layer；播放头、播放状态和音频沿用同一套 state/audio，拖进度条/上一帧/下一帧同步
+- 关闭：Esc、关闭按钮、点遮罩；退出时停止播放。支持 `useModalStackLayer` 与既有弹窗栈协作
+- 文档：`docs/SCENE-UI-SPEC.md` 补「大窗预览（5.41.3）」
+- 验证：client-build 11224 行 / 18 模块；21 门禁；203 用例 / 77 文件；CUA 实机看大窗尺寸/播放
+
+## 5.41.1
+
+**口型轨可调参：`analyze_lips` 支持 fps / thresholds / minHoldFrames；新增 `update_lip_track` 可不重跑音频调阈值与最短保持；actor 区显示口型轨参数。**
+
+- 原先口型 v0 固定 60Hz + `[0.12,0.42]`，没有平滑/最短保持/灵敏度入口
+- `analyze_lips` 新增可选参数：
+  - `fps` 1–240（默认 60）：包络采样率；改 fps 需重跑 analyze
+  - `thresholds:[low,high]`（0≤low<high≤1，默认 `[0.12,0.42]`）：归一化 RMS → closed / half / open
+  - `minHoldFrames`（0–240，默认 0；按口型轨 fps 计）：短于该帧数的标签 run 合并到前一标签；60Hz 下 4 帧≈67ms
+  - 同 `trackId` 重跑 analyze 且未传参数时沿用原 fps/thresholds/minHoldFrames
+- 新增 `update_lip_track({trackId, thresholds?, minHoldFrames?})`：不重跑音频/不解码，只改已有自动 levels 轨参数；改 fps 仍走 analyze_lips；手动 `set_lip_track` labels 轨不受影响
+- `scene_get` 口型轨摘要与导演台演员区显示「阈值 / 保持帧数」；旧场景无 minHoldFrames 时行为不变（默认 0）
+- 效果（t-019 lip-1，未改其数据）：当前 178 帧 68 次口型切换；simulate minHoldFrames 3→42、4→26、6→17
+- 测试：新增 lip 参数/合并逻辑 + analyze_lips/update_lip_track 集成 → **202 cases / 77 files**；本地 dev 5.41.1；未推 GitHub
+
 ## 5.41.0
 
 **公开里程碑：资产池与三流 UI 收口 + 导出闭环 + 场景渲染提速（汇总 5.40.83–5.40.95；上一公开版 5.40.82）。**
